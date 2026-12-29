@@ -1,10 +1,161 @@
-// Go3Monkeys Offline Data Store & Question Difficulty Analytics Engine
-// Persists all quizzes, student submissions, and teaching materials locally in the browser
-// with full JSON Backup/Restore for yearly school laptop transfers and CSV Grade Export.
+// Go3Monkeys Offline Data Store, Montessori Curriculum Model & AP 1-5 Analytics Engine
+// Persists quizzes, flashcard decks, grammar pyramids, submissions, and teaching materials locally
+// with full JSON Backup/Restore for yearly laptop transfers and CSV Grade Export (with AP 1-5).
 
 window.Go3Store = (function () {
   const STORAGE_KEY = "go3monkeys_app_data_v1";
-  const SCHEMA_VERSION = 1;
+  const SCHEMA_VERSION = 2;
+
+  const STUDY_YEARS = [
+    "Year 1 · Foundations",
+    "Year 2 · Developing",
+    "Year 3 · Connecting",
+    "Year 4 · Intermediate",
+    "AP Chinese · Advanced",
+  ];
+
+  const CURRICULUM_SERIES = [
+    "M1–M3 Early Foundations",
+    "Montessori Radicals & Pyramids",
+    "M8 Thematic Core",
+    "中文真棒 (Amazing Chinese)",
+    "Integrated Chinese",
+    "CP Culture & Stories",
+    "M10 Speaking & Listening",
+    "AP Chinese (6 Themes)",
+  ];
+
+  const AP_THEMES = [
+    "Families in Different Societies (家庭与社区)",
+    "Language & Culture in Identity (个人与公共认同)",
+    "Influences of Beauty & Art (美学)",
+    "Science & Technology (科学技术)",
+    "Quality of Life (当代生活)",
+    "Global & Environmental Challenges (全球挑战)",
+  ];
+
+  const MONTESSORI_STAGES = [
+    "1 · Explore & Concrete",
+    "2 · Daily Check-In",
+    "3 · Independent Practice",
+    "4 · Grammar & Transfer",
+    "5 · Mastery Quiz",
+  ];
+
+  function createDefaultDecks() {
+    return [
+      {
+        id: "deck-y1-greetings",
+        title: "Year 1 · Greetings & Classroom (你好)",
+        studyYear: "Year 1 · Foundations",
+        series: "M1–M3 Early Foundations",
+        program: "BASIS · Simplified",
+        cards: [
+          { emoji: "👋", hanzi: "你好", pinyin: "nǐ hǎo", meaning: "Hello", hint: "Look at 女 + 子 inside 好 — mother & child together means 'good'!" },
+          { emoji: "🙏", hanzi: "谢谢", pinyin: "xiè xie", meaning: "Thank you", hint: "Uses the speech radical 讠 (言) — words of gratitude." },
+          { emoji: "👩‍🏫", hanzi: "老师", pinyin: "lǎo shī", meaning: "Teacher", hint: "老 (experienced) + 师 (master/teacher)." },
+          { emoji: "☀️", hanzi: "早上好", pinyin: "zǎo shàng hǎo", meaning: "Good morning", hint: "早 shows the sun 日 rising over grass/horizon!" },
+          { emoji: "😊", hanzi: "不客气", pinyin: "bú kè qi", meaning: "You're welcome", hint: "Tone sandhi tip: 不 shifts from 4th tone to 2nd tone (bú) before 4th-tone 客!" },
+          { emoji: "👋", hanzi: "再见", pinyin: "zài jiàn", meaning: "Goodbye", hint: "再 (again) + 见 (see) = 'See you again!'" },
+        ],
+      },
+      {
+        id: "deck-y2-radicals",
+        title: "Year 2 · Montessori 虫 Radical Family (昆虫)",
+        studyYear: "Year 2 · Developing",
+        series: "Montessori Radicals & Pyramids",
+        program: "Both Programs",
+        cards: [
+          { emoji: "🦋", hanzi: "蝴蝶", pinyin: "hú dié", meaning: "Butterfly", hint: "Both characters share the 虫 radical (insects & small creatures)!" },
+          { emoji: "🐝", hanzi: "蜜蜂", pinyin: "mì fēng", meaning: "Honeybee", hint: "Notice 蜜蜂 (honeybee) vs 蜂蜜 (honey) — inverted compound pair!" },
+          { emoji: "🐸", hanzi: "青蛙", pinyin: "qīng wā", meaning: "Frog", hint: "青 (green/blue) + 蛙 (虫 radical + 土土 phonetic)." },
+          { emoji: "🐜", hanzi: "蚂蚁", pinyin: "mǎ yǐ", meaning: "Ant", hint: "虫 tells meaning (insect), 马 & 义 hint at the sounds mǎ / yǐ!" },
+          { emoji: "🐌", hanzi: "蜗牛", pinyin: "wō niú", meaning: "Snail", hint: "虫 (creature) + 牛 (ox/horns) = 'little horned creature'!" },
+          { emoji: "🦐", hanzi: "龙虾", pinyin: "lóng xiā", meaning: "Lobster", hint: "龙 (dragon) + 虾 (shrimp, with 虫 radical) = lobster!" },
+        ],
+      },
+      {
+        id: "deck-y3-integrated",
+        title: "Year 3 · Daily Life & Travel (日常生活)",
+        studyYear: "Year 3 · Connecting",
+        series: "Integrated Chinese",
+        program: "BASIS · Simplified",
+        cards: [
+          { emoji: "📅", hanzi: "周末", pinyin: "zhōu mò", meaning: "Weekend", hint: "周 (week) + 末 (end) = end of the week." },
+          { emoji: "📖", hanzi: "复习", pinyin: "fù xí", meaning: "To review", hint: "Common exam verb — pair with 预习 (preview)!" },
+          { emoji: "🚌", hanzi: "交通", pinyin: "jiāo tōng", meaning: "Transportation", hint: "交 (intersect) + 通 (pass through) = traffic/transit." },
+          { emoji: "🍜", hanzi: "饭馆", pinyin: "fàn guǎn", meaning: "Restaurant", hint: "Both characters use the food radical 饣 (食)!" },
+          { emoji: "✈️", hanzi: "行李", pinyin: "xíng li", meaning: "Luggage", hint: "Essential travel word — 你的行李收好了吗？" },
+        ],
+      },
+      {
+        id: "deck-ap-culture",
+        title: "AP Chinese · Science, Culture & Global Themes",
+        studyYear: "AP Chinese · Advanced",
+        series: "AP Chinese (6 Themes)",
+        program: "Both Programs",
+        cards: [
+          { emoji: "🤖", hanzi: "人工智能", pinyin: "rén gōng zhì néng", meaning: "Artificial Intelligence", hint: "AP Theme: Science & Technology (科学技术)." },
+          { emoji: "🌱", hanzi: "低碳生活", pinyin: "dī tàn shēng huó", meaning: "Low-carbon lifestyle", hint: "AP Theme: Global & Environmental Challenges (全球挑战)." },
+          { emoji: "📱", hanzi: "行动支付", pinyin: "xíng dòng zhī fù", meaning: "Mobile payment", hint: "AP Theme: Science & Technology — great for Cultural Comparison!" },
+          { emoji: "🖌️", hanzi: "书法", pinyin: "shū fǎ", meaning: "Calligraphy", hint: "AP Theme: Influences of Beauty & Art (美学)." },
+          { emoji: "🏮", hanzi: "天人合一", pinyin: "tiān rén hé yī", meaning: "Harmony between nature and humanity", hint: "4-character idiom (成语) — elevates AP essays & presentations!" },
+        ],
+      },
+    ];
+  }
+
+  function createDefaultPyramids() {
+    return [
+      {
+        id: "pyr-y1-family",
+        title: "Year 1 · Family Pyramid (家人金字塔)",
+        studyYear: "Year 1 · Foundations",
+        series: "Montessori Radicals & Pyramids",
+        steps: [
+          { hanzi: "家", pinyin: "jiā", english: "home / family" },
+          { hanzi: "我家", pinyin: "wǒ jiā", english: "my family" },
+          { hanzi: "我家有五口人", pinyin: "wǒ jiā yǒu wǔ kǒu rén", english: "My family has five people" },
+          { hanzi: "我家有五口人，我很爱我的家人。", pinyin: "wǒ jiā yǒu wǔ kǒu rén, wǒ hěn ài wǒ de jiā rén.", english: "My family has five people, and I love my family very much." },
+        ],
+      },
+      {
+        id: "pyr-y2-insect",
+        title: "Year 2 · Montessori 虫 Radical Pyramid",
+        studyYear: "Year 2 · Developing",
+        series: "Montessori Radicals & Pyramids",
+        steps: [
+          { hanzi: "虫", pinyin: "chóng", english: "insect / creature (radical)" },
+          { hanzi: "蝴蝶", pinyin: "hú dié", english: "butterfly" },
+          { hanzi: "美丽的蝴蝶", pinyin: "měi lì de hú dié", english: "a beautiful butterfly" },
+          { hanzi: "花园里有一只美丽的蝴蝶。", pinyin: "huā yuán lǐ yǒu yì zhī měi lì de hú dié.", english: "There is a beautiful butterfly in the garden." },
+        ],
+      },
+      {
+        id: "pyr-y3-weekend",
+        title: "Year 3 · Cause & Plan Pyramid (周末计划)",
+        studyYear: "Year 3 · Connecting",
+        series: "中文真棒 (Amazing Chinese)",
+        steps: [
+          { hanzi: "周末", pinyin: "zhōu mò", english: "weekend" },
+          { hanzi: "我周末想去中国城", pinyin: "wǒ zhōu mò xiǎng qù zhōng guó chéng", english: "I want to go to Chinatown this weekend" },
+          { hanzi: "因为我喜欢吃中餐，所以我周末想去中国城。", pinyin: "yīn wèi wǒ xǐ huan chī zhōng cān, suǒ yǐ wǒ zhōu mò xiǎng qù zhōng guó chéng.", english: "Because I love Chinese food, I want to go to Chinatown this weekend." },
+        ],
+      },
+      {
+        id: "pyr-ap-tech",
+        title: "AP Chinese · Science & Tech Argument Pyramid",
+        studyYear: "AP Chinese · Advanced",
+        series: "AP Chinese (6 Themes)",
+        steps: [
+          { hanzi: "科技", pinyin: "kē jì", english: "science & technology" },
+          { hanzi: "人工智能", pinyin: "rén gōng zhì néng", english: "artificial intelligence" },
+          { hanzi: "人工智能改变了我们的学习方式", pinyin: "rén gōng zhì néng gǎi biàn le wǒ men de xué xí fāng shì", english: "AI has changed the way we learn" },
+          { hanzi: "随着科技的发展，人工智能不仅提高了效率，也带来了新的挑战。", pinyin: "suí zhe kē jì de fā zhǎn, rén gōng zhì néng bù jǐn tí gāo le xiào lǜ, yě dài lái le xīn de tiǎo zhàn.", english: "With the development of technology, AI not only improves efficiency, but also brings new challenges." },
+        ],
+      },
+    ];
+  }
 
   function createSeedData() {
     return {
@@ -14,13 +165,18 @@ window.Go3Store = (function () {
         tooEasyThreshold: 100, // 100% correct = every student got it right
         tooHardThreshold: 49,  // < 50% correct = most students got it wrong
         minAttemptsForFlag: 2,
+        showApScores: true,
       },
+      decks: createDefaultDecks(),
+      pyramids: createDefaultPyramids(),
       quizzes: [
         {
           id: "quiz-greetings-1",
           title: "Unit 1: Everyday Greetings (问候)",
           program: "BASIS · Simplified",
-          grade: "Grade 1–2",
+          studyYear: "Year 1 · Foundations",
+          series: "M1–M3 Early Foundations",
+          grade: "Year 1 (K–8 Beginners)",
           unit: "Unit 1 · Greetings",
           createdAt: "2026-09-10T09:00:00.000Z",
           questions: [
@@ -66,7 +222,9 @@ window.Go3Store = (function () {
           id: "quiz-numbers-1",
           title: "Unit 2: Numbers 1–10 (数字)",
           program: "Both Programs",
-          grade: "Grade K–1",
+          studyYear: "Year 1 · Foundations",
+          series: "M1–M3 Early Foundations",
+          grade: "Year 1 (K–8 Beginners)",
           unit: "Unit 2 · Numbers",
           createdAt: "2026-09-24T09:00:00.000Z",
           questions: [
@@ -99,14 +257,57 @@ window.Go3Store = (function () {
             },
           ],
         },
+        {
+          id: "quiz-ap-culture-1",
+          title: "AP Chinese · Culture & Tech Check (科技与文化)",
+          program: "Both Programs",
+          studyYear: "AP Chinese · Advanced",
+          series: "AP Chinese (6 Themes)",
+          grade: "AP / High School",
+          unit: "AP Theme · Science, Tech & Environment",
+          createdAt: "2026-10-15T09:00:00.000Z",
+          questions: [
+            {
+              id: "q-ap1",
+              prompt: "Which term means 'low-carbon lifestyle' (AP Global Challenges)?",
+              hanzi: "低碳生活",
+              pinyin: "dī tàn shēng huó",
+              audioText: "低碳生活",
+              options: ["课外活动", "低碳生活", "行动支付", "餐桌礼貌"],
+              correctIndex: 1,
+            },
+            {
+              id: "q-ap2",
+              prompt: "What does the Chinese cultural concept 天人合一 emphasize?",
+              hanzi: "天人合一",
+              pinyin: "tiān rén hé yī",
+              audioText: "天人合一",
+              options: [
+                "Fast online shopping",
+                "Harmony between nature and humanity",
+                "Strict exam schedules",
+                "City traffic planning",
+              ],
+              correctIndex: 1,
+            },
+            {
+              id: "q-ap3",
+              prompt: "Choose the best connector: ___科技的发展，网课越来越普及。",
+              hanzi: "随着",
+              pinyin: "suí zhe",
+              audioText: "随着科技的发展，网课越来越普及",
+              options: ["虽然 (Although)", "随着 (Along with / As)", "但是 (However)", "或者 (Or)"],
+              correctIndex: 1,
+            },
+          ],
+        },
       ],
       submissions: [
-        // Sample class results showing a Too Easy question (q-g1: 100% right)
-        // and a Too Hard question (q-g3: only 1/5 right) so Ms. Lin sees analytics immediately!
         {
           id: "sub-1",
           quizId: "quiz-greetings-1",
           studentName: "Maya L.",
+          companion: "monkey3",
           date: "2026-10-02T14:20:00.000Z",
           answers: [0, 1, 1, 2],
           score: 3,
@@ -117,6 +318,7 @@ window.Go3Store = (function () {
           id: "sub-2",
           quizId: "quiz-greetings-1",
           studentName: "Leo T.",
+          companion: "monkey1",
           date: "2026-10-02T14:22:00.000Z",
           answers: [0, 1, 0, 2],
           score: 3,
@@ -127,6 +329,7 @@ window.Go3Store = (function () {
           id: "sub-3",
           quizId: "quiz-greetings-1",
           studentName: "Sofia R.",
+          companion: "monkey3",
           date: "2026-10-02T14:25:00.000Z",
           answers: [0, 1, 2, 2],
           score: 4,
@@ -137,6 +340,7 @@ window.Go3Store = (function () {
           id: "sub-4",
           quizId: "quiz-greetings-1",
           studentName: "Noah K.",
+          companion: "monkey2",
           date: "2026-10-02T14:28:00.000Z",
           answers: [0, 0, 1, 2],
           score: 2,
@@ -147,6 +351,7 @@ window.Go3Store = (function () {
           id: "sub-5",
           quizId: "quiz-greetings-1",
           studentName: "Chloe W.",
+          companion: "monkey1",
           date: "2026-10-02T14:31:00.000Z",
           answers: [0, 1, 1, 0],
           score: 2,
@@ -155,30 +360,22 @@ window.Go3Store = (function () {
         },
         {
           id: "sub-6",
-          quizId: "quiz-numbers-1",
-          studentName: "Maya L.",
-          date: "2026-10-09T15:00:00.000Z",
-          answers: [2, 2, 2],
+          quizId: "quiz-ap-culture-1",
+          studentName: "Ethan C. (AP)",
+          companion: "monkey2",
+          date: "2026-10-18T15:00:00.000Z",
+          answers: [1, 1, 1],
           score: 3,
           total: 3,
           percent: 100,
         },
         {
           id: "sub-7",
-          quizId: "quiz-numbers-1",
-          studentName: "Leo T.",
-          date: "2026-10-09T15:05:00.000Z",
-          answers: [2, 1, 2],
-          score: 2,
-          total: 3,
-          percent: 67,
-        },
-        {
-          id: "sub-8",
-          quizId: "quiz-numbers-1",
-          studentName: "Noah K.",
-          date: "2026-10-09T15:09:00.000Z",
-          answers: [2, 3, 2],
+          quizId: "quiz-ap-culture-1",
+          studentName: "Grace H. (AP)",
+          companion: "monkey3",
+          date: "2026-10-18T15:06:00.000Z",
+          answers: [1, 1, 0],
           score: 2,
           total: 3,
           percent: 67,
@@ -189,53 +386,65 @@ window.Go3Store = (function () {
           id: "mat-1",
           title: "Greetings Song & Hand Motions (你好歌)",
           program: "BASIS · Simplified",
-          grade: "Grade K–1",
+          studyYear: "Year 1 · Foundations",
+          series: "M1–M3 Early Foundations",
+          stage: "1 · Explore & Concrete",
+          grade: "Year 1 (K–8 Beginners)",
           unit: "Unit 1 · Greetings",
           type: "Lesson Plan",
-          tags: ["greetings", "warm-up", "song"],
-          location: "Classroom Folder / Unit 1 / NiHao_Song.pdf",
-          notes: "Start every Monday with the 3-monkey hello wave. Kids love bowing when saying 老师好!",
+          tags: ["greetings", "montessori", "warm-up"],
+          location: "M3_Newsletter_2025_新主题.xlsx",
+          notes: "Start every Monday with the 3-monkey hello wave. Great for K–2 and accelerated Year 1 warmups.",
           favorite: true,
           createdAt: "2026-09-02T08:00:00.000Z",
         },
         {
           id: "mat-2",
-          title: "Polite Words Flashcards (请, 谢谢, 不客气, 对不起)",
-          program: "BASIS · Simplified",
-          grade: "Grade 1–2",
-          unit: "Unit 1 · Greetings",
-          type: "Vocabulary List",
-          tags: ["polite", "flashcards", "review"],
-          location: "Printable PDF / Unit 1 / Polite_Cards.pdf",
-          notes: "Review 不客气 vs 没关系 — students often confuse these two on quizzes!",
+          title: "Montessori 虫 Radical & Character Etymology (虫部字源金字塔)",
+          program: "Both Programs",
+          studyYear: "Year 2 · Developing",
+          series: "Montessori Radicals & Pyramids",
+          stage: "1 · Explore & Concrete",
+          grade: "Year 2",
+          unit: "Radicals · 虫部",
+          type: "Visual Cards",
+          tags: ["montessori", "radicals", "pyramid"],
+          location: "Old/000_語法_金字塔/99_0_慈幼_金字塔/MM_虫部_Done",
+          notes: "Three-period Montessori lesson: 蝴蝶, 蜜蜂/蜂蜜, 青蛙, 蜗牛, 龙虾.",
           favorite: true,
           createdAt: "2026-09-12T08:00:00.000Z",
         },
         {
           id: "mat-3",
-          title: "Chinese Hand Counting 1–10 Visual Chart",
-          program: "Both Programs",
-          grade: "Grade K–1",
-          unit: "Unit 2 · Numbers",
-          type: "Worksheet",
-          tags: ["numbers", "hands", "visual"],
-          location: "Classroom Folder / Unit 2 / Hand_Numbers.pptx",
-          notes: "Great for travel teaching too — needs zero props, just fingers!",
-          favorite: false,
-          createdAt: "2026-09-20T08:00:00.000Z",
+          title: "中文真棒 Books 1–4 · 4-Part Comprehensive Exams (48 Lessons)",
+          program: "BASIS · Simplified",
+          studyYear: "Year 2 · Developing",
+          series: "中文真棒 (Amazing Chinese)",
+          stage: "5 · Mastery Quiz",
+          grade: "Year 1–3",
+          unit: "Books 1–4 Assessments",
+          type: "Assessment",
+          tags: ["zhenbang", "4-part-exam", "study-guide"],
+          location: "From Nancy/To Home-2026.10.18/两课考卷成品",
+          notes: "Grouped every 2–4 lessons without mixing series: Vocab, C→E, E→C, Q&A.",
+          favorite: true,
+          createdAt: "2026-10-18T08:00:00.000Z",
         },
         {
           id: "mat-4",
-          title: "Four Tones Rollercoaster Slides (声调)",
-          program: "Traditional Program",
-          grade: "All Grades",
-          unit: "Unit 0 · Pinyin & Tones",
+          title: "CP 51 Cultural Lessons (Easy / Standard / Challenge Tiers)",
+          program: "Both Programs",
+          studyYear: "AP Chinese · Advanced",
+          series: "CP Culture & Stories",
+          stage: "4 · Grammar & Transfer",
+          grade: "Year 3–AP",
+          unit: "AP Themes · Culture, Tech & Environment",
           type: "Slides",
-          tags: ["pinyin", "tones", "pronunciation"],
-          location: "OneDrive / Chinese Class / Tones_Rollercoaster.pptx",
-          notes: "Use voice pitch + hand gestures for 1st, 2nd, 3rd, and 4th tone.",
+          tags: ["AP", "culture", "differentiated"],
+          location: "All Lesssons for ChatGPT Done/所有课文_全册放一起_含筛选.xlsx",
+          notes: "Covers Zodiac, Dragon, Tea, Tai Chi, AI, Mobile Pay, Eco Living — ideal for AP Cultural Comparison!",
           favorite: true,
-          createdAt: "2026-08-29T08:00:00.000Z",
+          createdAt: "2026-10-12T08:00:00.000Z",
         },
       ],
     };
@@ -249,12 +458,22 @@ window.Go3Store = (function () {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.quizzes)) {
+          // Graceful upgrade from v1 -> v2 without losing saved user data
+          if (!Array.isArray(parsed.decks) || parsed.decks.length === 0) {
+            parsed.decks = createDefaultDecks();
+          }
+          if (!Array.isArray(parsed.pyramids) || parsed.pyramids.length === 0) {
+            parsed.pyramids = createDefaultPyramids();
+          }
+          parsed.settings = Object.assign(
+            { tooEasyThreshold: 100, tooHardThreshold: 49, minAttemptsForFlag: 2, showApScores: true },
+            parsed.settings || {}
+          );
+          parsed.version = SCHEMA_VERSION;
           return parsed;
         }
       }
-    } catch (_) {
-      // Fallback to seed data
-    }
+    } catch (_) {}
     const seeded = createSeedData();
     save(seeded);
     return seeded;
@@ -265,25 +484,50 @@ window.Go3Store = (function () {
     data.updatedAt = new Date().toISOString();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (_) {
-      // Ignore quota errors
-    }
+    } catch (_) {}
   }
 
   function uid(prefix) {
     return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   }
 
-  function getData() {
-    return data;
+  // Official-style AP Chinese 1-5 Rubric Score Conversion
+  function getApScore(percent) {
+    const p = Number(percent) || 0;
+    if (p >= 90) return { score: 5, label: "AP 5 · Extremely Well Qualified", cls: "ap-5" };
+    if (p >= 78) return { score: 4, label: "AP 4 · Well Qualified", cls: "ap-4" };
+    if (p >= 65) return { score: 3, label: "AP 3 · Qualified", cls: "ap-3" };
+    if (p >= 50) return { score: 2, label: "AP 2 · Possibly Qualified", cls: "ap-2" };
+    return { score: 1, label: "AP 1 · Needs Foundation Review", cls: "ap-1" };
   }
 
-  function getQuizzes() {
-    return data.quizzes;
-  }
+  function getData() { return data; }
+  function getQuizzes() { return data.quizzes; }
+  function getQuizById(id) { return data.quizzes.find((q) => q.id === id) || null; }
+  function getDecks() { return data.decks || []; }
+  function getPyramids() { return data.pyramids || []; }
 
-  function getQuizById(id) {
-    return data.quizzes.find((q) => q.id === id) || null;
+  function upsertDeck(deck) {
+    if (!Array.isArray(data.decks)) data.decks = [];
+    const clean = {
+      id: deck.id || uid("deck"),
+      title: deck.title.trim(),
+      studyYear: deck.studyYear || "Year 1 · Foundations",
+      series: deck.series || "M1–M3 Early Foundations",
+      program: deck.program || "BASIS · Simplified",
+      cards: (deck.cards || []).map((c) => ({
+        emoji: c.emoji || "🀄",
+        hanzi: (c.hanzi || "").trim(),
+        pinyin: (c.pinyin || "").trim(),
+        meaning: (c.meaning || c.english || "").trim(),
+        hint: (c.hint || "").trim(),
+      })).filter((c) => c.hanzi && c.meaning),
+    };
+    const idx = data.decks.findIndex((d) => d.id === clean.id);
+    if (idx >= 0) data.decks[idx] = clean;
+    else data.decks.unshift(clean);
+    save();
+    return clean;
   }
 
   function upsertQuiz(quiz) {
@@ -291,8 +535,10 @@ window.Go3Store = (function () {
       id: quiz.id || uid("quiz"),
       title: quiz.title.trim(),
       program: (quiz.program || "BASIS · Simplified").trim(),
-      grade: quiz.grade.trim() || "All Grades",
-      unit: quiz.unit.trim() || "General",
+      studyYear: (quiz.studyYear || "Year 1 · Foundations").trim(),
+      series: (quiz.series || "M1–M3 Early Foundations").trim(),
+      grade: (quiz.grade || quiz.studyYear || "Year 1").trim(),
+      unit: (quiz.unit || "General").trim(),
       createdAt: quiz.createdAt || new Date().toISOString(),
       questions: quiz.questions.map((q) => ({
         id: q.id || uid("q"),
@@ -306,13 +552,50 @@ window.Go3Store = (function () {
     };
 
     const idx = data.quizzes.findIndex((item) => item.id === cleanQuiz.id);
-    if (idx >= 0) {
-      data.quizzes[idx] = cleanQuiz;
-    } else {
-      data.quizzes.unshift(cleanQuiz);
-    }
+    if (idx >= 0) data.quizzes[idx] = cleanQuiz;
+    else data.quizzes.unshift(cleanQuiz);
     save();
     return cleanQuiz;
+  }
+
+  // Generate an automatic multiple-choice quiz from imported Excel vocabulary rows!
+  function createQuizFromVocab({ title, studyYear, series, program, vocabItems, maxQuestions = 10 }) {
+    if (!vocabItems || vocabItems.length < 2) return null;
+    const pool = vocabItems.slice(0, Math.min(vocabItems.length, maxQuestions));
+    const questions = pool.map((item) => {
+      const distractors = vocabItems
+        .filter((v) => v.english.toLowerCase() !== item.english.toLowerCase())
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3)
+        .map((v) => v.english);
+
+      while (distractors.length < 3) {
+        distractors.push(`(Review word ${distractors.length + 1})`);
+      }
+
+      const options = [item.english, ...distractors].sort(() => Math.random() - 0.5);
+      const correctIndex = options.indexOf(item.english);
+
+      return {
+        id: uid("q"),
+        prompt: `What does ${item.hanzi} mean?`,
+        hanzi: item.hanzi,
+        pinyin: item.pinyin || "",
+        audioText: item.hanzi,
+        options,
+        correctIndex,
+      };
+    });
+
+    return upsertQuiz({
+      title,
+      program,
+      studyYear,
+      series,
+      grade: studyYear,
+      unit: series,
+      questions,
+    });
   }
 
   function deleteQuiz(quizId) {
@@ -343,6 +626,7 @@ window.Go3Store = (function () {
       score,
       total,
       percent,
+      apScore: getApScore(percent).score,
     };
 
     data.submissions.unshift(submission);
@@ -360,11 +644,6 @@ window.Go3Store = (function () {
     return data.submissions.filter((s) => s.quizId === quizId);
   }
 
-  // Analyze every question to flag:
-  //   - "too-easy": 100% of students got it right (with >= minAttempts)
-  //   - "too-hard": most students (< 50%) got it right (with >= minAttempts)
-  //   - "balanced": healthy middle range
-  //   - "insufficient": not enough attempts yet
   function getQuestionAnalytics(quizIdFilter = "all") {
     const settings = data.settings || {
       tooEasyThreshold: 100,
@@ -381,7 +660,6 @@ window.Go3Store = (function () {
 
     quizzes.forEach((quiz) => {
       const subs = data.submissions.filter((s) => s.quizId === quiz.id);
-
       quiz.questions.forEach((question, qIndex) => {
         let attempts = 0;
         let correctCount = 0;
@@ -403,16 +681,11 @@ window.Go3Store = (function () {
         let status = "insufficient";
 
         if (attempts >= settings.minAttemptsForFlag && pctCorrect !== null) {
-          if (pctCorrect >= settings.tooEasyThreshold) {
-            status = "too-easy";
-          } else if (pctCorrect <= settings.tooHardThreshold) {
-            status = "too-hard";
-          } else {
-            status = "balanced";
-          }
+          if (pctCorrect >= settings.tooEasyThreshold) status = "too-easy";
+          else if (pctCorrect <= settings.tooHardThreshold) status = "too-hard";
+          else status = "balanced";
         }
 
-        // Most common wrong choice
         let topWrongAnswer = null;
         let topWrongCount = 0;
         Object.entries(wrongChoices).forEach(([label, count]) => {
@@ -445,25 +718,22 @@ window.Go3Store = (function () {
     return results;
   }
 
-  // Materials CRUD
-  function getMaterials() {
-    return data.materials;
-  }
+  function getMaterials() { return data.materials; }
 
   function addMaterial(mat) {
     const item = {
       id: mat.id || uid("mat"),
       title: mat.title.trim(),
       program: mat.program || "BASIS · Simplified",
-      grade: mat.grade || "All Grades",
-      unit: mat.unit.trim() || "General",
+      studyYear: mat.studyYear || "Year 1 · Foundations",
+      series: mat.series || "M1–M3 Early Foundations",
+      stage: mat.stage || "1 · Explore & Concrete",
+      grade: mat.grade || mat.studyYear || "All Levels",
+      unit: (mat.unit || "General").trim(),
       type: mat.type || "Lesson Plan",
       tags: Array.isArray(mat.tags)
         ? mat.tags
-        : String(mat.tags || "")
-            .split(",")
-            .map((t) => t.trim())
-            .filter(Boolean),
+        : String(mat.tags || "").split(",").map((t) => t.trim()).filter(Boolean),
       location: (mat.location || "").trim(),
       notes: (mat.notes || "").trim(),
       favorite: Boolean(mat.favorite),
@@ -484,7 +754,10 @@ window.Go3Store = (function () {
         id: uid("mat"),
         title: mat.title.trim(),
         program: mat.program || "BASIS · Simplified",
-        grade: mat.grade || "All Grades",
+        studyYear: mat.studyYear || "Year 1 · Foundations",
+        series: mat.series || "M1–M3 Early Foundations",
+        stage: mat.stage || "1 · Explore & Concrete",
+        grade: mat.grade || mat.studyYear || "All Levels",
         unit: (mat.unit || "Imported Folder").trim(),
         type: mat.type || "Lesson Plan",
         tags: Array.isArray(mat.tags) ? mat.tags : [],
@@ -513,11 +786,11 @@ window.Go3Store = (function () {
     save();
   }
 
-  // Backup Export & Import (for yearly school laptop migration & travel)
   function exportBackupJson() {
     return JSON.stringify(
       {
         app: "Go3Monkeys - Learn Chinese with Ms. Lin",
+        schemaVersion: SCHEMA_VERSION,
         exportedAt: new Date().toISOString(),
         data,
       },
@@ -536,6 +809,8 @@ window.Go3Store = (function () {
       version: SCHEMA_VERSION,
       updatedAt: new Date().toISOString(),
       settings: payload.settings || createSeedData().settings,
+      decks: Array.isArray(payload.decks) ? payload.decks : createDefaultDecks(),
+      pyramids: Array.isArray(payload.pyramids) ? payload.pyramids : createDefaultPyramids(),
       quizzes: payload.quizzes,
       submissions: payload.submissions,
       materials: Array.isArray(payload.materials) ? payload.materials : [],
@@ -546,18 +821,22 @@ window.Go3Store = (function () {
 
   function exportGradesCsv(quizIdFilter = "all") {
     const subs = getSubmissions(quizIdFilter);
-    const rows = [["Date", "Student Name", "Quiz", "Score", "Total", "Percentage"]];
+    const rows = [["Date", "Student Name", "Quiz", "Study Year", "Score", "Total", "Percentage", "AP Rubric (1-5)"]];
     subs.forEach((s) => {
       const quiz = getQuizById(s.quizId);
       const quizTitle = quiz ? quiz.title : s.quizId;
+      const studyYear = quiz ? (quiz.studyYear || quiz.grade || "") : "";
       const dateStr = new Date(s.date).toLocaleDateString();
+      const ap = getApScore(s.percent);
       rows.push([
         dateStr,
         s.studentName,
         quizTitle,
+        studyYear,
         String(s.score),
         String(s.total),
         `${s.percent}%`,
+        `AP ${ap.score}`,
       ]);
     });
     return rows
@@ -572,10 +851,19 @@ window.Go3Store = (function () {
   }
 
   return {
+    STUDY_YEARS,
+    CURRICULUM_SERIES,
+    AP_THEMES,
+    MONTESSORI_STAGES,
+    getApScore,
     getData,
     getQuizzes,
     getQuizById,
+    getDecks,
+    getPyramids,
+    upsertDeck,
     upsertQuiz,
+    createQuizFromVocab,
     deleteQuiz,
     addSubmission,
     deleteSubmission,

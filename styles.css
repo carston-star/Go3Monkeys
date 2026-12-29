@@ -551,6 +551,231 @@ body {
   color: #3d2800;
 }
 
+/* Montessori Learning Path (Study Year + Learner Pace) */
+.path-section {
+  padding: 2.2rem 0;
+  background: #ffffff;
+}
+
+.path-control-card {
+  background: linear-gradient(180deg, #f4f8ff 0%, #ffffff 100%);
+  border: 2.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.35rem 1.45rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.path-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.path-label {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--navy);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.path-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.path-pill {
+  background: #ffffff;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  padding: 0.46rem 0.95rem;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.path-pill:hover {
+  border-color: var(--navy);
+  transform: translateY(-1px);
+}
+
+.path-pill.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(23, 70, 140, 0.2);
+}
+
+.path-pill-ap.active {
+  background: var(--coral);
+  border-color: var(--coral);
+}
+
+.path-summary-bar {
+  background: #fff9e6;
+  border: 2px solid #f5d278;
+  border-radius: 12px;
+  padding: 0.65rem 0.95rem;
+  font-size: 0.92rem;
+  color: #4f3500;
+}
+
+/* Interactive Montessori Grammar Pyramid */
+.pyramid-section {
+  background: #f5f9ff;
+  border-top: 2px solid var(--border);
+}
+
+.pyramid-shell {
+  max-width: 780px;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 2.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+}
+
+.pyramid-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.35rem;
+}
+
+.pyramid-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pyramid-tiers {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.pyramid-tier-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.18rem;
+  padding: 0.85rem 1.2rem;
+  border-radius: 16px;
+  border: 2.5px solid var(--border);
+  background: linear-gradient(180deg, #fffdf6 0%, #ffffff 100%);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: center;
+  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pyramid-tier-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--coral);
+  box-shadow: 0 8px 18px rgba(217, 45, 32, 0.12);
+}
+
+.pyramid-tier-btn.tier-locked {
+  opacity: 0.45;
+  border-style: dashed;
+  background: #f8fafc;
+}
+
+.pyramid-tier-hanzi {
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.pyramid-tier-pinyin {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--coral);
+}
+
+.pyramid-tier-en {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* Deck Selector & Smart Coach Tip on Flashcards */
+.deck-selector-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.85rem;
+}
+
+.deck-selector-row .inline-field {
+  width: 100%;
+  max-width: 460px;
+}
+
+.card-coach-tip {
+  margin-top: 0.4rem;
+  padding: 0.42rem 0.78rem;
+  border-radius: 10px;
+  background: #eef5ff;
+  border: 1.5px solid #c5daf7;
+  color: var(--navy);
+  font-size: 0.85rem;
+  font-weight: 700;
+  max-width: 92%;
+}
+
+/* Excel Importer Card & AP Badges */
+.excel-import-card {
+  border: 2px solid #9ec0ed;
+  background: linear-gradient(180deg, #f5f9ff 0%, #ffffff 100%);
+}
+
+.xlsx-preview-panel {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1.5px dashed var(--border-dash);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.xlsx-vocab-summary {
+  background: #ffffff;
+  border: 1.5px solid var(--border-dash);
+  border-radius: 10px;
+  padding: 0.75rem 0.95rem;
+  font-size: 0.9rem;
+}
+
+.xlsx-import-actions {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.ap-badge {
+  display: inline-block;
+  padding: 0.18rem 0.58rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.ap-5 { background: #dcfce7; color: #166534; }
+.ap-4 { background: #dbeafe; color: #1e40af; }
+.ap-3 { background: #fef3c7; color: #92400e; }
+.ap-2 { background: #ffedd5; color: #9a3412; }
+.ap-1 { background: #fee2e2; color: #991b1b; }
+
 /* Companion Monkey Picker */
 .companion-section {
   background: #f5f9ff;

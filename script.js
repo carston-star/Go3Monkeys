@@ -1,6 +1,7 @@
 (function () {
   const I18n = window.Go3I18n;
   const Store = window.Go3Store;
+  const Xlsx = window.Go3Xlsx;
 
   // =========================================================
   // 1. CHARACTER DIALOGUES & STARTER FLASHCARDS (Simplified default, Traditional auto-mapped)
@@ -166,8 +167,59 @@
     return "monkey1";
   }
 
+  const PACE_KEY = "go3monkeys_learner_pace";
+  const YEAR_KEY = "go3monkeys_study_year";
+
+  const paceProfiles = {
+    explorer: {
+      label: "Playful Montessori (K–2)",
+      rateDelta: -0.05,
+      summary: "Monkeys speak slowly with playful cheers & picture cues — ideal for K–2 beginners!",
+      correctMsg: (name) => `${name}: ${I18n.scriptText("太棒了！", "太棒了！")} ⭐ Awesome job!`,
+      wrongMsg: (name) => `${name}: ${I18n.scriptText("没关系，加油！", "沒關係，加油！")} Let's keep trying!`,
+    },
+    builder: {
+      label: "Guided Mastery (Grades 3–5)",
+      rateDelta: 0,
+      summary: "Monkeys highlight Montessori radicals & character patterns at a steady pace!",
+      correctMsg: (name) => `${name}: ${I18n.scriptText("很棒！", "很棒！")} Notice the character pattern!`,
+      wrongMsg: (name) => `${name}: ${I18n.scriptText("再想想！", "再想想！")} Check the radical clue next time.`,
+    },
+    accelerated: {
+      label: "Accelerated / AP Coach (6–12 & AP)",
+      rateDelta: 0.07,
+      summary: "Smart study-coach mode — natural fluent pace, tone/grammar notes & AP theme insights (great for 1st-year 8th graders or AP students!).",
+      correctMsg: (name) => `${name} (Coach): ${I18n.scriptText("准确！", "準確！")} Solid mastery — keep the momentum.`,
+      wrongMsg: (name) => `${name} (Coach): ${I18n.scriptText("注意细节！", "注意細節！")} Review the structure and tone pair.`,
+    },
+  };
+
+  function loadSetting(key, fallback) {
+    try {
+      return localStorage.getItem(key) || fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
   let selectedCompanion = loadCompanion();
+  let selectedStudyYear = loadSetting(YEAR_KEY, "Year 1 · Foundations");
+  let selectedPace = paceProfiles[loadSetting(PACE_KEY, "explorer")] ? loadSetting(PACE_KEY, "explorer") : "explorer";
   let cachedVoices = [];
+
+  // Flashcards & Grammar Pyramid state
+  let activeDeckId = "";
+  let currentCardIndex = 0;
+  let isCardRevealed = false;
+  let starsEarned = 0;
+  const revealedCards = new Set();
+  let activePyramidId = "";
+  let pyramidRevealedSteps = 1;
+
+  // Excel Importer state
+  let loadedWorkbook = null;
+  let loadedWorkbookName = "";
+  let extractedSheetVocab = [];
 
   // App UI state
   let activeView = "student"; // "student" | "dashboard"
@@ -177,12 +229,6 @@
   let lastLineObj = characterLines.mslin[0];
   let lastSpeakerKey = "mslin";
   const lineIndexByChar = { mslin: 0, monkey1: 0, monkey2: 0, monkey3: 0 };
-
-  // Flashcards state
-  let currentCardIndex = 0;
-  let isCardRevealed = false;
-  let starsEarned = 0;
-  const revealedCards = new Set();
 
   // Live Student Quiz Runner state
   let activeQuiz = null;
@@ -306,11 +352,49 @@
       utterance.lang = I18n.speechLang();
     }
 
+    const paceDelta = (paceProfiles[selectedPace] && paceProfiles[selectedPace].rateDelta) || 0;
     utterance.pitch = matchedGender ? profile.pitch : profile.fallbackPitch;
-    utterance.rate = matchedGender ? profile.rate : profile.fallbackRate;
+    utterance.rate = Math.min(1.2, Math.max(0.72, (matchedGender ? profile.rate : profile.fallbackRate) + paceDelta));
 
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
+  }
+
+  function updateLearningPathUI(syncContent = false) {
+    document.querySelectorAll("#study-year-pills .path-pill").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.year === selectedStudyYear);
+    });
+    document.querySelectorAll("#learner-pace-pills .path-pill").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.pace === selectedPace);
+    });
+    const summaryEl = document.getElementById("path-summary-bar");
+    const pInfo = paceProfiles[selectedPace] || paceProfiles.explorer;
+    if (summaryEl) {
+      summaryEl.innerHTML = `<strong>Active Path:</strong> ${escapeHtml(selectedStudyYear)} · ${escapeHtml(pInfo.label)} — ${escapeHtml(pInfo.summary)}`;
+    }
+
+    if (syncContent) {
+      // Auto-select matching Deck, Grammar Pyramid, and Quiz for this Study Year (while still allowing any jump-ahead!)
+      const matchingDeck = Store.getDecks().find((d) => d.studyYear === selectedStudyYear);
+      if (matchingDeck) {
+        activeDeckId = matchingDeck.id;
+        currentCardIndex = 0;
+        isCardRevealed = false;
+      }
+      const matchingPyr = Store.getPyramids().find((p) => p.studyYear === selectedStudyYear);
+      if (matchingPyr) {
+        activePyramidId = matchingPyr.id;
+        pyramidRevealedSteps = selectedPace === "accelerated" ? matchingPyr.steps.length : 1;
+      }
+      const matchingQuiz = Store.getQuizzes().find((q) => (q.studyYear || q.grade) === selectedStudyYear);
+      renderDeckSelector();
+      renderCard();
+      renderPyramidSelector();
+      renderPyramid();
+      renderStudentQuizSelector(matchingQuiz ? matchingQuiz.id : undefined);
+    } else {
+      renderCard();
+    }
   }
 
   function getCompanionName(key = selectedCompanion) {
@@ -425,7 +509,11 @@
     updateSoundButtonLabel();
     renderSpeechBanner(lastLineObj);
     updateCompanionUI();
+    updateLearningPathUI(false);
+    renderDeckSelector();
     renderCard();
+    renderPyramidSelector();
+    renderPyramid();
     renderStudentQuizSelector();
     if (activeQuiz && !document.getElementById("quiz-active-panel").classList.contains("hidden")) {
       renderActiveQuizQuestion();
@@ -550,20 +638,119 @@
   }
 
   // =========================================================
-  // 5. FLASHCARDS
+  // 5. FLASHCARDS (Powered by Study-Year Decks + Imported Excel Decks) & GRAMMAR PYRAMID
   // =========================================================
+  function getActiveDeck() {
+    const decks = Store.getDecks();
+    if (!decks || decks.length === 0) return { id: "fallback", title: "Starter", cards: vocabulary };
+    const found = decks.find((d) => d.id === activeDeckId) || decks[0];
+    activeDeckId = found.id;
+    return found;
+  }
+
+  function renderDeckSelector() {
+    const select = document.getElementById("flashcard-deck-select");
+    if (!select) return;
+    const decks = Store.getDecks();
+    select.innerHTML = "";
+    decks.forEach((d) => {
+      const opt = document.createElement("option");
+      opt.value = d.id;
+      opt.textContent = `${I18n.scriptText(d.title)} (${d.cards.length})`;
+      select.appendChild(opt);
+    });
+    if (decks.some((d) => d.id === activeDeckId)) {
+      select.value = activeDeckId;
+    } else if (decks[0]) {
+      activeDeckId = decks[0].id;
+      select.value = activeDeckId;
+    }
+  }
+
   function renderCard() {
-    const item = vocabulary[currentCardIndex];
-    document.getElementById("card-emoji").textContent = item.emoji;
-    document.getElementById("card-hanzi").textContent = I18n.scriptText(item.hans, item.hant);
-    document.getElementById("card-pinyin").textContent = item.pinyin;
+    const deck = getActiveDeck();
+    const cards = deck.cards && deck.cards.length > 0 ? deck.cards : vocabulary;
+    if (currentCardIndex >= cards.length) currentCardIndex = 0;
+    const item = cards[currentCardIndex];
+
+    const hanziText = I18n.scriptText(item.hanzi || item.hans, item.hant);
+    document.getElementById("card-emoji").textContent = item.emoji || "🀄";
+    document.getElementById("card-hanzi").textContent = hanziText;
+    document.getElementById("card-pinyin").textContent = item.pinyin || "";
     const meaningEl = document.getElementById("card-meaning");
-    meaningEl.textContent = item.meaning;
+    meaningEl.textContent = item.meaning || item.english || "";
     meaningEl.classList.toggle("hidden", !isCardRevealed);
+
+    // Adaptive Monkey Coaching Tip (shown for Guided 3-5 and Accelerated/AP paces!)
+    const tipEl = document.getElementById("card-coach-tip");
+    if (tipEl) {
+      const hasTip = Boolean(item.hint) && (selectedPace !== "explorer" || isCardRevealed);
+      tipEl.textContent = item.hint ? `🐵 ${getCompanionName(selectedCompanion)}'s Tip: ${I18n.scriptText(item.hint)}` : "";
+      tipEl.classList.toggle("hidden", !(isCardRevealed && hasTip));
+    }
+
     document.getElementById("card-hint").textContent = isCardRevealed
       ? I18n.t("tapHide")
       : I18n.t("tapReveal");
-    document.getElementById("card-counter").textContent = `${currentCardIndex + 1} / ${vocabulary.length}`;
+    document.getElementById("card-counter").textContent = `${currentCardIndex + 1} / ${cards.length}`;
+  }
+
+  function getActivePyramid() {
+    const pyrs = Store.getPyramids();
+    if (!pyrs || pyrs.length === 0) return null;
+    const found = pyrs.find((p) => p.id === activePyramidId) || pyrs[0];
+    activePyramidId = found.id;
+    return found;
+  }
+
+  function renderPyramidSelector() {
+    const select = document.getElementById("pyramid-select");
+    if (!select) return;
+    const pyrs = Store.getPyramids();
+    select.innerHTML = "";
+    pyrs.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = I18n.scriptText(p.title);
+      select.appendChild(opt);
+    });
+    if (pyrs.some((p) => p.id === activePyramidId)) select.value = activePyramidId;
+  }
+
+  function renderPyramid() {
+    const container = document.getElementById("pyramid-tiers");
+    const pyr = getActivePyramid();
+    if (!container || !pyr) return;
+
+    const total = pyr.steps.length;
+    container.innerHTML = "";
+    pyr.steps.forEach((step, idx) => {
+      const isVisible = idx < pyramidRevealedSteps;
+      const widthPct = Math.round(46 + ((idx + 1) / total) * 54);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `pyramid-tier-btn ${isVisible ? "" : "tier-locked"}`;
+      btn.style.width = `${widthPct}%`;
+
+      if (isVisible) {
+        const hanzi = I18n.scriptText(step.hanzi);
+        btn.innerHTML = `
+          <span class="pyramid-tier-hanzi">${escapeHtml(hanzi)}</span>
+          <span class="pyramid-tier-pinyin">${escapeHtml(step.pinyin)}</span>
+          <span class="pyramid-tier-en">${escapeHtml(step.english)}</span>
+        `;
+        btn.addEventListener("click", () => speakMandarin(hanzi, true, "mslin"));
+      } else {
+        btn.innerHTML = `<span class="pyramid-tier-en">🔒 Tap to expand Step ${idx + 1}</span>`;
+        btn.addEventListener("click", () => {
+          pyramidRevealedSteps = idx + 1;
+          renderPyramid();
+          speakMandarin(I18n.scriptText(step.hanzi), true, selectedCompanion);
+        });
+      }
+
+      container.appendChild(btn);
+    });
   }
 
   // =========================================================
@@ -650,14 +837,19 @@
     });
 
     const buddyName = getCompanionName(selectedCompanion);
+    const pInfo = paceProfiles[selectedPace] || paceProfiles.explorer;
     if (pickedIdx === q.correctIndex) {
-      const cheerText = I18n.scriptText("太棒了！", "太棒了！");
-      popBanner("quiz-buddy-banner", `${buddyName}: ${cheerText} Awesome!`);
+      const cheerText = selectedPace === "accelerated"
+        ? I18n.scriptText("很好，继续！", "很好，繼續！")
+        : I18n.scriptText("太棒了！", "太棒了！");
+      popBanner("quiz-buddy-banner", pInfo.correctMsg(buddyName));
       speakMandarin(cheerText, false, selectedCompanion);
     } else {
       clickedBtn.classList.add("opt-wrong");
-      const encText = I18n.scriptText("没关系，加油！", "沒關係，加油！");
-      popBanner("quiz-buddy-banner", `${buddyName}: ${encText} Keep going!`);
+      const encText = selectedPace === "accelerated"
+        ? I18n.scriptText("再检查一下！", "再檢查一下！")
+        : I18n.scriptText("没关系，加油！", "沒關係，加油！");
+      popBanner("quiz-buddy-banner", pInfo.wrongMsg(buddyName));
       speakMandarin(encText, false, selectedCompanion);
     }
 
@@ -885,7 +1077,7 @@
     document.getElementById("edit-quiz-id").value = "";
     document.getElementById("edit-quiz-title").value = "";
     document.getElementById("edit-quiz-program").value = "BASIS · Simplified";
-    document.getElementById("edit-quiz-grade").value = "Grade 1–2";
+    document.getElementById("edit-quiz-grade").value = "Year 1 · Foundations";
     document.getElementById("edit-quiz-unit").value = "";
     document.getElementById("questions-editor-list").innerHTML = "";
     addQuestionEditorRow();
@@ -897,7 +1089,7 @@
     document.getElementById("edit-quiz-id").value = quiz.id;
     document.getElementById("edit-quiz-title").value = quiz.title;
     document.getElementById("edit-quiz-program").value = quiz.program || "BASIS · Simplified";
-    document.getElementById("edit-quiz-grade").value = quiz.grade;
+    document.getElementById("edit-quiz-grade").value = quiz.studyYear || "Year 1 · Foundations";
     document.getElementById("edit-quiz-unit").value = quiz.unit;
     const list = document.getElementById("questions-editor-list");
     list.innerHTML = "";
@@ -940,7 +1132,7 @@
     const subs = Store.getSubmissions(selectedQuizId);
     const tbody = document.getElementById("gradebook-tbody");
     if (subs.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" class="muted">No student grades recorded yet for this selection.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="muted">No student grades recorded yet for this selection.</td></tr>`;
       return;
     }
 
@@ -949,13 +1141,16 @@
         const quiz = Store.getQuizById(s.quizId);
         const quizTitle = quiz ? I18n.scriptText(quiz.title) : s.quizId;
         const dateStr = new Date(s.date).toLocaleDateString();
+        const ap = Store.getApScore(s.percent);
+        const buddyIcon = (companionMeta[s.companion] && companionMeta[s.companion].icon) || "";
         return `
           <tr>
             <td>${escapeHtml(dateStr)}</td>
-            <td><strong>${escapeHtml(s.studentName)}</strong></td>
+            <td><strong>${escapeHtml(s.studentName)}</strong> ${buddyIcon}</td>
             <td>${escapeHtml(quizTitle)}</td>
             <td>${s.score} / ${s.total}</td>
             <td><strong>${s.percent}%</strong></td>
+            <td><span class="ap-badge ${ap.cls}" title="${escapeHtml(ap.label)}">AP ${ap.score}</span></td>
             <td><button type="button" class="btn btn-danger btn-xs" data-del-sub="${s.id}">Delete</button></td>
           </tr>
         `;
@@ -1038,11 +1233,13 @@
 
     mats = mats.filter((m) => {
       const mProg = m.program || "BASIS · Simplified";
+      const mYear = m.studyYear || m.grade || "";
+      const mStage = m.stage || "";
       if (programFilter !== "all" && mProg !== programFilter) return false;
-      if (gradeFilter !== "all" && m.grade !== gradeFilter) return false;
-      if (typeFilter !== "all" && m.type !== typeFilter) return false;
+      if (gradeFilter !== "all" && mYear !== gradeFilter) return false;
+      if (typeFilter !== "all" && mStage !== typeFilter) return false;
       if (search) {
-        const blob = `${m.title} ${mProg} ${m.unit} ${m.type} ${m.location} ${m.notes} ${(m.tags || []).join(" ")}`.toLowerCase();
+        const blob = `${m.title} ${mProg} ${mYear} ${m.series || ""} ${mStage} ${m.unit} ${m.type} ${m.location} ${m.notes} ${(m.tags || []).join(" ")}`.toLowerCase();
         if (!blob.includes(search)) return false;
       }
       return true;
@@ -1076,8 +1273,10 @@
             </div>
             <div class="material-badges">
               <span class="mat-badge ${progCls}">${escapeHtml(prog)}</span>
+              ${m.studyYear ? `<span class="mat-badge">${escapeHtml(m.studyYear)}</span>` : ""}
+              ${m.series ? `<span class="mat-badge mat-badge-program">${escapeHtml(m.series)}</span>` : ""}
+              ${m.stage ? `<span class="mat-badge mat-badge-trad">${escapeHtml(m.stage)}</span>` : ""}
               <span class="mat-badge mat-badge-unit">${escapeHtml(I18n.scriptText(m.unit))}</span>
-              <span class="mat-badge">${escapeHtml(m.grade)}</span>
               <span class="mat-badge">${escapeHtml(m.type)}</span>
               ${(m.tags || []).map((tag) => `<span class="mat-badge">#${escapeHtml(tag)}</span>`).join("")}
             </div>
@@ -1178,6 +1377,53 @@
     if (!soundEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
   });
 
+  // Learning Path Pills (Study Year + Learner Pace)
+  document.querySelectorAll("#study-year-pills .path-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedStudyYear = btn.dataset.year;
+      try { localStorage.setItem(YEAR_KEY, selectedStudyYear); } catch (_) {}
+      updateLearningPathUI(true);
+    });
+  });
+
+  document.querySelectorAll("#learner-pace-pills .path-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedPace = btn.dataset.pace;
+      try { localStorage.setItem(PACE_KEY, selectedPace); } catch (_) {}
+      updateLearningPathUI(false);
+    });
+  });
+
+  // Grammar Pyramid Controls
+  const pyrSelect = document.getElementById("pyramid-select");
+  if (pyrSelect) {
+    pyrSelect.addEventListener("change", () => {
+      activePyramidId = pyrSelect.value;
+      pyramidRevealedSteps = 1;
+      renderPyramid();
+    });
+  }
+  const pyrNextBtn = document.getElementById("pyramid-reveal-next");
+  if (pyrNextBtn) {
+    pyrNextBtn.addEventListener("click", () => {
+      const pyr = getActivePyramid();
+      if (!pyr) return;
+      pyramidRevealedSteps = Math.min(pyr.steps.length, pyramidRevealedSteps + 1);
+      renderPyramid();
+      const step = pyr.steps[pyramidRevealedSteps - 1];
+      if (step) speakMandarin(I18n.scriptText(step.hanzi), true, "mslin");
+    });
+  }
+  const pyrAllBtn = document.getElementById("pyramid-reveal-all");
+  if (pyrAllBtn) {
+    pyrAllBtn.addEventListener("click", () => {
+      const pyr = getActivePyramid();
+      if (!pyr) return;
+      pyramidRevealedSteps = pyr.steps.length;
+      renderPyramid();
+    });
+  }
+
   // Companion Monkey Picker Events
   document.querySelectorAll(".companion-card").forEach((card) => {
     card.addEventListener("click", () => selectCompanion(card.dataset.companion, true));
@@ -1187,38 +1433,155 @@
     quizCompSelect.addEventListener("change", () => selectCompanion(quizCompSelect.value, true));
   }
 
-  // Flashcards
+  // Flashcards (Dynamic Decks!)
+  const deckSelect = document.getElementById("flashcard-deck-select");
+  if (deckSelect) {
+    deckSelect.addEventListener("change", () => {
+      activeDeckId = deckSelect.value;
+      currentCardIndex = 0;
+      isCardRevealed = false;
+      renderCard();
+    });
+  }
+
   document.getElementById("flashcard").addEventListener("click", () => {
     isCardRevealed = !isCardRevealed;
-    if (isCardRevealed && !revealedCards.has(currentCardIndex)) {
-      revealedCards.add(currentCardIndex);
+    const cardKey = `${activeDeckId}:${currentCardIndex}`;
+    if (isCardRevealed && !revealedCards.has(cardKey)) {
+      revealedCards.add(cardKey);
       starsEarned += 1;
       document.getElementById("stars-count").textContent = String(starsEarned);
       const buddyName = getCompanionName(selectedCompanion);
-      popBanner("flashcard-buddy-banner", `${buddyName}: ${I18n.scriptText("太棒了！", "太棒了！")} ⭐ +1 Star!`);
+      const pInfo = paceProfiles[selectedPace] || paceProfiles.explorer;
+      popBanner("flashcard-buddy-banner", pInfo.correctMsg(buddyName));
       speakMandarin(I18n.scriptText("太棒了", "太棒了"), false, selectedCompanion);
     }
     renderCard();
   });
   document.getElementById("prev-btn").addEventListener("click", () => {
-    currentCardIndex = (currentCardIndex - 1 + vocabulary.length) % vocabulary.length;
+    const cards = getActiveDeck().cards;
+    currentCardIndex = (currentCardIndex - 1 + cards.length) % cards.length;
     isCardRevealed = false;
     renderCard();
   });
   document.getElementById("next-btn").addEventListener("click", () => {
-    currentCardIndex = (currentCardIndex + 1) % vocabulary.length;
+    const cards = getActiveDeck().cards;
+    currentCardIndex = (currentCardIndex + 1) % cards.length;
     isCardRevealed = false;
     renderCard();
   });
   document.getElementById("speak-btn").addEventListener("click", () => {
-    const item = vocabulary[currentCardIndex];
-    speakMandarin(I18n.scriptText(item.hans, item.hant), true, "mslin");
+    const item = getActiveDeck().cards[currentCardIndex];
+    speakMandarin(I18n.scriptText(item.hanzi || item.hans, item.hant), true, "mslin");
   });
   document.getElementById("speak-buddy-btn").addEventListener("click", () => {
-    const item = vocabulary[currentCardIndex];
-    popBanner("flashcard-buddy-banner", `${getCompanionName(selectedCompanion)}: ${I18n.scriptText(item.hans, item.hant)}!`);
-    speakMandarin(I18n.scriptText(item.hans, item.hant), true, selectedCompanion);
+    const item = getActiveDeck().cards[currentCardIndex];
+    const txt = I18n.scriptText(item.hanzi || item.hans, item.hant);
+    popBanner("flashcard-buddy-banner", `${getCompanionName(selectedCompanion)}: ${txt}!`);
+    speakMandarin(txt, true, selectedCompanion);
   });
+
+  // Live Offline Excel (.xlsx) Workbook Importer
+  function renderXlsxSheetPreview() {
+    if (!loadedWorkbook) return;
+    const sheetSelect = document.getElementById("xlsx-sheet-select");
+    const sheetIdx = Number(sheetSelect.value) || 0;
+    const sheet = loadedWorkbook.sheets[sheetIdx];
+    const summaryEl = document.getElementById("xlsx-vocab-summary");
+    if (!sheet) return;
+
+    extractedSheetVocab = Xlsx.extractVocabFromRows(sheet.rows);
+    if (extractedSheetVocab.length === 0) {
+      summaryEl.innerHTML = `<strong>Sheet "${escapeHtml(sheet.name)}":</strong> Found ${sheet.rows.length} rows, but no standard Chinese + English vocabulary pairs detected on this tab. Try another sheet tab!`;
+    } else {
+      const sample = extractedSheetVocab
+        .slice(0, 6)
+        .map((v) => `${escapeHtml(v.hanzi)} (${escapeHtml(v.pinyin || "—")}) = ${escapeHtml(v.english)}`)
+        .join(" · ");
+      summaryEl.innerHTML = `<strong>Sheet "${escapeHtml(sheet.name)}":</strong> Detected <strong>${extractedSheetVocab.length}</strong> Chinese vocabulary items! <br><span class="muted">Preview: ${sample}</span>`;
+    }
+  }
+
+  const xlsxInput = document.getElementById("xlsx-file-input");
+  if (xlsxInput && Xlsx) {
+    xlsxInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById("xlsx-status-msg");
+      try {
+        statusEl.textContent = "Reading Excel workbook offline...";
+        const buf = await file.arrayBuffer();
+        loadedWorkbook = await Xlsx.parseWorkbook(buf);
+        loadedWorkbookName = file.name.replace(/\.xlsx$/i, "");
+
+        const sheetSelect = document.getElementById("xlsx-sheet-select");
+        sheetSelect.innerHTML = "";
+        loadedWorkbook.sheets.forEach((s, idx) => {
+          const opt = document.createElement("option");
+          opt.value = String(idx);
+          opt.textContent = `${s.name} (${s.rows.length} rows)`;
+          sheetSelect.appendChild(opt);
+        });
+
+        document.getElementById("xlsx-preview-panel").classList.remove("hidden");
+        renderXlsxSheetPreview();
+        statusEl.textContent = `Loaded "${file.name}" (${loadedWorkbook.sheets.length} sheets) — pick a sheet tab above!`;
+      } catch (err) {
+        statusEl.textContent = `Could not parse .xlsx: ${err.message}`;
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("xlsx-sheet-select").addEventListener("change", renderXlsxSheetPreview);
+
+    function importExcelSelection(alsoCreateQuiz) {
+      if (!loadedWorkbook || extractedSheetVocab.length === 0) {
+        alert("Select a sheet tab that has detected Chinese vocabulary items first.");
+        return;
+      }
+      const sheetIdx = Number(document.getElementById("xlsx-sheet-select").value) || 0;
+      const sheetName = loadedWorkbook.sheets[sheetIdx].name;
+      const studyYear = document.getElementById("xlsx-year-select").value;
+      const series = document.getElementById("xlsx-series-select").value;
+      const program = document.getElementById("xlsx-program-select").value;
+      const deckTitle = `${loadedWorkbookName} · ${sheetName}`;
+
+      const deck = Store.upsertDeck({
+        title: deckTitle,
+        studyYear,
+        series,
+        program,
+        cards: extractedSheetVocab.map((v) => ({
+          emoji: "🀄",
+          hanzi: v.hanzi,
+          pinyin: v.pinyin,
+          meaning: v.english,
+          hint: `${series} · ${studyYear}`,
+        })),
+      });
+
+      let msg = `Imported "${deckTitle}" (${deck.cards.length} flashcards)!`;
+      if (alsoCreateQuiz && extractedSheetVocab.length >= 2) {
+        const quiz = Store.createQuizFromVocab({
+          title: `${deckTitle} Quiz`,
+          studyYear,
+          series,
+          program,
+          vocabItems: extractedSheetVocab,
+          maxQuestions: Math.min(10, extractedSheetVocab.length),
+        });
+        if (quiz) msg += ` Plus generated a ${quiz.questions.length}-question quiz!`;
+      }
+
+      document.getElementById("xlsx-status-msg").textContent = msg;
+      renderDeckSelector();
+      renderStudentQuizSelector();
+      renderDashboard();
+    }
+
+    document.getElementById("xlsx-import-deck-btn").addEventListener("click", () => importExcelSelection(false));
+    document.getElementById("xlsx-import-both-btn").addEventListener("click", () => importExcelSelection(true));
+  }
 
   // Student Quiz Runner
   document.getElementById("start-quiz-btn").addEventListener("click", () => startStudentQuiz());
@@ -1262,7 +1625,7 @@
       };
     });
 
-    Store.upsertQuiz({ id, title, program, grade, unit, questions });
+    Store.upsertQuiz({ id, title, program, studyYear: grade, grade, unit, questions });
     resetQuizEditor();
     renderDashboard();
     renderStudentQuizSelector();
@@ -1315,6 +1678,9 @@
     Store.addMaterial({
       title: document.getElementById("mat-title").value,
       program: document.getElementById("mat-program").value,
+      studyYear: document.getElementById("mat-grade").value,
+      series: document.getElementById("mat-series").value,
+      stage: document.getElementById("mat-stage").value,
       grade: document.getElementById("mat-grade").value,
       type: document.getElementById("mat-type").value,
       unit: document.getElementById("mat-unit").value,

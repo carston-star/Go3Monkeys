@@ -22,6 +22,7 @@ $filesToCopy = @(
     "index.html",
     "styles.css",
     "i18n.js",
+    "xlsx-reader.js",
     "store.js",
     "script.js",
     "manifest.json",

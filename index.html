@@ -517,6 +517,42 @@
       </div>
     </section>
 
+    <!-- Curriculum-First Montessori Learning Path (Study Year + Learner Pace) -->
+    <section id="learning-path" class="section path-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 data-i18n="pathTitle">Your Montessori Learning Path</h2>
+          <p data-i18n="pathSub">Pick your Chinese Study Year (curriculum level) and your learning pace — advance anytime!</p>
+        </div>
+
+        <div class="path-control-card">
+          <div class="path-group">
+            <span class="path-label">1. Curriculum Study Year (Advance Anytime!)</span>
+            <div class="path-pills" id="study-year-pills" role="group" aria-label="Choose Study Year">
+              <button type="button" class="path-pill active" data-year="Year 1 · Foundations">Year 1 · Foundations</button>
+              <button type="button" class="path-pill" data-year="Year 2 · Developing">Year 2 · Developing</button>
+              <button type="button" class="path-pill" data-year="Year 3 · Connecting">Year 3 · Connecting</button>
+              <button type="button" class="path-pill" data-year="Year 4 · Intermediate">Year 4 · Intermediate</button>
+              <button type="button" class="path-pill path-pill-ap" data-year="AP Chinese · Advanced">🎓 AP Chinese</button>
+            </div>
+          </div>
+
+          <div class="path-group">
+            <span class="path-label">2. Learner Pace &amp; Monkey Coaching Style</span>
+            <div class="path-pills" id="learner-pace-pills" role="group" aria-label="Choose Learner Pace">
+              <button type="button" class="path-pill active" data-pace="explorer">🌱 Playful Montessori (K–2)</button>
+              <button type="button" class="path-pill" data-pace="builder">🧭 Guided Mastery (Grades 3–5)</button>
+              <button type="button" class="path-pill" data-pace="accelerated">🚀 Accelerated / AP Coach (6–12 &amp; AP)</button>
+            </div>
+          </div>
+
+          <div class="path-summary-bar" id="path-summary-bar">
+            <strong>Active Mode:</strong> Year 1 · Foundations · Playful Montessori Pace — Monkeys speak slowly with gentle cheers!
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Companion Monkey Picker -->
     <section id="companion-picker" class="section companion-section">
       <div class="container">
@@ -578,7 +614,14 @@
             <span class="activity-cta" data-i18n="actCardsCta">Play Now →</span>
           </a>
 
-          <a href="#student-quizzes" class="activity-card card-sunny">
+          <a href="#grammar-pyramid" class="activity-card card-sunny">
+            <div class="activity-icon" aria-hidden="true">🔺</div>
+            <h3>Grammar Pyramid</h3>
+            <p>Montessori sentence building — expand from one character or radical to full fluency!</p>
+            <span class="activity-cta">Build Sentences →</span>
+          </a>
+
+          <a href="#student-quizzes" class="activity-card card-coral">
             <div class="activity-icon" aria-hidden="true">🎯</div>
             <h3 data-i18n="actQuizTitle">Monkey Quizzes</h3>
             <p data-i18n="actQuizDesc">Take fun quizzes created by Ms. Lin and earn monkey stars!</p>
@@ -595,6 +638,30 @@
       </div>
     </section>
 
+    <!-- Interactive Montessori Grammar Pyramid (语法金字塔) -->
+    <section id="grammar-pyramid" class="section pyramid-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 data-i18n="pyramidTitle">Montessori Grammar Pyramid (语法金字塔)</h2>
+          <p data-i18n="pyramidSub">Build sentences step-by-step from a single character or radical to full fluency!</p>
+        </div>
+
+        <div class="pyramid-shell">
+          <div class="pyramid-toolbar">
+            <label class="inline-field">
+              <span>Pyramid Topic:</span>
+              <select id="pyramid-select"></select>
+            </label>
+            <div class="pyramid-actions">
+              <button type="button" id="pyramid-reveal-next" class="btn btn-coral btn-sm">Next Step ▲</button>
+              <button type="button" id="pyramid-reveal-all" class="btn btn-white btn-sm">Show All</button>
+            </div>
+          </div>
+          <div id="pyramid-tiers" class="pyramid-tiers"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- Interactive Starter Flashcards -->
     <section id="flashcards" class="section section-playful">
       <div class="container">
@@ -604,6 +671,13 @@
         </div>
 
         <div class="flashcard-wrapper">
+          <div class="deck-selector-row">
+            <label class="inline-field">
+              <span>Deck:</span>
+              <select id="flashcard-deck-select"></select>
+            </label>
+          </div>
+
           <div class="buddy-banner" id="flashcard-buddy-banner">
             <span class="buddy-pill-icon" id="flash-buddy-icon">🐵</span>
             <span class="buddy-banner-text" id="flash-buddy-msg">Momo is ready to practice with you!</span>
@@ -619,6 +693,7 @@
             <span id="card-hanzi" class="card-hanzi">你好</span>
             <span id="card-pinyin" class="card-pinyin">Nǐ hǎo</span>
             <span id="card-meaning" class="card-meaning hidden">Hello</span>
+            <span id="card-coach-tip" class="card-coach-tip hidden"></span>
             <span id="card-hint" class="card-hint">Tap card to reveal English!</span>
           </button>
 
@@ -769,8 +844,70 @@
         </div>
       </div>
 
-      <!-- TAB 2: QUIZ BUILDER -->
+      <!-- TAB 2: QUIZ BUILDER & EXCEL WORKBOOK IMPORTER -->
       <div class="dash-panel hidden" id="tab-quizzes">
+        <!-- Offline Excel (.xlsx) Multi-Sheet Importer tailored to Ms. Lin's spreadsheets -->
+        <div class="dash-card excel-import-card">
+          <div class="dash-card-head">
+            <div>
+              <h2>📊 Import From Ms. Lin's Excel Workbooks (.xlsx) — 100% Offline</h2>
+              <p class="muted">
+                Drop any multi-sheet Excel file (e.g. <code>M3_Newsletter</code>, <code>M8_筛选</code>, <code>中文真棒</code>, <code>Integrated</code>, <code>CP</code>) to turn any sheet into a live <strong>Flashcard Deck + Quiz</strong> automatically.
+              </p>
+            </div>
+            <label class="btn btn-jade btn-sm file-btn">
+              <span>Choose Excel File (.xlsx)...</span>
+              <input type="file" id="xlsx-file-input" accept=".xlsx" hidden>
+            </label>
+          </div>
+
+          <div id="xlsx-preview-panel" class="xlsx-preview-panel hidden">
+            <div class="form-row">
+              <label class="field">
+                <span>Workbook Sheet (Tab)</span>
+                <select id="xlsx-sheet-select"></select>
+              </label>
+              <label class="field">
+                <span>Study Year Level</span>
+                <select id="xlsx-year-select">
+                  <option value="Year 1 · Foundations">Year 1 · Foundations</option>
+                  <option value="Year 2 · Developing">Year 2 · Developing</option>
+                  <option value="Year 3 · Connecting">Year 3 · Connecting</option>
+                  <option value="Year 4 · Intermediate">Year 4 · Intermediate</option>
+                  <option value="AP Chinese · Advanced">AP Chinese · Advanced</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Curriculum Series</span>
+                <select id="xlsx-series-select">
+                  <option value="M1–M3 Early Foundations">M1–M3 Early Foundations</option>
+                  <option value="Montessori Radicals & Pyramids">Montessori Radicals &amp; Pyramids</option>
+                  <option value="M8 Thematic Core">M8 Thematic Core</option>
+                  <option value="中文真棒 (Amazing Chinese)">中文真棒 (Amazing Chinese)</option>
+                  <option value="Integrated Chinese">Integrated Chinese</option>
+                  <option value="CP Culture & Stories">CP Culture &amp; Stories</option>
+                  <option value="M10 Speaking & Listening">M10 Speaking &amp; Listening</option>
+                  <option value="AP Chinese (6 Themes)">AP Chinese (6 Themes)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Program</span>
+                <select id="xlsx-program-select">
+                  <option value="BASIS · Simplified">BASIS · Simplified (简体)</option>
+                  <option value="Traditional Program">Traditional Program (繁體)</option>
+                  <option value="Both Programs">Both Programs</option>
+                </select>
+              </label>
+            </div>
+            <div id="xlsx-vocab-summary" class="xlsx-vocab-summary"></div>
+            <div class="xlsx-import-actions">
+              <button type="button" id="xlsx-import-deck-btn" class="btn btn-sunny btn-sm">Save as Flashcard Deck</button>
+              <button type="button" id="xlsx-import-both-btn" class="btn btn-coral btn-sm">Create Flashcard Deck + Quiz (10 Qs)</button>
+            </div>
+          </div>
+          <p id="xlsx-status-msg" class="status-msg"></p>
+        </div>
+
         <div class="dash-two-col">
           <!-- Left: Saved Quizzes List -->
           <div class="dash-card">
@@ -804,13 +941,13 @@
                   </select>
                 </label>
                 <label class="field">
-                  <span data-i18n="qbGradeLabel">Grade Level</span>
+                  <span>Study Year Level</span>
                   <select id="edit-quiz-grade">
-                    <option value="Grade K–1">Grade K–1</option>
-                    <option value="Grade 1–2">Grade 1–2</option>
-                    <option value="Grade 2–3">Grade 2–3</option>
-                    <option value="Grade 3–5">Grade 3–5</option>
-                    <option value="All Grades">All Grades</option>
+                    <option value="Year 1 · Foundations">Year 1 · Foundations</option>
+                    <option value="Year 2 · Developing">Year 2 · Developing</option>
+                    <option value="Year 3 · Connecting">Year 3 · Connecting</option>
+                    <option value="Year 4 · Intermediate">Year 4 · Intermediate</option>
+                    <option value="AP Chinese · Advanced">AP Chinese · Advanced</option>
                   </select>
                 </label>
                 <label class="field">
@@ -866,10 +1003,13 @@
           <div id="analytics-list" class="analytics-list"></div>
         </div>
 
-        <!-- Student Gradebook Table -->
+        <!-- Student Gradebook Table (Includes AP 1-5 Rubric Score) -->
         <div class="dash-card">
           <div class="dash-card-head">
-            <h2 data-i18n="gradesTableTitle">Student Gradebook</h2>
+            <div>
+              <h2 data-i18n="gradesTableTitle">Student Gradebook</h2>
+              <p class="muted">Includes College Board-aligned <strong>AP 1–5</strong> score band alongside standard percentage.</p>
+            </div>
           </div>
           <div class="table-scroll">
             <table class="grade-table">
@@ -880,6 +1020,7 @@
                   <th>Quiz</th>
                   <th>Score</th>
                   <th>%</th>
+                  <th>AP (1–5)</th>
                   <th>Action</th>
                 </tr>
               </thead>
@@ -910,13 +1051,39 @@
                   </select>
                 </label>
                 <label class="field">
-                  <span>Grade</span>
+                  <span>Study Year</span>
                   <select id="mat-grade">
-                    <option value="All Grades">All Grades</option>
-                    <option value="Grade K–1">Grade K–1</option>
-                    <option value="Grade 1–2">Grade 1–2</option>
-                    <option value="Grade 2–3">Grade 2–3</option>
-                    <option value="Grade 3–5">Grade 3–5</option>
+                    <option value="Year 1 · Foundations">Year 1 · Foundations</option>
+                    <option value="Year 2 · Developing">Year 2 · Developing</option>
+                    <option value="Year 3 · Connecting">Year 3 · Connecting</option>
+                    <option value="Year 4 · Intermediate">Year 4 · Intermediate</option>
+                    <option value="AP Chinese · Advanced">AP Chinese · Advanced</option>
+                    <option value="All Levels">All Levels</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Montessori Work Stage</span>
+                  <select id="mat-stage">
+                    <option value="1 · Explore & Concrete">1 · Explore &amp; Concrete</option>
+                    <option value="2 · Daily Check-In">2 · Daily Check-In</option>
+                    <option value="3 · Independent Practice">3 · Independent Practice</option>
+                    <option value="4 · Grammar & Transfer">4 · Grammar &amp; Transfer</option>
+                    <option value="5 · Mastery Quiz">5 · Mastery Quiz</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row">
+                <label class="field">
+                  <span>Curriculum Series</span>
+                  <select id="mat-series">
+                    <option value="M1–M3 Early Foundations">M1–M3 Early Foundations</option>
+                    <option value="Montessori Radicals & Pyramids">Montessori Radicals &amp; Pyramids</option>
+                    <option value="M8 Thematic Core">M8 Thematic Core</option>
+                    <option value="中文真棒 (Amazing Chinese)">中文真棒 (Amazing Chinese)</option>
+                    <option value="Integrated Chinese">Integrated Chinese</option>
+                    <option value="CP Culture & Stories">CP Culture &amp; Stories</option>
+                    <option value="M10 Speaking & Listening">M10 Speaking &amp; Listening</option>
+                    <option value="AP Chinese (6 Themes)">AP Chinese (6 Themes)</option>
                   </select>
                 </label>
                 <label class="field">
@@ -924,9 +1091,11 @@
                   <select id="mat-type">
                     <option value="Lesson Plan">Lesson Plan</option>
                     <option value="Vocabulary List">Vocabulary List</option>
+                    <option value="Visual Cards">Visual Cards</option>
                     <option value="Worksheet">Worksheet</option>
                     <option value="Slides">Slides</option>
                     <option value="Audio / Song">Audio / Song</option>
+                    <option value="Assessment">Assessment</option>
                     <option value="Game / Activity">Game / Activity</option>
                   </select>
                 </label>
@@ -978,21 +1147,20 @@
                 <option value="Both Programs">Both Programs</option>
               </select>
               <select id="mat-filter-grade">
-                <option value="all">All Grades</option>
-                <option value="Grade K–1">Grade K–1</option>
-                <option value="Grade 1–2">Grade 1–2</option>
-                <option value="Grade 2–3">Grade 2–3</option>
-                <option value="Grade 3–5">Grade 3–5</option>
-                <option value="All Grades">General / All Grades</option>
+                <option value="all">All Study Years</option>
+                <option value="Year 1 · Foundations">Year 1 · Foundations</option>
+                <option value="Year 2 · Developing">Year 2 · Developing</option>
+                <option value="Year 3 · Connecting">Year 3 · Connecting</option>
+                <option value="Year 4 · Intermediate">Year 4 · Intermediate</option>
+                <option value="AP Chinese · Advanced">AP Chinese · Advanced</option>
               </select>
               <select id="mat-filter-type">
-                <option value="all">All Types</option>
-                <option value="Lesson Plan">Lesson Plan</option>
-                <option value="Vocabulary List">Vocabulary List</option>
-                <option value="Worksheet">Worksheet</option>
-                <option value="Slides">Slides</option>
-                <option value="Audio / Song">Audio / Song</option>
-                <option value="Game / Activity">Game / Activity</option>
+                <option value="all">All Montessori Stages</option>
+                <option value="1 · Explore & Concrete">1 · Explore &amp; Concrete</option>
+                <option value="2 · Daily Check-In">2 · Daily Check-In</option>
+                <option value="3 · Independent Practice">3 · Independent Practice</option>
+                <option value="4 · Grammar & Transfer">4 · Grammar &amp; Transfer</option>
+                <option value="5 · Mastery Quiz">5 · Mastery Quiz</option>
               </select>
             </div>
             <div id="materials-list" class="materials-list"></div>
@@ -1078,6 +1246,7 @@
   </footer>
 
   <script src="i18n.js"></script>
+  <script src="xlsx-reader.js"></script>
   <script src="store.js"></script>
   <script src="script.js"></script>
 </body>
