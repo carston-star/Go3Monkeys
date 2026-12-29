@@ -93,38 +93,38 @@
   const characterVoiceProfiles = {
     mslin: {
       gender: "female",
-      preferredNames: ["xiaoxiao", "hsiaochen", "huihui", "meijia", "ting-ting", "tingting", "yaoyao", "google 普通话"],
-      pitch: 1.06,
+      preferredNames: ["xiaoxiao", "hsiaochen", "google 普通话", "meijia", "ting-ting", "tingting", "huihui"],
+      pitch: 1.0,
       rate: 0.86,
-      fallbackPitch: 1.08,
+      fallbackPitch: 1.0,
       fallbackRate: 0.85,
     },
     monkey1: {
       // Momo — energetic boy monkey
       gender: "male",
       preferredNames: ["yunxi", "yunjian", "kangkang", "yunjhe", "zhiwei", "danny", "yunyang"],
-      pitch: 1.24,
+      pitch: 1.08,
       rate: 0.96,
-      fallbackPitch: 0.78,
-      fallbackRate: 0.98,
+      fallbackPitch: 0.88,
+      fallbackRate: 0.95,
     },
     monkey2: {
-      // Bobo — playful boy monkey (distinct voice/pitch from Momo!)
+      // Bobo — playful boy monkey (distinct warm voice from Momo)
       gender: "male",
       preferredNames: ["yunyang", "yunjhe", "zhiwei", "kangkang", "yunjian", "yunxi"],
       pitch: 0.92,
       rate: 0.9,
-      fallbackPitch: 0.62,
+      fallbackPitch: 0.82,
       fallbackRate: 0.88,
     },
     monkey3: {
-      // Kiki — bubbly girl monkey (distinct higher girl voice from Ms. Lin!)
+      // Kiki — bright, sweet girl monkey (gentle natural pitch — avoids digitized artifacts)
       gender: "female",
-      preferredNames: ["xiaoyi", "hsiaoyu", "yaoyao", "hanhan", "xiaoxiao", "hsiaochen"],
-      pitch: 1.46,
-      rate: 1.02,
-      fallbackPitch: 1.52,
-      fallbackRate: 1.02,
+      preferredNames: ["xiaoyi", "hsiaoyu", "xiaoxiao", "google 普通话", "yaoyao", "hanhan", "hsiaochen"],
+      pitch: 1.12,
+      rate: 0.98,
+      fallbackPitch: 1.18,
+      fallbackRate: 1.0,
     },
   };
 
@@ -217,9 +217,24 @@
       return { voice: null, matchedGender: false };
     }
 
+    // Prefer high-quality Natural/Online/Google neural voices over legacy robotic voices
+    const rankNatural = (list) =>
+      list.slice().sort((a, b) => {
+        const score = (v) => {
+          const n = (v.name || "").toLowerCase();
+          if (n.includes("natural") || n.includes("online")) return 0;
+          if (n.includes("google") || n.includes("siri")) return 1;
+          return 2;
+        };
+        return score(a) - score(b);
+      });
+
     // Prefer voices matching current script locale (zh-CN for Simplified, zh-TW for Traditional), then all zh
-    const localeVoices = zhVoices.filter((v) => (v.lang || "").toLowerCase().startsWith(preferredLang));
-    const orderedPools = localeVoices.length > 0 ? [localeVoices, zhVoices] : [zhVoices];
+    const localeVoices = rankNatural(
+      zhVoices.filter((v) => (v.lang || "").toLowerCase().startsWith(preferredLang))
+    );
+    const allZhRanked = rankNatural(zhVoices);
+    const orderedPools = localeVoices.length > 0 ? [localeVoices, allZhRanked] : [allZhRanked];
 
     for (const pool of orderedPools) {
       for (const kw of profile.preferredNames) {
