@@ -1,12 +1,12 @@
-const CACHE_NAME = "go3monkeys-offline-v7";
+const CACHE_NAME = "go3monkeys-offline-v8";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./i18n.js",
-  "./xlsx-reader.js",
-  "./store.js",
-  "./script.js",
+  "./styles.css?v=8",
+  "./i18n.js?v=8",
+  "./xlsx-reader.js?v=8",
+  "./store.js?v=8",
+  "./script.js?v=8",
   "./manifest.json",
   "./icon.svg"
 ];
@@ -31,20 +31,19 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+// Network-first strategy: always serves the freshest app when online (or in local Docker),
+// and seamlessly falls back to the offline cache when travelling or without Wi-Fi.
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
