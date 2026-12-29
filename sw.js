@@ -1,13 +1,13 @@
-const CACHE_NAME = "go3monkeys-offline-v16";
+const CACHE_NAME = "go3monkeys-offline-v17";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=16",
-  "./i18n.js?v=16",
-  "./names.js?v=16",
-  "./xlsx-reader.js?v=16",
-  "./store.js?v=16",
-  "./script.js?v=16",
+  "./styles.css?v=17",
+  "./i18n.js?v=17",
+  "./names.js?v=17",
+  "./xlsx-reader.js?v=17",
+  "./store.js?v=17",
+  "./script.js?v=17",
   "./manifest.json",
   "./icon.svg"
 ];

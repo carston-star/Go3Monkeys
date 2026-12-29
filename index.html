@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -44,7 +44,7 @@
         </div>
 
         <nav class="main-nav" aria-label="Primary Navigation">
-          <button type="button" id="landing-nav-btn" class="btn btn-white btn-sm hidden">
+          <button type="button" id="landing-nav-btn" class="btn btn-white btn-sm hidden" data-i18n="btnWelcomeNav">
             🏠 Welcome
           </button>
           <button type="button" id="student-view-btn" class="btn btn-white btn-sm hidden" data-i18n="btnStudentView">
@@ -59,198 +59,237 @@
   </header>
 
   <!-- =========================================================
-       SCENE 0: CHINESE LIBRARY ENTRANCE GATE (Opens Audio Naturally!)
-       Features an illustrated Chinese library pavilion, a classic
-       Chinese proverb on learning, and a welcoming "Enter · 请进" button.
+       SCENE 0: FULL-PAGE CHINESE SCHOOLHOUSE ENTRANCE GATE
+       Rotating Chinese learning proverbs + animated opening doors
+       that zoom straight into Ms. Lin's classroom with sound!
        ========================================================= -->
-  <section id="library-gate-view" class="gate-view" aria-label="Go3Monkeys Chinese Library Entrance">
-    <div class="container gate-container">
-      <div class="gate-card">
-        <!-- Illustrated Chinese Library Pavilion SVG (100% Offline Vector Art) -->
-        <div class="gate-art-wrap">
-          <svg
-            class="gate-svg"
-            viewBox="0 0 920 360"
-            role="img"
-            aria-label="A warm Chinese library pavilion with curved blue and gold roof eaves, glowing red lanterns, wooden bookshelves, bamboo moon windows, and carved entrance doors"
-          >
-            <defs>
-              <linearGradient id="gateSky" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#133875" />
-                <stop offset="55%" stop-color="#2257a8" />
-                <stop offset="100%" stop-color="#7eb8f5" />
-              </linearGradient>
-              <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#102c5c" />
-                <stop offset="100%" stop-color="#1d4d96" />
-              </linearGradient>
-              <linearGradient id="wallCream" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#fffaf0" />
-                <stop offset="100%" stop-color="#f3e5cc" />
-              </linearGradient>
-              <linearGradient id="doorRed" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#c92a22" />
-                <stop offset="100%" stop-color="#961913" />
-              </linearGradient>
-              <linearGradient id="goldTrim" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#e3a420" />
-                <stop offset="50%" stop-color="#ffe27a" />
-                <stop offset="100%" stop-color="#d49212" />
-              </linearGradient>
-            </defs>
+  <section id="library-gate-view" class="gate-view" aria-label="Ms. Lin's Chinese School Entrance">
+    <div class="gate-stage-full" id="gate-stage-full">
+      <svg
+        id="school-gate-svg"
+        class="gate-svg-full"
+        viewBox="0 0 1280 680"
+        preserveAspectRatio="xMidYMid slice"
+        role="img"
+        aria-label="A grand Chinese schoolhouse pavilion with royal-blue and gold curved roofs, glowing red lanterns, bamboo gardens, classrooms, and double red entrance doors"
+      >
+        <defs>
+          <linearGradient id="gateSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#133a7a" />
+            <stop offset="48%" stop-color="#2c6cc7" />
+            <stop offset="100%" stop-color="#bfe2ff" />
+          </linearGradient>
+          <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0f2b5c" />
+            <stop offset="100%" stop-color="#1d52a3" />
+          </linearGradient>
+          <linearGradient id="wallCream" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fffcf5" />
+            <stop offset="100%" stop-color="#f2e4cb" />
+          </linearGradient>
+          <linearGradient id="doorRed" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#cf2d24" />
+            <stop offset="100%" stop-color="#961811" />
+          </linearGradient>
+          <linearGradient id="goldTrim" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#e3a420" />
+            <stop offset="50%" stop-color="#ffe78c" />
+            <stop offset="100%" stop-color="#d49212" />
+          </linearGradient>
+          <radialGradient id="insideGlow" cx="50%" cy="55%" r="60%">
+            <stop offset="0%" stop-color="#fff9d6" />
+            <stop offset="65%" stop-color="#ffe28a" />
+            <stop offset="100%" stop-color="#f0ad3a" />
+          </radialGradient>
+        </defs>
 
-            <!-- Sky Backdrop with Subtle Golden Stars & Clouds -->
-            <rect width="920" height="360" fill="url(#gateSky)" />
-            <g fill="#ffe999" opacity="0.7">
-              <circle cx="90" cy="48" r="2.5" />
-              <circle cx="152" cy="30" r="2" />
-              <circle cx="770" cy="36" r="2.5" />
-              <circle cx="835" cy="58" r="2" />
-              <circle cx="460" cy="18" r="2.2" />
-            </g>
-            <!-- Soft Clouds -->
-            <g class="cloud-1" opacity="0.22" fill="#ffffff">
-              <ellipse cx="140" cy="86" rx="52" ry="16" />
-              <circle cx="122" cy="76" r="16" />
-              <circle cx="152" cy="74" r="18" />
-            </g>
-            <g class="cloud-2" opacity="0.22" fill="#ffffff">
-              <ellipse cx="782" cy="82" rx="50" ry="15" />
-              <circle cx="765" cy="72" r="15" />
-              <circle cx="794" cy="70" r="18" />
-            </g>
+        <!-- Sky Backdrop -->
+        <rect width="1280" height="680" fill="url(#gateSky)" />
 
-            <!-- Stone Courtyard Floor -->
-            <rect x="0" y="312" width="920" height="48" fill="#dce6f2" />
-            <rect x="0" y="312" width="920" height="6" fill="#b7c9df" />
+        <!-- Morning Sun & Soft Drifting Clouds -->
+        <g transform="translate(155, 115)">
+          <circle r="44" fill="#ffe169" opacity="0.92" />
+          <circle r="60" fill="#ffe169" opacity="0.22" />
+        </g>
+        <g class="cloud-1" opacity="0.28" fill="#ffffff">
+          <ellipse cx="300" cy="112" rx="76" ry="22" />
+          <circle cx="272" cy="98" r="24" />
+          <circle cx="316" cy="94" r="28" />
+        </g>
+        <g class="cloud-2" opacity="0.26" fill="#ffffff">
+          <ellipse cx="1010" cy="108" rx="78" ry="22" />
+          <circle cx="984" cy="94" r="24" />
+          <circle cx="1028" cy="90" r="28" />
+        </g>
 
-            <!-- Library Pavilion Main Walls -->
-            <rect x="112" y="114" width="696" height="200" rx="6" fill="url(#wallCream)" stroke="#d6c09a" stroke-width="3" />
+        <!-- Soft Distant Hills & Courtyard Grounds -->
+        <path d="M 0 510 Q 320 445 640 488 T 1280 475 L 1280 680 L 0 680 Z" fill="#63bd64" />
+        <rect x="0" y="548" width="1280" height="132" fill="#e6eef8" />
+        <rect x="0" y="548" width="1280" height="8" fill="#bdd0e8" />
+        <!-- Courtyard Stone Path Leading to School Doors -->
+        <polygon points="500,556 780,556 910,680 370,680" fill="#f7fafe" stroke="#c8d9ee" stroke-width="3" />
 
-            <!-- Side Decorative Moon-Gate Windows with Bamboo & Warm Glow -->
-            <!-- Left Moon Window -->
-            <circle cx="204" cy="212" r="52" fill="#dff3ff" stroke="#a6682e" stroke-width="7" />
-            <g opacity="0.88">
-              <rect x="190" y="168" width="6" height="90" rx="3" fill="#469e4c" />
-              <rect x="208" y="178" width="5" height="80" rx="2.5" fill="#5bbd5e" />
-              <ellipse cx="182" cy="196" rx="14" ry="5" transform="rotate(24 182 196)" fill="#469e4c" />
-              <ellipse cx="220" cy="204" rx="14" ry="5" transform="rotate(-20 220 204)" fill="#5bbd5e" />
-            </g>
-            <!-- Left Mini Bookshelf Below Window -->
-            <rect x="142" y="274" width="124" height="36" rx="4" fill="#8f5424" />
-            <rect x="150" y="280" width="12" height="24" rx="2" fill="#d92d20" />
-            <rect x="165" y="282" width="11" height="22" rx="2" fill="#1b56a8" />
-            <rect x="179" y="279" width="13" height="25" rx="2" fill="#f5b82e" />
-            <rect x="195" y="282" width="12" height="22" rx="2" fill="#1f9d8b" />
-            <rect x="210" y="280" width="11" height="24" rx="2" fill="#d92d20" />
-            <rect x="224" y="281" width="14" height="23" rx="2" fill="#2563c4" />
-            <rect x="241" y="279" width="13" height="25" rx="2" fill="#e89d22" />
+        <!-- Left & Right Bamboo Gardens -->
+        <g opacity="0.95">
+          <rect x="52" y="210" width="14" height="340" rx="6" fill="#3a8f42" />
+          <rect x="78" y="255" width="11" height="295" rx="5" fill="#52b356" />
+          <ellipse cx="96" cy="242" rx="28" ry="9" transform="rotate(-22 96 242)" fill="#58bd5a" />
+          <ellipse cx="42" cy="284" rx="26" ry="8" transform="rotate(20 42 284)" fill="#45a149" />
+          <rect x="1210" y="205" width="14" height="345" rx="6" fill="#3a8f42" />
+          <rect x="1184" y="250" width="11" height="300" rx="5" fill="#52b356" />
+          <ellipse cx="1166" cy="240" rx="28" ry="9" transform="rotate(22 1166 240)" fill="#58bd5a" />
+          <ellipse cx="1226" cy="282" rx="26" ry="8" transform="rotate(-20 1226 282)" fill="#45a149" />
+        </g>
 
-            <!-- Right Moon Window -->
-            <circle cx="716" cy="212" r="52" fill="#dff3ff" stroke="#a6682e" stroke-width="7" />
-            <g opacity="0.88">
-              <rect x="706" y="172" width="6" height="86" rx="3" fill="#469e4c" />
-              <rect x="724" y="182" width="5" height="76" rx="2.5" fill="#5bbd5e" />
-              <ellipse cx="696" cy="198" rx="14" ry="5" transform="rotate(22 696 198)" fill="#469e4c" />
-              <ellipse cx="736" cy="208" rx="14" ry="5" transform="rotate(-18 736 208)" fill="#5bbd5e" />
-            </g>
-            <!-- Right Mini Bookshelf Below Window -->
-            <rect x="654" y="274" width="124" height="36" rx="4" fill="#8f5424" />
-            <rect x="662" y="280" width="12" height="24" rx="2" fill="#1b56a8" />
-            <rect x="677" y="282" width="13" height="22" rx="2" fill="#f5b82e" />
-            <rect x="693" y="279" width="11" height="25" rx="2" fill="#d92d20" />
-            <rect x="707" y="281" width="12" height="23" rx="2" fill="#1f9d8b" />
-            <rect x="722" y="280" width="14" height="24" rx="2" fill="#2563c4" />
-            <rect x="739" y="282" width="11" height="22" rx="2" fill="#d92d20" />
-            <rect x="753" y="279" width="13" height="25" rx="2" fill="#e89d22" />
+        <!-- Grand Chinese Schoolhouse Building -->
+        <rect x="164" y="220" width="952" height="330" rx="8" fill="url(#wallCream)" stroke="#d6be96" stroke-width="4" />
 
-            <!-- Red Lacquer Pillars -->
-            <rect x="116" y="114" width="18" height="200" fill="#b8241c" />
-            <rect x="304" y="114" width="18" height="200" fill="#b8241c" />
-            <rect x="598" y="114" width="18" height="200" fill="#b8241c" />
-            <rect x="786" y="114" width="18" height="200" fill="#b8241c" />
+        <!-- Left Classroom Window (Chalkboard & Books Visible Inside) -->
+        <g>
+          <rect x="232" y="302" width="184" height="132" rx="14" fill="#d9f0ff" stroke="#9e6229" stroke-width="8" />
+          <!-- Mini chalkboard inside left classroom window -->
+          <rect x="262" y="330" width="124" height="68" rx="6" fill="#235c45" stroke="#b57435" stroke-width="4" />
+          <text x="324" y="372" text-anchor="middle" fill="#ffe68a" font-size="24" font-weight="800" font-family="'Microsoft YaHei', sans-serif">一 二 三</text>
+          <!-- Window Mullions -->
+          <line x1="324" y1="302" x2="324" y2="434" stroke="#9e6229" stroke-width="4" opacity="0.55" />
+          <line x1="232" y1="368" x2="416" y2="368" stroke="#9e6229" stroke-width="4" opacity="0.55" />
+          <!-- Flower Box under Left Window -->
+          <rect x="224" y="438" width="200" height="22" rx="5" fill="#9e5a24" />
+          <circle cx="258" cy="434" r="8" fill="#ff6b6b" />
+          <circle cx="292" cy="432" r="9" fill="#ffd94a" />
+          <circle cx="326" cy="434" r="8" fill="#ff9eb5" />
+          <circle cx="360" cy="432" r="9" fill="#ffd94a" />
+          <circle cx="392" cy="434" r="8" fill="#ff6b6b" />
+        </g>
 
-            <!-- Grand Library Double Doors (Center) -->
-            <rect x="366" y="160" width="188" height="154" rx="6" fill="#5e2a16" stroke="url(#goldTrim)" stroke-width="4" />
-            <!-- Left Door Leaf -->
-            <rect x="372" y="166" width="86" height="146" rx="3" fill="url(#doorRed)" stroke="#f5c95c" stroke-width="2" />
-            <rect x="384" y="178" width="62" height="58" rx="3" fill="none" stroke="#f5c95c" stroke-width="2" opacity="0.85" />
-            <rect x="384" y="246" width="62" height="52" rx="3" fill="none" stroke="#f5c95c" stroke-width="2" opacity="0.85" />
-            <circle cx="445" cy="242" r="8" fill="#ffd452" stroke="#9e6b0c" stroke-width="2" />
-            <!-- Right Door Leaf -->
-            <rect x="462" y="166" width="86" height="146" rx="3" fill="url(#doorRed)" stroke="#f5c95c" stroke-width="2" />
-            <rect x="474" y="178" width="62" height="58" rx="3" fill="none" stroke="#f5c95c" stroke-width="2" opacity="0.85" />
-            <rect x="474" y="246" width="62" height="52" rx="3" fill="none" stroke="#f5c95c" stroke-width="2" opacity="0.85" />
-            <circle cx="475" cy="242" r="8" fill="#ffd452" stroke="#9e6b0c" stroke-width="2" />
+        <!-- Right Classroom Window (Moon Window with Bamboo & Bookshelf) -->
+        <g>
+          <circle cx="956" cy="368" r="72" fill="#d9f0ff" stroke="#9e6229" stroke-width="8" />
+          <rect x="942" y="310" width="7" height="118" rx="3" fill="#469e4c" />
+          <rect x="966" y="324" width="6" height="104" rx="3" fill="#5bbd5e" />
+          <ellipse cx="928" cy="348" rx="18" ry="6" transform="rotate(24 928 348)" fill="#469e4c" />
+          <ellipse cx="984" cy="360" rx="18" ry="6" transform="rotate(-18 984 360)" fill="#5bbd5e" />
+          <!-- Mini Bookshelf under Right Window -->
+          <rect x="876" y="460" width="160" height="44" rx="5" fill="#8f5424" />
+          <rect x="888" y="468" width="16" height="28" rx="2" fill="#d92d20" />
+          <rect x="908" y="470" width="15" height="26" rx="2" fill="#1b56a8" />
+          <rect x="927" y="466" width="16" height="30" rx="2" fill="#f5b82e" />
+          <rect x="947" y="470" width="16" height="26" rx="2" fill="#1f9d8b" />
+          <rect x="967" y="468" width="15" height="28" rx="2" fill="#d92d20" />
+          <rect x="986" y="469" width="16" height="27" rx="2" fill="#2563c4" />
+          <rect x="1006" y="466" width="18" height="30" rx="2" fill="#e89d22" />
+        </g>
 
-            <!-- Stone Entrance Steps -->
-            <rect x="348" y="312" width="224" height="12" rx="3" fill="#eef4fb" stroke="#b7c9df" stroke-width="2" />
-            <rect x="328" y="324" width="264" height="14" rx="3" fill="#e2ecf7" stroke="#b7c9df" stroke-width="2" />
+        <!-- Red Lacquer School Pillars -->
+        <rect x="172" y="220" width="24" height="330" fill="#b8241c" />
+        <rect x="462" y="220" width="24" height="330" fill="#b8241c" />
+        <rect x="794" y="220" width="24" height="330" fill="#b8241c" />
+        <rect x="1084" y="220" width="24" height="330" fill="#b8241c" />
 
-            <!-- Curved Royal-Blue & Gold Chinese Pavilion Roof -->
-            <path
-              d="M 52 126 Q 116 98 164 46 L 756 46 Q 804 98 868 126 Q 814 134 788 122 L 132 122 Q 106 134 52 126 Z"
-              fill="url(#roofGrad)"
-              stroke="url(#goldTrim)"
-              stroke-width="4"
-            />
-            <!-- Upper Roof Ridge -->
-            <path d="M 150 48 Q 460 32 770 48" fill="none" stroke="url(#goldTrim)" stroke-width="7" stroke-linecap="round" />
-            <circle cx="460" cy="36" r="9" fill="#ffd452" stroke="#b57a0e" stroke-width="2" />
+        <!-- Grand Schoolhouse Doorway Frame (Warm Classroom Glow Revealed When Doors Open!) -->
+        <rect x="524" y="294" width="232" height="254" rx="8" fill="url(#insideGlow)" stroke="url(#goldTrim)" stroke-width="5" />
+        <!-- Warm classroom silhouette waiting inside behind the doors -->
+        <g opacity="0.88">
+          <rect x="564" y="346" width="152" height="92" rx="8" fill="#245c44" stroke="#b57435" stroke-width="5" />
+          <text x="640" y="398" text-anchor="middle" fill="#fff5be" font-size="28" font-weight="800" font-family="'Microsoft YaHei', sans-serif">你好!</text>
+        </g>
 
-            <!-- Traditional Calligraphy Plaque (牌匾) above the Doors -->
-            <rect x="332" y="102" width="256" height="46" rx="8" fill="#132d5e" stroke="url(#goldTrim)" stroke-width="3.5" />
-            <text
-              id="gate-plaque-text"
-              x="460"
-              y="132"
-              text-anchor="middle"
-              fill="#ffe484"
-              font-size="22"
-              font-weight="800"
-              font-family="'Microsoft YaHei', 'PingFang SC', serif"
-            >
-              林老师中文图书馆
-            </text>
+        <!-- Animated Opening Double Schoolhouse Doors -->
+        <clipPath id="doorwayClip">
+          <rect x="528" y="298" width="224" height="248" rx="4" />
+        </clipPath>
+        <g clip-path="url(#doorwayClip)">
+          <!-- Left Door Leaf (Slides/Swings Open Left) -->
+          <g id="gate-door-left" class="gate-door-left">
+            <rect x="528" y="298" width="111" height="248" rx="3" fill="url(#doorRed)" stroke="#f5c95c" stroke-width="2.5" />
+            <rect x="544" y="316" width="79" height="94" rx="4" fill="none" stroke="#f5c95c" stroke-width="2.2" opacity="0.9" />
+            <rect x="544" y="424" width="79" height="102" rx="4" fill="none" stroke="#f5c95c" stroke-width="2.2" opacity="0.9" />
+            <circle cx="622" cy="422" r="10" fill="#ffd452" stroke="#9e6b0c" stroke-width="2.2" />
+          </g>
+          <!-- Right Door Leaf (Slides/Swings Open Right) -->
+          <g id="gate-door-right" class="gate-door-right">
+            <rect x="641" y="298" width="111" height="248" rx="3" fill="url(#doorRed)" stroke="#f5c95c" stroke-width="2.5" />
+            <rect x="657" y="316" width="79" height="94" rx="4" fill="none" stroke="#f5c95c" stroke-width="2.2" opacity="0.9" />
+            <rect x="657" y="424" width="79" height="102" rx="4" fill="none" stroke="#f5c95c" stroke-width="2.2" opacity="0.9" />
+            <circle cx="658" cy="422" r="10" fill="#ffd452" stroke="#9e6b0c" stroke-width="2.2" />
+          </g>
+        </g>
 
-            <!-- Hanging Swaying Red Lanterns -->
-            <g transform="translate(260, 122)">
-              <g class="lantern lantern-left">
-                <line x1="0" y1="0" x2="0" y2="16" stroke="#f5b82e" stroke-width="2.5" />
-                <ellipse cx="0" cy="34" rx="16" ry="20" fill="#e6392e" stroke="#a61e14" stroke-width="2" />
-                <line x1="0" y1="54" x2="0" y2="70" stroke="#f5b82e" stroke-width="2.5" stroke-linecap="round" />
-                <text id="gate-lantern-l" x="0" y="39" text-anchor="middle" fill="#ffe88a" font-size="14" font-weight="700">学</text>
-              </g>
-            </g>
-            <g transform="translate(660, 122)">
-              <g class="lantern lantern-right">
-                <line x1="0" y1="0" x2="0" y2="16" stroke="#f5b82e" stroke-width="2.5" />
-                <ellipse cx="0" cy="34" rx="16" ry="20" fill="#e6392e" stroke="#a61e14" stroke-width="2" />
-                <line x1="0" y1="54" x2="0" y2="70" stroke="#f5b82e" stroke-width="2.5" stroke-linecap="round" />
-                <text id="gate-lantern-r" x="0" y="39" text-anchor="middle" fill="#ffe88a" font-size="14" font-weight="700">乐</text>
-              </g>
-            </g>
-          </svg>
+        <!-- Stone Entrance Steps -->
+        <rect x="502" y="548" width="276" height="14" rx="3" fill="#f0f5fc" stroke="#b7c9df" stroke-width="2" />
+        <rect x="478" y="562" width="324" height="16" rx="3" fill="#e1ecf7" stroke="#b7c9df" stroke-width="2" />
+
+        <!-- Two-Tier Grand Royal-Blue & Gold Chinese School Pavilion Roof -->
+        <path
+          d="M 88 238 Q 178 198 242 126 L 1038 126 Q 1102 198 1192 238 Q 1118 248 1084 232 L 196 232 Q 162 248 88 238 Z"
+          fill="url(#roofGrad)"
+          stroke="url(#goldTrim)"
+          stroke-width="5"
+        />
+        <!-- Upper Roof Tier -->
+        <path
+          d="M 278 130 Q 340 100 384 58 L 896 58 Q 940 100 1002 130 Z"
+          fill="url(#roofGrad)"
+          stroke="url(#goldTrim)"
+          stroke-width="4"
+        />
+        <path d="M 370 60 Q 640 42 910 60" fill="none" stroke="url(#goldTrim)" stroke-width="8" stroke-linecap="round" />
+        <circle cx="640" cy="46" r="12" fill="#ffd452" stroke="#b57a0e" stroke-width="2.5" />
+
+        <!-- Schoolhouse Calligraphy Plaque (牌匾) -->
+        <rect x="476" y="206" width="328" height="62" rx="10" fill="#102956" stroke="url(#goldTrim)" stroke-width="4.5" />
+        <text
+          id="gate-plaque-text"
+          x="640"
+          y="246"
+          text-anchor="middle"
+          fill="#ffe484"
+          font-size="30"
+          font-weight="800"
+          font-family="'Microsoft YaHei', 'PingFang SC', serif"
+        >
+          林老师中文学校
+        </text>
+
+        <!-- Hanging Swaying Red School Lanterns -->
+        <g transform="translate(422, 232)">
+          <g class="lantern lantern-left">
+            <line x1="0" y1="0" x2="0" y2="20" stroke="#f5b82e" stroke-width="3" />
+            <ellipse cx="0" cy="44" rx="22" ry="27" fill="#e6392e" stroke="#a61e14" stroke-width="2.2" />
+            <line x1="0" y1="71" x2="0" y2="94" stroke="#f5b82e" stroke-width="3" stroke-linecap="round" />
+            <text id="gate-lantern-l" x="0" y="51" text-anchor="middle" fill="#ffe88a" font-size="19" font-weight="800">学</text>
+          </g>
+        </g>
+        <g transform="translate(858, 232)">
+          <g class="lantern lantern-right">
+            <line x1="0" y1="0" x2="0" y2="20" stroke="#f5b82e" stroke-width="3" />
+            <ellipse cx="0" cy="44" rx="22" ry="27" fill="#e6392e" stroke="#a61e14" stroke-width="2.2" />
+            <line x1="0" y1="71" x2="0" y2="94" stroke="#f5b82e" stroke-width="3" stroke-linecap="round" />
+            <text id="gate-lantern-r" x="0" y="51" text-anchor="middle" fill="#ffe88a" font-size="19" font-weight="800">乐</text>
+          </g>
+        </g>
+      </svg>
+
+      <!-- Floating Proverb Scroll & Enter CTA Overlaid Cleanly on the Full-Page Schoolhouse -->
+      <div class="gate-overlay" id="gate-overlay">
+        <div class="proverb-scroll gate-proverb-float">
+          <div class="proverb-top-row">
+            <span class="proverb-eyebrow" data-i18n="gateEyebrow">Chinese Proverb on Learning · 格言</span>
+            <button type="button" id="next-proverb-btn" class="proverb-next-btn" title="Next proverb">↻</button>
+          </div>
+          <p id="gate-proverb-zh" class="proverb-zh">千里之行，始于足下</p>
+          <p id="gate-proverb-py" class="proverb-py">Qiānlǐ zhī xíng, shǐ yú zúxià</p>
+          <p id="gate-proverb-en" class="proverb-en en-only">“A journey of a thousand miles begins with a single step.”</p>
+          <p id="gate-proverb-author" class="proverb-sub"></p>
         </div>
 
-        <!-- Learning Proverb Scroll + Enter Button -->
-        <div class="gate-content">
-          <div class="proverb-scroll">
-            <span class="proverb-eyebrow">Chinese Proverb on Learning · 格言</span>
-            <p id="gate-proverb-zh" class="proverb-zh">千里之行，始于足下</p>
-            <p class="proverb-py">Qiānlǐ zhī xíng, shǐ yú zúxià</p>
-            <p class="proverb-en">“A journey of a thousand miles begins with a single step.”</p>
-            <p id="gate-proverb-sub" class="proverb-sub">
-              温故知新 (Wēn gù zhī xīn) — By reviewing the old, we discover the new.
-            </p>
-          </div>
-
-          <div class="gate-cta-area">
-            <button type="button" id="enter-library-gate-btn" class="btn btn-coral btn-gate-enter">
-              🚪 Enter · 请进 (Qǐng jìn)
-            </button>
-            <p class="gate-audio-note">Tap Enter to step inside and meet Ms. Lin &amp; the 3 Monkeys with sound!</p>
-          </div>
+        <div class="gate-cta-area">
+          <button type="button" id="enter-library-gate-btn" class="btn btn-coral btn-gate-enter" data-i18n="gateEnterBtn">
+            🚪 Enter · 请进 (Qǐng jìn)
+          </button>
+          <p class="gate-audio-note" data-i18n="gateAudioNote">
+            Tap Enter to open the school doors and meet Ms. Lin &amp; the 3 Monkeys with sound!
+          </p>
         </div>
       </div>
     </div>
@@ -276,7 +315,7 @@
           <div class="speech-text">
             <span id="speech-hanzi" class="speech-hanzi">你好！我是林老师！</span>
             <span id="speech-pinyin" class="speech-pinyin">Nǐ hǎo! Wǒ shì Lín lǎoshī!</span>
-            <span id="speech-english" class="speech-english">Hello! I'm Ms. Lin!</span>
+            <span id="speech-english" class="speech-english en-only">Hello! I'm Ms. Lin!</span>
           </div>
           <div class="speech-actions">
             <button type="button" id="replay-speech-btn" class="btn btn-sunny btn-sm" data-i18n="btnListen">
@@ -777,7 +816,7 @@
       <div class="container">
         <div class="classroom-welcome-strip">
           <div class="classroom-student-plate">
-            <span class="welcome-pill">🏫 Ms. Lin's Classroom</span>
+            <span class="welcome-pill" data-i18n="classroomBadge">🏫 Ms. Lin's Classroom</span>
             <div class="welcome-name-info">
               <strong id="welcome-en-name" class="welcome-en-name">Student</strong>
               <span class="welcome-divider">·</span>
@@ -785,8 +824,8 @@
               <span id="welcome-py-name" class="welcome-py-name"></span>
             </div>
             <div class="welcome-name-actions">
-              <button type="button" id="hear-my-name-btn" class="btn btn-sunny btn-xs">🔊 Hear My Name</button>
-              <button type="button" id="edit-student-name-btn" class="btn btn-white btn-xs">← Welcome / Switch Student</button>
+              <button type="button" id="hear-my-name-btn" class="btn btn-sunny btn-xs" data-i18n="hearMyNameBtn">🔊 Hear My Name</button>
+              <button type="button" id="edit-student-name-btn" class="btn btn-white btn-xs" data-i18n="switchStudentBtn">← Welcome / Switch Student</button>
             </div>
           </div>
 
@@ -794,10 +833,10 @@
           <div class="mini-cast-dock" aria-label="Ms. Lin and the 3 Monkeys in class">
             <span class="mini-cast-label" id="classroom-cast-bubble">👩‍🏫 Ready to learn!</span>
             <div class="mini-cast-buttons">
-              <button type="button" class="mini-cast-btn" data-mini-char="mslin" title="Say hi to Ms. Lin">👩‍🏫 Ms. Lin</button>
-              <button type="button" class="mini-cast-btn" data-mini-char="monkey1" title="Say hi to Momo">🐵 Momo</button>
-              <button type="button" class="mini-cast-btn" data-mini-char="monkey2" title="Say hi to Bobo">🐵 Bobo</button>
-              <button type="button" class="mini-cast-btn" data-mini-char="monkey3" title="Say hi to Kiki">🐵 Kiki</button>
+              <button type="button" class="mini-cast-btn" data-mini-char="mslin" data-i18n="chipMsLin">👩‍🏫 Ms. Lin</button>
+              <button type="button" class="mini-cast-btn" data-mini-char="monkey1" data-i18n="chipMomo">🐵 Momo (一)</button>
+              <button type="button" class="mini-cast-btn" data-mini-char="monkey2" data-i18n="chipBobo">🐵 Bobo (二)</button>
+              <button type="button" class="mini-cast-btn" data-mini-char="monkey3" data-i18n="chipKiki">🐵 Kiki (三)</button>
             </div>
           </div>
         </div>
@@ -806,43 +845,43 @@
         <div class="course-hub-card">
           <div class="course-hub-head">
             <div>
-              <h2>Choose Your Study Course</h2>
-              <p class="muted">Pick a course shelf below, set your level &amp; pace, and tap a classroom station to begin!</p>
+              <h2 data-i18n="chooseCourseTitle">Choose Your Study Course</h2>
+              <p class="muted" data-i18n="chooseCourseSub">Pick a course shelf below, set your level &amp; pace, and tap a classroom station to begin!</p>
             </div>
           </div>
 
           <div class="course-button-grid" id="shelf-filter-pills" role="group" aria-label="Choose Study Course">
             <button type="button" class="course-btn course-all active" data-shelf="all">
               <span class="course-btn-icon">📚</span>
-              <span class="course-btn-title">All Courses</span>
-              <span class="course-btn-sub">Browse every module</span>
+              <span class="course-btn-title" data-i18n="courseAllTitle">All Courses</span>
+              <span class="course-btn-sub" data-i18n="courseAllSub">Browse every module</span>
             </button>
             <button type="button" class="course-btn course-momo" data-shelf="momo">
               <span class="course-btn-icon">🐵一</span>
-              <span class="course-btn-title">Momo · Everyday</span>
-              <span class="course-btn-sub">Greetings, Numbers, Family</span>
+              <span class="course-btn-title" data-i18n="courseMomoTitle">Momo · Everyday</span>
+              <span class="course-btn-sub" data-i18n="courseMomoSub">Greetings, Numbers, Family</span>
             </button>
             <button type="button" class="course-btn course-bobo" data-shelf="bobo">
               <span class="course-btn-icon">🐵二</span>
-              <span class="course-btn-title">Bobo · Radicals</span>
-              <span class="course-btn-sub">Montessori &amp; Grammar</span>
+              <span class="course-btn-title" data-i18n="courseBoboTitle">Bobo · Radicals</span>
+              <span class="course-btn-sub" data-i18n="courseBoboSub">Montessori &amp; Grammar</span>
             </button>
             <button type="button" class="course-btn course-kiki" data-shelf="kiki">
               <span class="course-btn-icon">🐵三</span>
-              <span class="course-btn-title">Kiki · Culture</span>
-              <span class="course-btn-sub">Festivals, Stories &amp; Tea</span>
+              <span class="course-btn-title" data-i18n="courseKikiTitle">Kiki · Culture</span>
+              <span class="course-btn-sub" data-i18n="courseKikiSub">Festivals, Stories &amp; Tea</span>
             </button>
             <button type="button" class="course-btn course-mslin" data-shelf="mslin">
               <span class="course-btn-icon">👩‍🏫</span>
-              <span class="course-btn-title">Ms. Lin · Fluency</span>
-              <span class="course-btn-sub">Intermediate &amp; AP Chinese</span>
+              <span class="course-btn-title" data-i18n="courseMsLinTitle">Ms. Lin · Fluency</span>
+              <span class="course-btn-sub" data-i18n="courseMsLinSub">Intermediate &amp; AP Chinese</span>
             </button>
           </div>
 
           <!-- Compact Study Year + Learner Pace + Buddy Controls -->
           <div class="classroom-controls-row">
             <div class="path-group">
-              <span class="path-label">Study Year Level</span>
+              <span class="path-label" data-i18n="labelStudyYear">Study Year Level</span>
               <div class="path-pills" id="study-year-pills" role="group" aria-label="Choose Study Year">
                 <button type="button" class="path-pill active" data-year="Year 1 · Foundations">Year 1</button>
                 <button type="button" class="path-pill" data-year="Year 2 · Developing">Year 2</button>
@@ -853,7 +892,7 @@
             </div>
 
             <div class="path-group">
-              <span class="path-label">Learner Pace &amp; Coaching</span>
+              <span class="path-label" data-i18n="labelLearnerPace">Learner Pace &amp; Coaching</span>
               <div class="path-pills" id="learner-pace-pills" role="group" aria-label="Choose Learner Pace">
                 <button type="button" class="path-pill active" data-pace="explorer">🌱 K–2 Playful</button>
                 <button type="button" class="path-pill" data-pace="builder">🧭 3–5 Guided</button>
@@ -862,12 +901,12 @@
             </div>
 
             <div class="path-group">
-              <span class="path-label">Study Buddy Voice</span>
+              <span class="path-label" data-i18n="labelStudyBuddy">Study Buddy Voice</span>
               <div class="path-pills" id="classroom-buddy-pills" role="group" aria-label="Choose Study Buddy">
-                <button type="button" class="path-pill active" data-companion-pill="monkey1">🐵 Momo</button>
-                <button type="button" class="path-pill" data-companion-pill="monkey2">🐵 Bobo</button>
-                <button type="button" class="path-pill" data-companion-pill="monkey3">🐵 Kiki</button>
-                <button type="button" class="path-pill" data-companion-pill="mslin">👩‍🏫 Ms. Lin</button>
+                <button type="button" class="path-pill active" data-companion-pill="monkey1" data-i18n="chipMomo">🐵 Momo</button>
+                <button type="button" class="path-pill" data-companion-pill="monkey2" data-i18n="chipBobo">🐵 Bobo</button>
+                <button type="button" class="path-pill" data-companion-pill="monkey3" data-i18n="chipKiki">🐵 Kiki</button>
+                <button type="button" class="path-pill" data-companion-pill="mslin" data-i18n="chipMsLin">👩‍🏫 Ms. Lin</button>
               </div>
             </div>
           </div>
@@ -881,23 +920,23 @@
         <div class="station-nav-grid" role="tablist" aria-label="Classroom Study Stations">
           <button type="button" class="station-tab active" data-station="library" role="tab">
             <span class="station-tab-icon">📚</span>
-            <span class="station-tab-title">My Classroom Library</span>
-            <span class="station-tab-sub">Collect ⭐ Gold Stars</span>
+            <span class="station-tab-title" data-i18n="stationLibTitle">My Classroom Library</span>
+            <span class="station-tab-sub" data-i18n="stationLibSub">Collect ⭐ Gold Stars</span>
           </button>
           <button type="button" class="station-tab" data-station="flashcards" role="tab">
             <span class="station-tab-icon">🃏</span>
-            <span class="station-tab-title">Word Flashcards</span>
-            <span class="station-tab-sub">Flip &amp; Listen</span>
+            <span class="station-tab-title" data-i18n="stationCardsTitle">Word Flashcards</span>
+            <span class="station-tab-sub" data-i18n="stationCardsSub">Flip &amp; Listen</span>
           </button>
           <button type="button" class="station-tab" data-station="pyramid" role="tab">
             <span class="station-tab-icon">🔺</span>
-            <span class="station-tab-title">Grammar Pyramid</span>
-            <span class="station-tab-sub">Build Sentences</span>
+            <span class="station-tab-title" data-i18n="stationPyrTitle">Grammar Pyramid</span>
+            <span class="station-tab-sub" data-i18n="stationPyrSub">Build Sentences</span>
           </button>
           <button type="button" class="station-tab" data-station="quizzes" role="tab">
             <span class="station-tab-icon">🎯</span>
-            <span class="station-tab-title">Monkey Quizzes</span>
-            <span class="station-tab-sub">Earn Binder Stars</span>
+            <span class="station-tab-title" data-i18n="stationQuizTitle">Monkey Quizzes</span>
+            <span class="station-tab-sub" data-i18n="stationQuizSub">Earn Binder Stars</span>
           </button>
         </div>
       </div>
@@ -930,7 +969,7 @@
 
           <div id="library-bookshelf" class="bookshelf-row" aria-live="polite"></div>
           <div class="bookshelf-plank" aria-hidden="true"></div>
-          <p class="library-hint">Click any book binder on the shelf to start (or retry) that module and earn its ⭐ Gold Star!</p>
+          <p class="library-hint" data-i18n="libraryHint">Click any book binder on the shelf to start (or retry) that module and earn its ⭐ Gold Star!</p>
         </div>
       </div>
     </section>
@@ -1598,10 +1637,10 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=16"></script>
-  <script src="names.js?v=16"></script>
-  <script src="xlsx-reader.js?v=16"></script>
-  <script src="store.js?v=16"></script>
-  <script src="script.js?v=16"></script>
+  <script src="i18n.js?v=17"></script>
+  <script src="names.js?v=17"></script>
+  <script src="xlsx-reader.js?v=17"></script>
+  <script src="store.js?v=17"></script>
+  <script src="script.js?v=17"></script>
 </body>
 </html>

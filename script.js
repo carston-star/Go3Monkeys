@@ -4,6 +4,96 @@
   const Store = window.Go3Store;
   const Xlsx = window.Go3Xlsx;
 
+  // 6 Classic Chinese Learning Proverbs (rotates automatically on every launch!)
+  const PROVERB_IDX_KEY = "go3monkeys_proverb_idx";
+  const learningProverbs = [
+    {
+      hans: "千里之行，始于足下",
+      hant: "千里之行，始於足下",
+      pinyin: "Qiānlǐ zhī xíng, shǐ yú zúxià",
+      en: "“A journey of a thousand miles begins with a single step.”",
+      authorEn: "Laozi · Tao Te Ching",
+      authorHans: "—— 老子《道德经》",
+      authorHant: "—— 老子《道德經》",
+    },
+    {
+      hans: "温故知新",
+      hant: "溫故知新",
+      pinyin: "Wēn gù zhī xīn",
+      en: "“By reviewing the old, we discover the new.”",
+      authorEn: "Confucius · The Analects",
+      authorHans: "—— 孔子《论语》",
+      authorHant: "—— 孔子《論語》",
+    },
+    {
+      hans: "学而时习之，不亦说乎",
+      hant: "學而時習之，不亦說乎",
+      pinyin: "Xué ér shí xí zhī, bú yì yuè hū",
+      en: "“To learn and practice it often — isn't that a joy?”",
+      authorEn: "Confucius · The Analects",
+      authorHans: "—— 孔子《论语》",
+      authorHant: "—— 孔子《論語》",
+    },
+    {
+      hans: "三人行，必有我师焉",
+      hant: "三人行，必有我師焉",
+      pinyin: "Sān rén xíng, bì yǒu wǒ shī yān",
+      en: "“When three walk together, there is always a teacher among them.”",
+      authorEn: "Confucius · The Analects",
+      authorHans: "—— 孔子《论语》",
+      authorHant: "—— 孔子《論語》",
+    },
+    {
+      hans: "学无止境",
+      hant: "學無止境",
+      pinyin: "Xué wú zhǐ jìng",
+      en: "“Learning has no limits.”",
+      authorEn: "Chinese Idiom · 成语",
+      authorHans: "—— 中国成语",
+      authorHant: "—— 中國成語",
+    },
+    {
+      hans: "读书百遍，其义自见",
+      hant: "讀書百遍，其義自見",
+      pinyin: "Dú shū bǎi biàn, qí yì zì xiàn",
+      en: "“Read a book a hundred times, and its meaning becomes clear.”",
+      authorEn: "Classical Chinese Proverb",
+      authorHans: "—— 中国古训",
+      authorHant: "—— 中國古訓",
+    },
+  ];
+
+  function getInitialProverbIndex() {
+    try {
+      const prev = Number(localStorage.getItem(PROVERB_IDX_KEY));
+      const next = Number.isFinite(prev) ? (prev + 1) % learningProverbs.length : 0;
+      localStorage.setItem(PROVERB_IDX_KEY, String(next));
+      return next;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  let currentProverbIndex = getInitialProverbIndex();
+
+  function renderGateProverb() {
+    const p = learningProverbs[currentProverbIndex] || learningProverbs[0];
+    const zhEl = document.getElementById("gate-proverb-zh");
+    const pyEl = document.getElementById("gate-proverb-py");
+    const enEl = document.getElementById("gate-proverb-en");
+    const authorEl = document.getElementById("gate-proverb-author");
+    const pureZh = I18n.isPureChinese();
+
+    if (zhEl) zhEl.textContent = I18n.scriptText(p.hans, p.hant);
+    if (pyEl) pyEl.textContent = p.pinyin;
+    if (enEl) enEl.textContent = p.en;
+    if (authorEl) {
+      authorEl.textContent = pureZh
+        ? I18n.scriptText(p.authorHans, p.authorHant)
+        : p.authorEn;
+    }
+  }
+
   // =========================================================
   // 1. CHARACTER DIALOGUES & STARTER FLASHCARDS (Simplified default, Traditional auto-mapped)
   // =========================================================
@@ -432,7 +522,30 @@
     const shelfObj = (Store.SHELVES || []).find((s) => s.id === selectedShelf);
     const shelfName = shelfObj ? shelfObj.label : "All Courses";
     if (summaryEl) {
-      summaryEl.innerHTML = `<strong>Active Path:</strong> ${escapeHtml(selectedStudyYear)} · ${escapeHtml(shelfName)} · ${escapeHtml(pInfo.label)} — ${escapeHtml(pInfo.summary)}`;
+      if (I18n.isPureChinese()) {
+        const yearZhMap = {
+          "Year 1 · Foundations": I18n.scriptText("一年级基础", "一年級基礎"),
+          "Year 2 · Developing": I18n.scriptText("二年级进阶", "二年級進階"),
+          "Year 3 · Connecting": I18n.scriptText("三年级衔接", "三年級銜接"),
+          "Year 4 · Intermediate": I18n.scriptText("四年级中级", "四年級中級"),
+          "AP Chinese · Advanced": I18n.scriptText("AP高级中文", "AP高級中文"),
+        };
+        const shelfZhMap = {
+          all: I18n.scriptText("全部课程", "全部課程"),
+          momo: I18n.scriptText("莫莫 · 日常生活", "莫莫 · 日常生活"),
+          bobo: I18n.scriptText("波波 · 部首语法", "波波 · 部首語法"),
+          kiki: I18n.scriptText("奇奇 · 文化故事", "奇奇 · 文化故事"),
+          mslin: I18n.scriptText("林老师 · 进阶课程", "林老師 · 進階課程"),
+        };
+        const paceZhMap = {
+          explorer: I18n.scriptText("启蒙趣味", "啟蒙趣味"),
+          builder: I18n.scriptText("引导进阶", "引導進階"),
+          accelerated: I18n.scriptText("高效教练", "高效教練"),
+        };
+        summaryEl.innerHTML = `<strong>${I18n.scriptText("当前路径：", "當前路徑：")}</strong> ${yearZhMap[selectedStudyYear] || ""} · ${shelfZhMap[selectedShelf] || ""} · ${paceZhMap[selectedPace] || ""}`;
+      } else {
+        summaryEl.innerHTML = `<strong>Active Path:</strong> ${escapeHtml(selectedStudyYear)} · ${escapeHtml(shelfName)} · ${escapeHtml(pInfo.label)} — ${escapeHtml(pInfo.summary)}`;
+      }
     }
 
     if (syncContent) {
@@ -570,6 +683,9 @@
   // =========================================================
   function applyLanguage() {
     const mode = I18n.getMode();
+    const pureZh = I18n.isPureChinese();
+    document.body.classList.toggle("lang-pure-zh", pureZh);
+
     document.querySelectorAll(".lang-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.lang === mode);
     });
@@ -579,26 +695,45 @@
       el.textContent = I18n.t(key);
     });
 
-    // Update Library Gate plaque, lanterns & proverb for Simplified vs. Traditional!
+    // Pure Chinese brand badge vs Go3Monkeys
+    const brandBadge = document.querySelector(".brand-badge");
+    if (brandBadge) {
+      brandBadge.textContent = pureZh ? I18n.scriptText("三只猴子", "三隻猴子") : "Go3Monkeys";
+    }
+
+    // Update Study Year & Learner Pace pills for Pure Chinese vs Bilingual
+    const yearLabels = pureZh
+      ? [
+          I18n.scriptText("一年级", "一年級"),
+          I18n.scriptText("二年级", "二年級"),
+          I18n.scriptText("三年级", "三年級"),
+          I18n.scriptText("四年级", "四年級"),
+          I18n.scriptText("🎓 高级", "🎓 高級"),
+        ]
+      : ["Year 1", "Year 2", "Year 3", "Year 4", "🎓 AP"];
+    document.querySelectorAll("#study-year-pills .path-pill").forEach((btn, idx) => {
+      if (yearLabels[idx]) btn.textContent = yearLabels[idx];
+    });
+
+    const paceLabels = pureZh
+      ? [
+          I18n.scriptText("🌱 启蒙趣味", "🌱 啟蒙趣味"),
+          I18n.scriptText("🧭 引导进阶", "🧭 引導進階"),
+          I18n.scriptText("🚀 高效教练", "🚀 高效教練"),
+        ]
+      : ["🌱 K–2 Playful", "🧭 3–5 Guided", "🚀 6–12 / AP Coach"];
+    document.querySelectorAll("#learner-pace-pills .path-pill").forEach((btn, idx) => {
+      if (paceLabels[idx]) btn.textContent = paceLabels[idx];
+    });
+
+    // Update Schoolhouse Gate plaque, lanterns & rotating proverb!
     const gatePlaque = document.getElementById("gate-plaque-text");
     const gateLanternL = document.getElementById("gate-lantern-l");
     const gateLanternR = document.getElementById("gate-lantern-r");
-    const gateProverbZh = document.getElementById("gate-proverb-zh");
-    const gateProverbSub = document.getElementById("gate-proverb-sub");
-    const gateEnterBtn = document.getElementById("enter-library-gate-btn");
-    if (gatePlaque) gatePlaque.textContent = I18n.scriptText("林老师中文图书馆", "林老師中文圖書館");
+    if (gatePlaque) gatePlaque.textContent = I18n.t("gatePlaque");
     if (gateLanternL) gateLanternL.textContent = I18n.scriptText("学", "學");
     if (gateLanternR) gateLanternR.textContent = I18n.scriptText("乐", "樂");
-    if (gateProverbZh) gateProverbZh.textContent = I18n.scriptText("千里之行，始于足下", "千里之行，始於足下");
-    if (gateProverbSub) {
-      gateProverbSub.textContent = I18n.scriptText(
-        "温故知新 (Wēn gù zhī xīn) — By reviewing the old, we discover the new.",
-        "溫故知新 (Wēn gù zhī xīn) — By reviewing the old, we discover the new."
-      );
-    }
-    if (gateEnterBtn) {
-      gateEnterBtn.textContent = I18n.scriptText("🚪 Enter · 请进 (Qǐng jìn)", "🚪 Enter · 請進 (Qǐng jìn)");
-    }
+    renderGateProverb();
 
     // Update SVG chalkboard & lantern text (personalized if student checked in!)
     const boardTitle = document.getElementById("svg-board-title");
@@ -617,18 +752,33 @@
       }
     }
     if (boardClub) {
-      boardClub.textContent = activeLibraryStudent
-        ? `Welcome, ${activeLibraryStudent}!`
-        : I18n.t("boardClub");
+      if (pureZh) {
+        boardClub.textContent = I18n.scriptText("林老师中文学校", "林老師中文學校");
+      } else {
+        boardClub.textContent = activeLibraryStudent
+          ? `Welcome, ${activeLibraryStudent}!`
+          : I18n.t("boardClub");
+      }
     }
     if (lanternLeft) lanternLeft.textContent = I18n.t("lanternLeft");
     if (lanternRight) lanternRight.textContent = I18n.t("lanternRight");
 
-    // Update dynamic placeholders & buttons
+    // Update dynamic placeholders
+    const heroNameInp = document.getElementById("hero-student-name");
+    const heroZhInp = document.getElementById("hero-chinese-name");
+    if (heroNameInp) heroNameInp.placeholder = I18n.t("checkinPlaceholderEn");
+    if (heroZhInp) heroZhInp.placeholder = I18n.t("checkinPlaceholderZh");
     const nameInput = document.getElementById("student-name-input");
     if (nameInput) nameInput.placeholder = I18n.t("placeholderStudentName");
     const matSearch = document.getElementById("mat-search");
     if (matSearch) matSearch.placeholder = I18n.t("matSearchPlaceholder");
+
+    const castBubble = document.getElementById("classroom-cast-bubble");
+    if (castBubble) {
+      castBubble.textContent = pureZh
+        ? I18n.scriptText("👩‍🏫 准备好上课了吗？", "👩‍🏫 準備好上課了嗎？")
+        : "👩‍🏫 Ready to learn!";
+    }
 
     updateSoundButtonLabel();
     renderSpeechBanner(lastLineObj);
@@ -686,7 +836,11 @@
     if (studentBtn) studentBtn.classList.toggle("hidden", isClassroom || ((isGate || isLanding) && !activeLibraryStudent));
     if (dashBtn) dashBtn.classList.toggle("hidden", isDash);
 
-    if (isLanding) {
+    if (isGate) {
+      const stageEl = document.getElementById("gate-stage-full");
+      if (stageEl) stageEl.classList.remove("is-entering");
+      renderGateProverb();
+    } else if (isLanding) {
       const formEl = document.getElementById("student-checkin-form");
       const transEl = document.getElementById("landing-transition-card");
       if (formEl) formEl.classList.remove("hidden");
@@ -1098,10 +1252,13 @@
 
     const hasName = Boolean(activeLibraryStudent && activeLibraryStudent.trim());
 
+    const pureZh = I18n.isPureChinese();
     if (hasName) {
       const cn = getStudentChineseInfo(activeLibraryStudent);
-      if (enEl) enEl.textContent = activeLibraryStudent;
-      if (zhEl) zhEl.textContent = cn.hanzi;
+      if (enEl) {
+        enEl.textContent = pureZh ? (cn.hanzi || activeLibraryStudent) : activeLibraryStudent;
+      }
+      if (zhEl) zhEl.textContent = pureZh ? "" : cn.hanzi;
       if (pyEl) pyEl.textContent = cn.pinyin ? `(${cn.pinyin})` : "";
       if (heroNameInput && document.activeElement !== heroNameInput) {
         heroNameInput.value = activeLibraryStudent;
@@ -1110,7 +1267,7 @@
         heroZhInput.value = cn.isCustom ? cn.hanzi : "";
       }
     } else {
-      if (enEl) enEl.textContent = "Guest Student";
+      if (enEl) enEl.textContent = pureZh ? I18n.scriptText("新同学", "新同學") : "Guest Student";
       if (zhEl) zhEl.textContent = "";
       if (pyEl) pyEl.textContent = "";
     }
@@ -1122,14 +1279,16 @@
       if (names.length > 0) {
         const lbl = document.createElement("span");
         lbl.className = "returning-label";
-        lbl.textContent = "Returning students:";
+        lbl.textContent = I18n.t("returningLabel");
         retChipsEl.appendChild(lbl);
         names.slice(0, 6).forEach((name) => {
           const cn = getStudentChineseInfo(name);
           const chip = document.createElement("button");
           chip.type = "button";
           chip.className = "student-chip-btn";
-          chip.textContent = cn.hanzi ? `${name} (${cn.hanzi})` : name;
+          chip.textContent = pureZh
+            ? (cn.hanzi || name)
+            : (cn.hanzi ? `${name} (${cn.hanzi})` : name);
           chip.addEventListener("click", () => welcomeAndEnterClassroom(name));
           retChipsEl.appendChild(chip);
         });
@@ -1148,9 +1307,13 @@
       }
     }
     if (boardClub) {
-      boardClub.textContent = hasName
-        ? `Welcome, ${activeLibraryStudent}!`
-        : I18n.t("boardClub");
+      if (pureZh) {
+        boardClub.textContent = I18n.scriptText("林老师中文学校", "林老師中文學校");
+      } else {
+        boardClub.textContent = hasName
+          ? `Welcome, ${activeLibraryStudent}!`
+          : I18n.t("boardClub");
+      }
     }
   }
 
@@ -1205,17 +1368,24 @@
       libInput.value = activeLibraryStudent;
     }
 
-    // Personalize the Classroom Library Title in both English & Chinese!
+    // Personalize the Classroom Library Title (Pure Chinese in 简体/繁體, Bilingual in EN+x!)
+    const pureZh = I18n.isPureChinese();
     if (headingEl) {
       if (activeLibraryStudent) {
         const cn = getStudentChineseInfo(activeLibraryStudent);
         const shelfZh = I18n.scriptText("的中文书架", "的中文書架");
-        const zhPart = cn.hanzi ? `${cn.hanzi}${shelfZh}${cn.pinyin ? ` (${cn.pinyin})` : ""}` : "";
-        headingEl.textContent = zhPart
-          ? `${activeLibraryStudent}'s Classroom Library · ${zhPart}`
-          : `${activeLibraryStudent}'s Classroom Library`;
+        const zhPart = cn.hanzi ? `${cn.hanzi}${shelfZh}` : "";
+        if (pureZh) {
+          headingEl.textContent = zhPart || I18n.t("libraryTitle");
+        } else {
+          headingEl.textContent = zhPart
+            ? `${activeLibraryStudent}'s Classroom Library · ${zhPart}${cn.pinyin ? ` (${cn.pinyin})` : ""}`
+            : `${activeLibraryStudent}'s Classroom Library`;
+        }
       } else {
-        headingEl.textContent = I18n.t("libraryTitle");
+        headingEl.textContent = pureZh
+          ? I18n.scriptText("我的中文书架", "我的中文書架")
+          : I18n.t("libraryTitle");
       }
     }
 
@@ -1228,7 +1398,7 @@
         chip.type = "button";
         chip.className = `student-chip-btn ${name.toLowerCase() === activeLibraryStudent.toLowerCase() ? "active" : ""}`;
         const cn = getStudentChineseInfo(name);
-        chip.textContent = cn.hanzi ? `${name} (${cn.hanzi})` : name;
+        chip.textContent = pureZh ? (cn.hanzi || name) : (cn.hanzi ? `${name} (${cn.hanzi})` : name);
         chip.addEventListener("click", () => setActiveStudent(name, { collapseForm: true }));
         chipsEl.appendChild(chip);
       });
@@ -1246,10 +1416,15 @@
 
     if (summaryEl) {
       const cn = activeLibraryStudent ? getStudentChineseInfo(activeLibraryStudent) : null;
-      const who = activeLibraryStudent
-        ? `${activeLibraryStudent}${cn && cn.hanzi ? ` (${cn.hanzi})` : ""}: `
-        : "";
-      summaryEl.textContent = `${who}⭐ ${goldCount} / ${totalCount} Gold Stars (100%)`;
+      if (pureZh) {
+        const whoZh = activeLibraryStudent ? `${(cn && cn.hanzi) || activeLibraryStudent}：` : "";
+        summaryEl.textContent = `${whoZh}⭐ ${goldCount} / ${totalCount} ${I18n.scriptText("满分金星", "滿分金星")}`;
+      } else {
+        const who = activeLibraryStudent
+          ? `${activeLibraryStudent}${cn && cn.hanzi ? ` (${cn.hanzi})` : ""}: `
+          : "";
+        summaryEl.textContent = `${who}⭐ ${goldCount} / ${totalCount} Gold Stars (100%)`;
+      }
     }
     if (meterEl) meterEl.style.width = `${goldPct}%`;
 
@@ -1917,13 +2092,33 @@
     });
   });
 
-  // Scene 0 Library Gate "Enter · 请进" Button -> Unlocks Browser Audio & Starts Ms. Lin's Spoken Intro!
+  // Scene 0 Schoolhouse Gate: Next Proverb Button & Cinematic Door-Open + Zoom-In Transition!
+  const nextProverbBtn = document.getElementById("next-proverb-btn");
+  if (nextProverbBtn) {
+    nextProverbBtn.addEventListener("click", () => {
+      currentProverbIndex = (currentProverbIndex + 1) % learningProverbs.length;
+      try { localStorage.setItem(PROVERB_IDX_KEY, String(currentProverbIndex)); } catch (_) {}
+      renderGateProverb();
+    });
+  }
+
   const gateEnterBtn = document.getElementById("enter-library-gate-btn");
   if (gateEnterBtn) {
     gateEnterBtn.addEventListener("click", () => {
-      setView("landing");
-      // Call synchronously inside the click handler so browser audio is 100% unlocked on PC, iPad, and phones!
-      playFullMsLinIntro(true);
+      const stageEl = document.getElementById("gate-stage-full");
+      if (stageEl && stageEl.classList.contains("is-entering")) return;
+
+      // 1. Unlock browser speech synchronously inside click with a warm "请进!" ("Please come in!")
+      speakMandarin(I18n.scriptText("请进！", "請進！"), true, "mslin");
+
+      // 2. Swing open the schoolhouse double doors and zoom smoothly into the glowing classroom!
+      if (stageEl) stageEl.classList.add("is-entering");
+
+      // 3. Reveal Ms. Lin & the 3 Monkeys right as the zoom completes, then play her full 2-beat greeting!
+      setTimeout(() => {
+        setView("landing");
+        playFullMsLinIntro(true);
+      }, 1050);
     });
   }
 
