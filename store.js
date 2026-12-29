@@ -118,7 +118,7 @@ window.Go3Store = (function () {
           { emoji: "📖", hanzi: "复习", pinyin: "fù xí", meaning: "To review", hint: "Common exam verb — pair with 预习 (preview)!" },
           { emoji: "🚌", hanzi: "交通", pinyin: "jiāo tōng", meaning: "Transportation", hint: "交 (intersect) + 通 (pass through) = traffic/transit." },
           { emoji: "🍜", hanzi: "饭馆", pinyin: "fàn guǎn", meaning: "Restaurant", hint: "Both characters use the food radical 饣 (食)!" },
-          { emoji: "✈️", hanzi: "行李", pinyin: "xíng li", meaning: "Luggage", hint: "Essential travel word — 你的行李收好了吗？" },
+          { emoji: "🧳", hanzi: "行李", pinyin: "xíng li", meaning: "Luggage", hint: "Essential travel word — 你的行李收好了吗？" },
         ],
       },
       {
@@ -605,6 +605,14 @@ window.Go3Store = (function () {
           if (!Array.isArray(parsed.pyramids) || parsed.pyramids.length === 0) {
             parsed.pyramids = createDefaultPyramids();
           }
+          // Keep default luggage icon accurate for existing cached decks
+          parsed.decks.forEach((d) => {
+            if (d.id === "deck-y3-integrated" && Array.isArray(d.cards)) {
+              d.cards.forEach((c) => {
+                if (c.hanzi === "行李" && c.emoji === "✈️") c.emoji = "🧳";
+              });
+            }
+          });
           parsed.settings = Object.assign(
             { tooEasyThreshold: 100, tooHardThreshold: 49, minAttemptsForFlag: 2, showApScores: true },
             parsed.settings || {}
