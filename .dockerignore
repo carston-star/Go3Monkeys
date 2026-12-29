@@ -1,0 +1,9 @@
+.git
+.github
+.gitignore
+installer
+README.md
+docker-compose.yml
+Dockerfile
+*.log
+*.tmp

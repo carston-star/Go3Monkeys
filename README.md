@@ -24,8 +24,23 @@ An elementary-school Mandarin Chinese learning app and offline classroom dashboa
 
 ## Quick Start
 
-1. Open `index.html` in any modern browser (Edge, Chrome, Safari, Firefox).
-2. Or run `installer/Install-Go3Monkeys.bat` on Windows to install into `%LOCALAPPDATA%\Go3Monkeys` and add Desktop & Start Menu shortcuts (no Admin rights required).
+1. **Open directly (offline):** Double-click `index.html` in any modern browser (Edge, Chrome, Safari, Firefox).
+2. **Run in Docker Desktop:**
+   ```powershell
+   docker compose up -d --build
+   ```
+   Then open **http://localhost:8080** (also enables full PWA desktop installation and offline Service Worker caching).
+3. **Pull pre-built image from GitHub Container Registry:**
+   ```powershell
+   docker pull ghcr.io/carston-star/go3monkeys:latest
+   docker run -d -p 8080:80 --name go3monkeys ghcr.io/carston-star/go3monkeys:latest
+   ```
+4. **Windows Laptop Installer (No Admin Rights Needed):** Run `installer/Install-Go3Monkeys.bat` on Windows to install into `%LOCALAPPDATA%\Go3Monkeys` and add Desktop & Start Menu shortcuts.
+
+## Live Website (GitHub Pages)
+
+- **Live URL:** https://carston-star.github.io/Go3Monkeys/
+- **Repository:** https://github.com/carston-star/Go3Monkeys
 
 ## Yearly School Laptop Transfer Workflow
 

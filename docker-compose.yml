@@ -1,0 +1,12 @@
+name: go3monkeys
+
+services:
+  go3monkeys:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: go3monkeys:latest
+    container_name: go3monkeys
+    ports:
+      - "${GO3MONKEYS_PORT:-8080}:80"
+    restart: unless-stopped
