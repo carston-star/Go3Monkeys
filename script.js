@@ -1,0 +1,1088 @@
+(function () {
+  const I18n = window.Go3I18n;
+  const Store = window.Go3Store;
+
+  // =========================================================
+  // 1. CHARACTER DIALOGUES & STARTER FLASHCARDS (Simplified default, Traditional auto-mapped)
+  // =========================================================
+  const characterLines = {
+    mslin: [
+      {
+        speaker: { "en-hans": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
+        hans: "你好！欢迎来到中文课！",
+        hant: "你好！歡迎來到中文課！",
+        pinyin: "Nǐ hǎo! Huānyíng lái dào Zhōngwén kè!",
+        english: "Hello! Welcome to Chinese class!",
+      },
+      {
+        speaker: { "en-hans": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
+        hans: "你准备好了吗？我们一起学中文！",
+        hant: "你準備好了嗎？我們一起學中文！",
+        pinyin: "Nǐ zhǔnbèi hǎo le ma? Wǒmen yìqǐ xué Zhōngwén!",
+        english: "Are you ready? Let's learn Chinese together!",
+      },
+      {
+        speaker: { "en-hans": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
+        hans: "太棒了！你做得很好！",
+        hant: "太棒了！你做得很好！",
+        pinyin: "Tài bàng le! Nǐ zuò de hěn hǎo!",
+        english: "Awesome! You are doing a great job!",
+      },
+    ],
+    monkey1: [
+      {
+        speaker: { "en-hans": "Momo (Monkey 1)", "zh-hans": "莫莫（小猴一）", "zh-hant": "莫莫（小猴一）" },
+        hans: "一！你好，我是小猴子！",
+        hant: "一！你好，我是小猴子！",
+        pinyin: "Yī! Nǐ hǎo, wǒ shì xiǎo hóuzi!",
+        english: "One! Hello, I'm a little monkey!",
+      },
+      {
+        speaker: { "en-hans": "Momo (Monkey 1)", "zh-hans": "莫莫（小猴一）", "zh-hant": "莫莫（小猴一）" },
+        hans: "谢谢老师！",
+        hant: "謝謝老師！",
+        pinyin: "Xièxie lǎoshī!",
+        english: "Thank you, teacher!",
+      },
+    ],
+    monkey2: [
+      {
+        speaker: { "en-hans": "Bobo (Monkey 2)", "zh-hans": "波波（小猴二）", "zh-hant": "波波（小猴二）" },
+        hans: "二！我喜欢荡秋千！",
+        hant: "二！我喜歡盪鞦韆！",
+        pinyin: "Èr! Wǒ xǐhuan dàng qiūqiān!",
+        english: "Two! I love to swing!",
+      },
+      {
+        speaker: { "en-hans": "Bobo (Monkey 2)", "zh-hans": "波波（小猴二）", "zh-hant": "波波（小猴二）" },
+        hans: "我们一起数一、二、三！",
+        hant: "我們一起數一、二、三！",
+        pinyin: "Wǒmen yìqǐ shǔ yī, èr, sān!",
+        english: "Let's count 1, 2, 3 together!",
+      },
+    ],
+    monkey3: [
+      {
+        speaker: { "en-hans": "Kiki (Monkey 3)", "zh-hans": "奇奇（小猴三）", "zh-hant": "奇奇（小猴三）" },
+        hans: "三！学中文真好玩！",
+        hant: "三！學中文真好玩！",
+        pinyin: "Sān! Xué Zhōngwén zhēn hǎowán!",
+        english: "Three! Learning Chinese is so much fun!",
+      },
+      {
+        speaker: { "en-hans": "Kiki (Monkey 3)", "zh-hans": "奇奇（小猴三）", "zh-hant": "奇奇（小猴三）" },
+        hans: "再见！明天见！",
+        hant: "再見！明天見！",
+        pinyin: "Zàijiàn! Míngtiān jiàn!",
+        english: "Goodbye! See you tomorrow!",
+      },
+    ],
+  };
+
+  const vocabulary = [
+    { emoji: "👋", hans: "你好", hant: "你好", pinyin: "Nǐ hǎo", meaning: "Hello" },
+    { emoji: "🙏", hans: "谢谢", hant: "謝謝", pinyin: "Xièxie", meaning: "Thank you" },
+    { emoji: "👩‍🏫", hans: "老师", hant: "老師", pinyin: "Lǎoshī", meaning: "Teacher" },
+    { emoji: "🐒", hans: "猴子", hant: "猴子", pinyin: "Hóuzi", meaning: "Monkey" },
+    { emoji: "🌟", hans: "太棒了", hant: "太棒了", pinyin: "Tài bàng le", meaning: "Awesome!" },
+    { emoji: "👋", hans: "再见", hant: "再見", pinyin: "Zàijiàn", meaning: "Goodbye" },
+  ];
+
+  // App UI state
+  let activeView = "student"; // "student" | "dashboard"
+  let activeTab = "overview";
+  let analyticsDiffFilter = "all";
+  let soundEnabled = true;
+  let lastLineObj = characterLines.mslin[0];
+  const lineIndexByChar = { mslin: 0, monkey1: 0, monkey2: 0, monkey3: 0 };
+
+  // Flashcards state
+  let currentCardIndex = 0;
+  let isCardRevealed = false;
+  let starsEarned = 0;
+  const revealedCards = new Set();
+
+  // Live Student Quiz Runner state
+  let activeQuiz = null;
+  let activeStudentName = "";
+  let quizQIndex = 0;
+  let quizAnswers = [];
+  let quizOptionLocked = false;
+
+  // PWA install event
+  let deferredInstallPrompt = null;
+
+  // =========================================================
+  // 2. SPEECH SYNTHESIS (Mandarin Simplified zh-CN / Traditional zh-TW)
+  // =========================================================
+  function speakMandarin(text, force = false) {
+    if ((!soundEnabled && !force) || !text || !("speechSynthesis" in window)) return;
+    const preferred = I18n.speechLang();
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    const voice =
+      voices.find((v) => v.lang === preferred) ||
+      voices.find((v) => v.lang.startsWith("zh"));
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+    } else {
+      utterance.lang = preferred;
+    }
+    utterance.rate = 0.85;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  }
+
+  // =========================================================
+  // 3. LANGUAGE & VIEW SWITCHING
+  // =========================================================
+  function applyLanguage() {
+    const mode = I18n.getMode();
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.lang === mode);
+    });
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.dataset.i18n;
+      el.textContent = I18n.t(key);
+    });
+
+    // Update SVG chalkboard & lantern text
+    const boardTitle = document.getElementById("svg-board-title");
+    const boardSub = document.getElementById("svg-board-sub");
+    const boardClub = document.getElementById("svg-board-club");
+    const lanternLeft = document.getElementById("svg-lantern-left");
+    const lanternRight = document.getElementById("svg-lantern-right");
+    if (boardTitle) boardTitle.textContent = I18n.t("boardTitle");
+    if (boardSub) boardSub.textContent = I18n.t("boardSub");
+    if (boardClub) boardClub.textContent = I18n.t("boardClub");
+    if (lanternLeft) lanternLeft.textContent = I18n.t("lanternLeft");
+    if (lanternRight) lanternRight.textContent = I18n.t("lanternRight");
+
+    // Update dynamic placeholders & buttons
+    const nameInput = document.getElementById("student-name-input");
+    if (nameInput) nameInput.placeholder = I18n.t("placeholderStudentName");
+    const matSearch = document.getElementById("mat-search");
+    if (matSearch) matSearch.placeholder = I18n.t("matSearchPlaceholder");
+
+    updateSoundButtonLabel();
+    renderSpeechBanner(lastLineObj);
+    renderCard();
+    renderStudentQuizSelector();
+    if (activeQuiz && !document.getElementById("quiz-active-panel").classList.contains("hidden")) {
+      renderActiveQuizQuestion();
+    }
+    renderDashboard();
+  }
+
+  function updateSoundButtonLabel() {
+    const btn = document.getElementById("sound-toggle-btn");
+    if (!btn) return;
+    btn.textContent = soundEnabled ? I18n.t("soundOn") : I18n.t("soundOff");
+    btn.setAttribute("aria-pressed", String(soundEnabled));
+  }
+
+  function setView(viewName) {
+    activeView = viewName;
+    const studentView = document.getElementById("student-view");
+    const dashView = document.getElementById("dashboard-view");
+    const studentBtn = document.getElementById("student-view-btn");
+    const dashBtn = document.getElementById("dashboard-view-btn");
+
+    const isDash = viewName === "dashboard";
+    studentView.classList.toggle("hidden", isDash);
+    dashView.classList.toggle("hidden", !isDash);
+    studentBtn.classList.toggle("hidden", !isDash);
+    dashBtn.classList.toggle("hidden", isDash);
+
+    if (isDash) {
+      renderDashboard();
+    } else {
+      renderStudentQuizSelector();
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function setDashboardTab(tabName) {
+    activeTab = tabName;
+    document.querySelectorAll(".dash-tab").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.tab === tabName);
+    });
+    document.querySelectorAll(".dash-panel").forEach((panel) => {
+      panel.classList.toggle("hidden", panel.id !== `tab-${tabName}`);
+    });
+    renderDashboard();
+  }
+
+  // =========================================================
+  // 4. ANIMATED CLASSROOM STAGE INTERACTIONS
+  // =========================================================
+  function renderSpeechBanner(lineObj) {
+    lastLineObj = lineObj;
+    const mode = I18n.getMode();
+    const speaker =
+      typeof lineObj.speaker === "string"
+        ? lineObj.speaker
+        : lineObj.speaker[mode] || lineObj.speaker["en-hans"];
+    document.getElementById("speech-speaker").textContent = speaker;
+    document.getElementById("speech-hanzi").textContent = I18n.scriptText(
+      lineObj.hans,
+      lineObj.hant
+    );
+    document.getElementById("speech-pinyin").textContent = lineObj.pinyin;
+    document.getElementById("speech-english").textContent = lineObj.english;
+  }
+
+  function triggerSparkles() {
+    const sparklesEl = document.getElementById("scene-sparkles");
+    if (!sparklesEl) return;
+    sparklesEl.classList.remove("sparkles-show");
+    void sparklesEl.offsetWidth;
+    sparklesEl.classList.add("sparkles-show");
+  }
+
+  function popCharacter(charKey) {
+    const map = {
+      mslin: document.querySelector(".mslin-body"),
+      monkey1: document.querySelector(".monkey-1-body"),
+      monkey2: document.querySelector(".monkey-2-swing"),
+      monkey3: document.querySelector(".monkey-3-body"),
+    };
+    const el = map[charKey];
+    if (!el) return;
+    el.classList.remove("is-cheering");
+    void el.offsetWidth;
+    el.classList.add("is-cheering");
+    setTimeout(() => el.classList.remove("is-cheering"), 600);
+  }
+
+  function interactWithCharacter(charKey) {
+    const lines = characterLines[charKey];
+    if (!lines) return;
+    const idx = lineIndexByChar[charKey] % lines.length;
+    const line = lines[idx];
+    lineIndexByChar[charKey] = (idx + 1) % lines.length;
+    renderSpeechBanner(line);
+    popCharacter(charKey);
+    triggerSparkles();
+    speakMandarin(I18n.scriptText(line.hans, line.hant));
+  }
+
+  function cheerTogether() {
+    ["mslin", "monkey1", "monkey2", "monkey3"].forEach((key, idx) => {
+      setTimeout(() => popCharacter(key), idx * 90);
+    });
+    triggerSparkles();
+    const cheerLine = {
+      speaker: {
+        "en-hans": "Ms. Lin & Go3Monkeys",
+        "zh-hans": "林老师和三只小猴子",
+        "zh-hant": "林老師和三隻小猴子",
+      },
+      hans: "一、二、三，加油！",
+      hant: "一、二、三，加油！",
+      pinyin: "Yī, èr, sān, jiāyóu!",
+      english: "1, 2, 3 — You can do it!",
+    };
+    renderSpeechBanner(cheerLine);
+    speakMandarin(cheerLine.hans);
+  }
+
+  // =========================================================
+  // 5. FLASHCARDS
+  // =========================================================
+  function renderCard() {
+    const item = vocabulary[currentCardIndex];
+    document.getElementById("card-emoji").textContent = item.emoji;
+    document.getElementById("card-hanzi").textContent = I18n.scriptText(item.hans, item.hant);
+    document.getElementById("card-pinyin").textContent = item.pinyin;
+    const meaningEl = document.getElementById("card-meaning");
+    meaningEl.textContent = item.meaning;
+    meaningEl.classList.toggle("hidden", !isCardRevealed);
+    document.getElementById("card-hint").textContent = isCardRevealed
+      ? I18n.t("tapHide")
+      : I18n.t("tapReveal");
+    document.getElementById("card-counter").textContent = `${currentCardIndex + 1} / ${vocabulary.length}`;
+  }
+
+  // =========================================================
+  // 6. STUDENT QUIZ RUNNER
+  // =========================================================
+  function renderStudentQuizSelector(preselectId) {
+    const select = document.getElementById("student-quiz-select");
+    if (!select) return;
+    const quizzes = Store.getQuizzes();
+    const currentVal = preselectId || select.value;
+    select.innerHTML = "";
+    quizzes.forEach((quiz) => {
+      const opt = document.createElement("option");
+      opt.value = quiz.id;
+      opt.textContent = `${I18n.scriptText(quiz.title)} (${quiz.questions.length} Qs)`;
+      select.appendChild(opt);
+    });
+    if (currentVal && quizzes.some((q) => q.id === currentVal)) {
+      select.value = currentVal;
+    }
+  }
+
+  function startStudentQuiz(quizIdOverride) {
+    const select = document.getElementById("student-quiz-select");
+    const chosenId = quizIdOverride || (select && select.value);
+    const quiz = Store.getQuizById(chosenId);
+    if (!quiz || quiz.questions.length === 0) {
+      alert("Please select a quiz with at least one question.");
+      return;
+    }
+
+    const nameInput = document.getElementById("student-name-input");
+    activeStudentName = (nameInput.value || "").trim() || "Guest Student";
+    activeQuiz = quiz;
+    quizQIndex = 0;
+    quizAnswers = [];
+    quizOptionLocked = false;
+
+    document.getElementById("quiz-start-panel").classList.add("hidden");
+    document.getElementById("quiz-result-panel").classList.add("hidden");
+    document.getElementById("quiz-active-panel").classList.remove("hidden");
+
+    renderActiveQuizQuestion();
+  }
+
+  function renderActiveQuizQuestion() {
+    if (!activeQuiz) return;
+    const q = activeQuiz.questions[quizQIndex];
+    document.getElementById("quiz-active-title").textContent = I18n.scriptText(activeQuiz.title);
+    document.getElementById("quiz-progress-text").textContent = `${quizQIndex + 1} / ${activeQuiz.questions.length}`;
+    document.getElementById("quiz-question-prompt").textContent = I18n.scriptText(q.prompt);
+    document.getElementById("quiz-question-hanzi").textContent = I18n.scriptText(q.hanzi || "");
+    document.getElementById("quiz-question-pinyin").textContent = q.pinyin || "";
+
+    const audioBtn = document.getElementById("quiz-audio-btn");
+    audioBtn.classList.toggle("hidden", !(q.audioText || q.hanzi));
+
+    const grid = document.getElementById("quiz-options-grid");
+    grid.innerHTML = "";
+    q.options.forEach((optText, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "quiz-option-btn";
+      btn.textContent = I18n.scriptText(optText);
+      btn.addEventListener("click", () => handleQuizAnswer(idx, btn));
+      grid.appendChild(btn);
+    });
+  }
+
+  function handleQuizAnswer(pickedIdx, clickedBtn) {
+    if (quizOptionLocked || !activeQuiz) return;
+    quizOptionLocked = true;
+    const q = activeQuiz.questions[quizQIndex];
+    quizAnswers.push(pickedIdx);
+
+    const allBtns = document.querySelectorAll("#quiz-options-grid .quiz-option-btn");
+    allBtns.forEach((btn, idx) => {
+      if (idx === q.correctIndex) btn.classList.add("opt-correct");
+    });
+
+    if (pickedIdx === q.correctIndex) {
+      speakMandarin("太棒了");
+    } else {
+      clickedBtn.classList.add("opt-wrong");
+    }
+
+    setTimeout(() => {
+      quizQIndex += 1;
+      quizOptionLocked = false;
+      if (quizQIndex < activeQuiz.questions.length) {
+        renderActiveQuizQuestion();
+      } else {
+        finishStudentQuiz();
+      }
+    }, 850);
+  }
+
+  function finishStudentQuiz() {
+    const sub = Store.addSubmission({
+      quizId: activeQuiz.id,
+      studentName: activeStudentName,
+      answers: quizAnswers,
+    });
+
+    document.getElementById("quiz-active-panel").classList.add("hidden");
+    document.getElementById("quiz-result-panel").classList.remove("hidden");
+
+    document.getElementById("quiz-result-heading").textContent = `${I18n.t("quizDoneTitle")} ${sub.studentName}!`;
+    document.getElementById("quiz-result-score").textContent = `${sub.score} / ${sub.total} (${sub.percent}%)`;
+    document.getElementById("quiz-result-note").textContent =
+      "Score saved automatically to Ms. Lin's Gradebook & Question Difficulty Analyzer!";
+    speakMandarin("太棒了");
+  }
+
+  // =========================================================
+  // 7. MS. LIN'S TEACHER DASHBOARD
+  // =========================================================
+  function renderDashboard() {
+    if (activeView !== "dashboard") return;
+    renderOverview();
+    renderQuizList();
+    renderGradesAndAnalytics();
+    renderMaterials();
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function statusBadgeMeta(status) {
+    if (status === "too-easy") return { label: I18n.t("badgeTooEasy"), cls: "diff-too-easy", bar: "bar-too-easy" };
+    if (status === "too-hard") return { label: I18n.t("badgeTooHard"), cls: "diff-too-hard", bar: "bar-too-hard" };
+    if (status === "balanced") return { label: I18n.t("badgeJustRight"), cls: "diff-balanced", bar: "bar-balanced" };
+    return { label: I18n.t("badgeNeedData"), cls: "diff-insufficient", bar: "bar-insufficient" };
+  }
+
+  function renderAnalyticsCardHtml(item) {
+    const meta = statusBadgeMeta(item.status);
+    const pct = item.pctCorrect !== null ? item.pctCorrect : 0;
+    const wrongNote =
+      item.topWrongAnswer && item.wrongCount > 0
+        ? `<span class="wrong-callout">Most common miss: "${escapeHtml(I18n.scriptText(item.topWrongAnswer))}" (${item.topWrongCount}x)</span>`
+        : `<span>Correct answer: ${escapeHtml(I18n.scriptText(item.correctAnswer))}</span>`;
+
+    return `
+      <div class="analytics-item status-${item.status}">
+        <div class="analytics-top">
+          <div>
+            <div class="analytics-q-title">Q${item.questionNumber}. ${escapeHtml(I18n.scriptText(item.prompt))} ${item.hanzi ? `· <span>${escapeHtml(I18n.scriptText(item.hanzi))}</span>` : ""}</div>
+            <div class="analytics-quiz-name">${escapeHtml(I18n.scriptText(item.quizTitle))}</div>
+          </div>
+          <span class="diff-badge ${meta.cls}">${escapeHtml(meta.label)}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill ${meta.bar}" style="width: ${pct}%"></div>
+        </div>
+        <div class="analytics-stats">
+          <span><strong>${item.pctCorrect !== null ? `${item.pctCorrect}% right` : "No attempts yet"}</strong> (${item.correctCount} / ${item.attempts} students)</span>
+          ${wrongNote}
+        </div>
+      </div>
+    `;
+  }
+
+  // TAB 1: OVERVIEW
+  function renderOverview() {
+    const quizzes = Store.getQuizzes();
+    const subs = Store.getSubmissions("all");
+    const mats = Store.getMaterials();
+
+    document.getElementById("kpi-quizzes").textContent = String(quizzes.length);
+    document.getElementById("kpi-submissions").textContent = String(subs.length);
+    document.getElementById("kpi-materials").textContent = String(mats.length);
+
+    if (subs.length > 0) {
+      const avg = Math.round(subs.reduce((sum, s) => sum + s.percent, 0) / subs.length);
+      document.getElementById("kpi-average").textContent = `${avg}%`;
+    } else {
+      document.getElementById("kpi-average").textContent = "—";
+    }
+
+    const flagged = Store.getQuestionAnalytics("all").filter(
+      (a) => a.status === "too-hard" || a.status === "too-easy"
+    );
+    const container = document.getElementById("overview-spotlight-list");
+    if (flagged.length === 0) {
+      container.innerHTML = `<p class="muted">No questions flagged yet. Once at least 2 students submit a quiz, 100%-right (Too Easy) and &lt;50%-right (Too Hard) questions appear here automatically.</p>`;
+      return;
+    }
+    // Show Too Hard first so Ms. Lin sees trouble spots immediately
+    flagged.sort((a, b) => (a.status === "too-hard" ? -1 : 1));
+    container.innerHTML = flagged.map(renderAnalyticsCardHtml).join("");
+  }
+
+  // TAB 2: QUIZ BUILDER
+  function renderQuizList() {
+    const container = document.getElementById("quiz-list-container");
+    const quizzes = Store.getQuizzes();
+    if (quizzes.length === 0) {
+      container.innerHTML = `<p class="muted">No quizzes yet. Click "+ New Quiz" to create one.</p>`;
+      return;
+    }
+
+    container.innerHTML = quizzes
+      .map((q) => {
+        const subCount = Store.getSubmissions(q.id).length;
+        return `
+          <div class="quiz-list-item">
+            <h3>${escapeHtml(I18n.scriptText(q.title))}</h3>
+            <div class="quiz-meta">${escapeHtml(q.grade)} · ${escapeHtml(I18n.scriptText(q.unit))} · ${q.questions.length} Qs · ${subCount} submissions</div>
+            <div class="quiz-item-actions">
+              <button type="button" class="btn btn-white btn-xs" data-edit-quiz="${q.id}">Edit</button>
+              <button type="button" class="btn btn-sunny btn-xs" data-launch-quiz="${q.id}">${escapeHtml(I18n.t("qbLaunchStudent"))}</button>
+              <button type="button" class="btn btn-danger btn-xs" data-delete-quiz="${q.id}">Delete</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    container.querySelectorAll("[data-edit-quiz]").forEach((btn) => {
+      btn.addEventListener("click", () => loadQuizIntoEditor(btn.dataset.editQuiz));
+    });
+    container.querySelectorAll("[data-launch-quiz]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setView("student");
+        renderStudentQuizSelector(btn.dataset.launchQuiz);
+        document.getElementById("student-quizzes").scrollIntoView({ behavior: "smooth" });
+      });
+    });
+    container.querySelectorAll("[data-delete-quiz]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (confirm("Delete this quiz and its saved submissions?")) {
+          Store.deleteQuiz(btn.dataset.deleteQuiz);
+          resetQuizEditor();
+          renderDashboard();
+        }
+      });
+    });
+  }
+
+  function addQuestionEditorRow(qData) {
+    const list = document.getElementById("questions-editor-list");
+    const index = list.children.length + 1;
+    const q = qData || {
+      prompt: "",
+      hanzi: "",
+      pinyin: "",
+      options: ["", "", "", ""],
+      correctIndex: 0,
+    };
+
+    const box = document.createElement("div");
+    box.className = "q-editor-box";
+    box.dataset.questionId = q.id || "";
+    box.innerHTML = `
+      <div class="q-editor-top">
+        <strong>Question ${index}</strong>
+        <button type="button" class="btn btn-danger btn-xs remove-q-btn">Remove</button>
+      </div>
+      <input type="text" class="q-prompt" placeholder="Question prompt (e.g. How do you say 'Good morning'?)" value="${escapeHtml(q.prompt)}" required>
+      <div class="form-row">
+        <input type="text" class="q-hanzi" placeholder="Simplified Chinese (e.g. 早上好)" value="${escapeHtml(q.hanzi)}">
+        <input type="text" class="q-pinyin" placeholder="Pinyin (e.g. Zǎoshang hǎo)" value="${escapeHtml(q.pinyin)}">
+      </div>
+      <div class="options-edit-grid">
+        <input type="text" class="q-opt" placeholder="Option A" value="${escapeHtml(q.options[0] || "")}" required>
+        <input type="text" class="q-opt" placeholder="Option B" value="${escapeHtml(q.options[1] || "")}" required>
+        <input type="text" class="q-opt" placeholder="Option C" value="${escapeHtml(q.options[2] || "")}" required>
+        <input type="text" class="q-opt" placeholder="Option D" value="${escapeHtml(q.options[3] || "")}" required>
+      </div>
+      <label class="inline-field">
+        <span>Correct Answer:</span>
+        <select class="q-correct">
+          <option value="0" ${Number(q.correctIndex) === 0 ? "selected" : ""}>Option A</option>
+          <option value="1" ${Number(q.correctIndex) === 1 ? "selected" : ""}>Option B</option>
+          <option value="2" ${Number(q.correctIndex) === 2 ? "selected" : ""}>Option C</option>
+          <option value="3" ${Number(q.correctIndex) === 3 ? "selected" : ""}>Option D</option>
+        </select>
+      </label>
+    `;
+
+    box.querySelector(".remove-q-btn").addEventListener("click", () => {
+      box.remove();
+      renumberQuestionEditors();
+    });
+
+    list.appendChild(box);
+  }
+
+  function renumberQuestionEditors() {
+    document.querySelectorAll("#questions-editor-list .q-editor-box").forEach((box, idx) => {
+      const strong = box.querySelector(".q-editor-top strong");
+      if (strong) strong.textContent = `Question ${idx + 1}`;
+    });
+  }
+
+  function resetQuizEditor() {
+    document.getElementById("edit-quiz-id").value = "";
+    document.getElementById("edit-quiz-title").value = "";
+    document.getElementById("edit-quiz-grade").value = "Grade 1–2";
+    document.getElementById("edit-quiz-unit").value = "";
+    document.getElementById("questions-editor-list").innerHTML = "";
+    addQuestionEditorRow();
+  }
+
+  function loadQuizIntoEditor(quizId) {
+    const quiz = Store.getQuizById(quizId);
+    if (!quiz) return;
+    document.getElementById("edit-quiz-id").value = quiz.id;
+    document.getElementById("edit-quiz-title").value = quiz.title;
+    document.getElementById("edit-quiz-grade").value = quiz.grade;
+    document.getElementById("edit-quiz-unit").value = quiz.unit;
+    const list = document.getElementById("questions-editor-list");
+    list.innerHTML = "";
+    quiz.questions.forEach((q) => addQuestionEditorRow(q));
+  }
+
+  // TAB 3: GRADES & QUESTION DIFFICULTY ANALYTICS
+  function renderGradesAndAnalytics() {
+    const filterEl = document.getElementById("grades-quiz-filter");
+    const prevVal = filterEl.value || "all";
+    const quizzes = Store.getQuizzes();
+
+    filterEl.innerHTML = `<option value="all">${escapeHtml(I18n.t("gradesAllQuizzes"))}</option>`;
+    quizzes.forEach((q) => {
+      const opt = document.createElement("option");
+      opt.value = q.id;
+      opt.textContent = I18n.scriptText(q.title);
+      filterEl.appendChild(opt);
+    });
+    if (prevVal === "all" || quizzes.some((q) => q.id === prevVal)) {
+      filterEl.value = prevVal;
+    }
+
+    const selectedQuizId = filterEl.value;
+
+    // Render Question Difficulty Analyzer
+    let analytics = Store.getQuestionAnalytics(selectedQuizId);
+    if (analyticsDiffFilter !== "all") {
+      analytics = analytics.filter((a) => a.status === analyticsDiffFilter);
+    }
+
+    const analyticsList = document.getElementById("analytics-list");
+    if (analytics.length === 0) {
+      analyticsList.innerHTML = `<p class="muted">No questions match this filter yet.</p>`;
+    } else {
+      analyticsList.innerHTML = analytics.map(renderAnalyticsCardHtml).join("");
+    }
+
+    // Render Gradebook Table
+    const subs = Store.getSubmissions(selectedQuizId);
+    const tbody = document.getElementById("gradebook-tbody");
+    if (subs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" class="muted">No student grades recorded yet for this selection.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = subs
+      .map((s) => {
+        const quiz = Store.getQuizById(s.quizId);
+        const quizTitle = quiz ? I18n.scriptText(quiz.title) : s.quizId;
+        const dateStr = new Date(s.date).toLocaleDateString();
+        return `
+          <tr>
+            <td>${escapeHtml(dateStr)}</td>
+            <td><strong>${escapeHtml(s.studentName)}</strong></td>
+            <td>${escapeHtml(quizTitle)}</td>
+            <td>${s.score} / ${s.total}</td>
+            <td><strong>${s.percent}%</strong></td>
+            <td><button type="button" class="btn btn-danger btn-xs" data-del-sub="${s.id}">Delete</button></td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    tbody.querySelectorAll("[data-del-sub]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        Store.deleteSubmission(btn.dataset.delSub);
+        renderDashboard();
+      });
+    });
+  }
+
+  // Quick Paper Grade Entry Modal
+  function openQuickGradeModal() {
+    const modal = document.getElementById("quick-grade-modal");
+    const select = document.getElementById("qg-quiz-select");
+    const quizzes = Store.getQuizzes();
+    select.innerHTML = "";
+    quizzes.forEach((q) => {
+      const opt = document.createElement("option");
+      opt.value = q.id;
+      opt.textContent = I18n.scriptText(q.title);
+      select.appendChild(opt);
+    });
+    renderQuickGradeQuestions();
+    modal.classList.remove("hidden");
+  }
+
+  function renderQuickGradeQuestions() {
+    const select = document.getElementById("qg-quiz-select");
+    const quiz = Store.getQuizById(select.value);
+    const container = document.getElementById("qg-questions-list");
+    if (!quiz) {
+      container.innerHTML = `<p class="muted">Create a quiz first.</p>`;
+      return;
+    }
+    container.innerHTML = quiz.questions
+      .map(
+        (q, idx) => `
+          <div class="qg-row">
+            <label class="field">
+              <span>Q${idx + 1}: ${escapeHtml(I18n.scriptText(q.prompt))}</span>
+              <select class="qg-answer-select" data-qidx="${idx}">
+                ${q.options
+                  .map(
+                    (opt, oIdx) =>
+                      `<option value="${oIdx}" ${oIdx === q.correctIndex ? "selected" : ""}>${
+                        oIdx === q.correctIndex ? "✓ " : ""
+                      }${escapeHtml(I18n.scriptText(opt))}</option>`
+                  )
+                  .join("")}
+              </select>
+            </label>
+          </div>
+        `
+      )
+      .join("");
+  }
+
+  // TAB 4: TEACHING MATERIALS ORGANIZER
+  function renderMaterials() {
+    const search = (document.getElementById("mat-search").value || "").trim().toLowerCase();
+    const gradeFilter = document.getElementById("mat-filter-grade").value;
+    const typeFilter = document.getElementById("mat-filter-type").value;
+
+    let mats = Store.getMaterials().slice();
+    mats.sort((a, b) => Number(b.favorite) - Number(a.favorite));
+
+    mats = mats.filter((m) => {
+      if (gradeFilter !== "all" && m.grade !== gradeFilter) return false;
+      if (typeFilter !== "all" && m.type !== typeFilter) return false;
+      if (search) {
+        const blob = `${m.title} ${m.unit} ${m.type} ${m.notes} ${(m.tags || []).join(" ")}`.toLowerCase();
+        if (!blob.includes(search)) return false;
+      }
+      return true;
+    });
+
+    const container = document.getElementById("materials-list");
+    if (mats.length === 0) {
+      container.innerHTML = `<p class="muted">No matching teaching materials found.</p>`;
+      return;
+    }
+
+    container.innerHTML = mats
+      .map((m) => {
+        const locHtml = m.location
+          ? m.location.startsWith("http")
+            ? `<div class="mat-location">🔗 <a href="${escapeHtml(m.location)}" target="_blank" rel="noopener">${escapeHtml(m.location)}</a></div>`
+            : `<div class="mat-location">📁 ${escapeHtml(m.location)}</div>`
+          : "";
+
+        return `
+          <article class="material-item">
+            <div class="material-head">
+              <h3>${escapeHtml(I18n.scriptText(m.title))}</h3>
+              <div>
+                <button type="button" class="star-btn" data-fav-mat="${m.id}" title="Pin favorite">${m.favorite ? "⭐" : "☆"}</button>
+                <button type="button" class="btn btn-danger btn-xs" data-del-mat="${m.id}">Delete</button>
+              </div>
+            </div>
+            <div class="material-badges">
+              <span class="mat-badge mat-badge-unit">${escapeHtml(I18n.scriptText(m.unit))}</span>
+              <span class="mat-badge">${escapeHtml(m.grade)}</span>
+              <span class="mat-badge">${escapeHtml(m.type)}</span>
+              ${(m.tags || []).map((tag) => `<span class="mat-badge">#${escapeHtml(tag)}</span>`).join("")}
+            </div>
+            ${locHtml}
+            ${m.notes ? `<p class="mat-notes">${escapeHtml(I18n.scriptText(m.notes))}</p>` : ""}
+          </article>
+        `;
+      })
+      .join("");
+
+    container.querySelectorAll("[data-fav-mat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        Store.toggleMaterialFavorite(btn.dataset.favMat);
+        renderMaterials();
+      });
+    });
+    container.querySelectorAll("[data-del-mat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        Store.deleteMaterial(btn.dataset.delMat);
+        renderDashboard();
+      });
+    });
+  }
+
+  // =========================================================
+  // 8. DOWNLOAD HELPERS & BACKUP / RESTORE
+  // =========================================================
+  function downloadTextFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // =========================================================
+  // 9. EVENT WIRING
+  // =========================================================
+  // Language toggle
+  document.querySelectorAll(".lang-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      I18n.setMode(btn.dataset.lang);
+      applyLanguage();
+    });
+  });
+
+  // View navigation
+  document.getElementById("dashboard-view-btn").addEventListener("click", () => setView("dashboard"));
+  document.getElementById("open-dash-card-btn").addEventListener("click", () => setView("dashboard"));
+  document.getElementById("student-view-btn").addEventListener("click", () => setView("student"));
+  document.getElementById("brand-home-link").addEventListener("click", (e) => {
+    if (activeView === "dashboard") {
+      e.preventDefault();
+      setView("student");
+    }
+  });
+
+  // Dashboard tabs
+  document.querySelectorAll(".dash-tab").forEach((btn) => {
+    btn.addEventListener("click", () => setDashboardTab(btn.dataset.tab));
+  });
+  document.getElementById("goto-analytics-btn").addEventListener("click", () => setDashboardTab("grades"));
+
+  // Classroom scene clicks & keyboard
+  ["mslin", "monkey1", "monkey2", "monkey3"].forEach((charKey) => {
+    const svgEl = document.getElementById(`char-${charKey}`);
+    if (svgEl) {
+      svgEl.addEventListener("click", () => interactWithCharacter(charKey));
+      svgEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          interactWithCharacter(charKey);
+        }
+      });
+    }
+  });
+  document.querySelectorAll(".char-chip[data-char]").forEach((btn) => {
+    btn.addEventListener("click", () => interactWithCharacter(btn.dataset.char));
+  });
+  document.getElementById("cheer-btn").addEventListener("click", cheerTogether);
+  document.getElementById("replay-speech-btn").addEventListener("click", () => {
+    speakMandarin(I18n.scriptText(lastLineObj.hans, lastLineObj.hant), true);
+  });
+  document.getElementById("sound-toggle-btn").addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    updateSoundButtonLabel();
+    if (!soundEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  });
+
+  // Flashcards
+  document.getElementById("flashcard").addEventListener("click", () => {
+    isCardRevealed = !isCardRevealed;
+    if (isCardRevealed && !revealedCards.has(currentCardIndex)) {
+      revealedCards.add(currentCardIndex);
+      starsEarned += 1;
+      document.getElementById("stars-count").textContent = String(starsEarned);
+    }
+    renderCard();
+  });
+  document.getElementById("prev-btn").addEventListener("click", () => {
+    currentCardIndex = (currentCardIndex - 1 + vocabulary.length) % vocabulary.length;
+    isCardRevealed = false;
+    renderCard();
+  });
+  document.getElementById("next-btn").addEventListener("click", () => {
+    currentCardIndex = (currentCardIndex + 1) % vocabulary.length;
+    isCardRevealed = false;
+    renderCard();
+  });
+  document.getElementById("speak-btn").addEventListener("click", () => {
+    const item = vocabulary[currentCardIndex];
+    speakMandarin(I18n.scriptText(item.hans, item.hant), true);
+  });
+
+  // Student Quiz Runner
+  document.getElementById("start-quiz-btn").addEventListener("click", () => startStudentQuiz());
+  document.getElementById("quiz-audio-btn").addEventListener("click", () => {
+    if (!activeQuiz) return;
+    const q = activeQuiz.questions[quizQIndex];
+    speakMandarin(I18n.scriptText(q.audioText || q.hanzi), true);
+  });
+  document.getElementById("restart-quiz-btn").addEventListener("click", () => {
+    document.getElementById("quiz-result-panel").classList.add("hidden");
+    document.getElementById("quiz-start-panel").classList.remove("hidden");
+    renderStudentQuizSelector();
+  });
+
+  // Quiz Builder Form
+  document.getElementById("new-quiz-btn").addEventListener("click", resetQuizEditor);
+  document.getElementById("add-question-btn").addEventListener("click", () => addQuestionEditorRow());
+  document.getElementById("quiz-editor-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const title = document.getElementById("edit-quiz-title").value.trim();
+    const grade = document.getElementById("edit-quiz-grade").value;
+    const unit = document.getElementById("edit-quiz-unit").value.trim();
+    const id = document.getElementById("edit-quiz-id").value || undefined;
+
+    const qBoxes = Array.from(document.querySelectorAll("#questions-editor-list .q-editor-box"));
+    if (qBoxes.length === 0) {
+      alert("Please add at least one question.");
+      return;
+    }
+
+    const questions = qBoxes.map((box) => {
+      const opts = Array.from(box.querySelectorAll(".q-opt")).map((inp) => inp.value.trim());
+      return {
+        id: box.dataset.questionId || undefined,
+        prompt: box.querySelector(".q-prompt").value.trim(),
+        hanzi: box.querySelector(".q-hanzi").value.trim(),
+        pinyin: box.querySelector(".q-pinyin").value.trim(),
+        options: opts,
+        correctIndex: Number(box.querySelector(".q-correct").value),
+      };
+    });
+
+    Store.upsertQuiz({ id, title, grade, unit, questions });
+    resetQuizEditor();
+    renderDashboard();
+    renderStudentQuizSelector();
+    alert("Quiz saved! Ready for students and offline use.");
+  });
+
+  // Grades & Analytics controls
+  document.getElementById("grades-quiz-filter").addEventListener("change", renderGradesAndAnalytics);
+  document.querySelectorAll("#analytics-filter-pills .pill-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      analyticsDiffFilter = btn.dataset.diff;
+      document.querySelectorAll("#analytics-filter-pills .pill-btn").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+      renderGradesAndAnalytics();
+    });
+  });
+
+  document.getElementById("export-csv-btn").addEventListener("click", () => {
+    const filterId = document.getElementById("grades-quiz-filter").value;
+    const csv = Store.exportGradesCsv(filterId);
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadTextFile(`Go3Monkeys-Grades-${stamp}.csv`, csv, "text/csv;charset=utf-8");
+  });
+
+  // Quick Grade Modal
+  const qgModal = document.getElementById("quick-grade-modal");
+  document.getElementById("quick-grade-modal-btn").addEventListener("click", openQuickGradeModal);
+  document.getElementById("close-qg-modal").addEventListener("click", () => qgModal.classList.add("hidden"));
+  qgModal.addEventListener("click", (e) => {
+    if (e.target === qgModal) qgModal.classList.add("hidden");
+  });
+  document.getElementById("qg-quiz-select").addEventListener("change", renderQuickGradeQuestions);
+  document.getElementById("quick-grade-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const studentName = document.getElementById("qg-student-name").value.trim();
+    const quizId = document.getElementById("qg-quiz-select").value;
+    const answers = Array.from(document.querySelectorAll(".qg-answer-select")).map((sel) =>
+      Number(sel.value)
+    );
+    Store.addSubmission({ quizId, studentName, answers });
+    document.getElementById("qg-student-name").value = "";
+    qgModal.classList.add("hidden");
+    renderDashboard();
+  });
+
+  // Materials Organizer
+  document.getElementById("material-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    Store.addMaterial({
+      title: document.getElementById("mat-title").value,
+      grade: document.getElementById("mat-grade").value,
+      type: document.getElementById("mat-type").value,
+      unit: document.getElementById("mat-unit").value,
+      location: document.getElementById("mat-location").value,
+      tags: document.getElementById("mat-tags").value,
+      notes: document.getElementById("mat-notes").value,
+    });
+    e.target.reset();
+    renderDashboard();
+  });
+  document.getElementById("mat-search").addEventListener("input", renderMaterials);
+  document.getElementById("mat-filter-grade").addEventListener("change", renderMaterials);
+  document.getElementById("mat-filter-type").addEventListener("change", renderMaterials);
+
+  // Backup Export / Import / Reset
+  document.getElementById("export-backup-btn").addEventListener("click", () => {
+    const json = Store.exportBackupJson();
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadTextFile(`Go3Monkeys-Backup-${stamp}.json`, json, "application/json");
+    document.getElementById("backup-status-msg").textContent = "Backup downloaded! Keep it on OneDrive or a USB drive for new laptops.";
+  });
+
+  document.getElementById("import-backup-input").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        Store.importBackupJson(String(reader.result));
+        renderDashboard();
+        renderStudentQuizSelector();
+        document.getElementById("backup-status-msg").textContent =
+          "Backup restored successfully! All quizzes, grades, and materials are loaded.";
+      } catch (err) {
+        document.getElementById("backup-status-msg").textContent = `Could not restore file: ${err.message}`;
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  document.getElementById("reset-demo-btn").addEventListener("click", () => {
+    if (confirm("Reset all quizzes, grades, and materials back to the starter demo data?")) {
+      Store.resetDemoData();
+      resetQuizEditor();
+      renderDashboard();
+      renderStudentQuizSelector();
+      document.getElementById("backup-status-msg").textContent = "Starter demo data restored.";
+    }
+  });
+
+  // Offline status indicator & PWA registration
+  function updateOnlineStatus() {
+    const pill = document.getElementById("offline-status-pill");
+    if (!pill) return;
+    pill.textContent = navigator.onLine
+      ? "● Online · Saved Locally (Offline Ready)"
+      : "● Offline Mode Active · All Data Local";
+  }
+  window.addEventListener("online", updateOnlineStatus);
+  window.addEventListener("offline", updateOnlineStatus);
+  updateOnlineStatus();
+
+  // Register Service Worker cleanly when served via http/https (skip silently on file://)
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const btn = document.getElementById("pwa-install-btn");
+    if (btn) btn.classList.remove("hidden");
+  });
+
+  const pwaInstallBtn = document.getElementById("pwa-install-btn");
+  if (pwaInstallBtn) {
+    pwaInstallBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      pwaInstallBtn.classList.add("hidden");
+    });
+  }
+
+  // Initial startup
+  document.getElementById("year").textContent = String(new Date().getFullYear());
+  resetQuizEditor();
+  applyLanguage();
+})();

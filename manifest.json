@@ -1,0 +1,17 @@
+{
+  "name": "Learn Chinese with Ms. Lin | Go3Monkeys",
+  "short_name": "Go3Monkeys",
+  "description": "Elementary Chinese classroom app, interactive quizzes, gradebook, question difficulty analytics, and offline teaching materials organizer for Ms. Lin.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fffdf6",
+  "theme_color": "#ee5244",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
