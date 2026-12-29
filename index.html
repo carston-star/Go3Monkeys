@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -59,11 +59,209 @@
   </header>
 
   <!-- =========================================================
+       SCENE 0: CHINESE LIBRARY ENTRANCE GATE (Opens Audio Naturally!)
+       Features an illustrated Chinese library pavilion, a classic
+       Chinese proverb on learning, and a welcoming "Enter · 请进" button.
+       ========================================================= -->
+  <section id="library-gate-view" class="gate-view" aria-label="Go3Monkeys Chinese Library Entrance">
+    <div class="container gate-container">
+      <div class="gate-card">
+        <!-- Illustrated Chinese Library Pavilion SVG (100% Offline Vector Art) -->
+        <div class="gate-art-wrap">
+          <svg
+            class="gate-svg"
+            viewBox="0 0 920 360"
+            role="img"
+            aria-label="A warm Chinese library pavilion with curved blue and gold roof eaves, glowing red lanterns, wooden bookshelves, bamboo moon windows, and carved entrance doors"
+          >
+            <defs>
+              <linearGradient id="gateSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#133875" />
+                <stop offset="55%" stop-color="#2257a8" />
+                <stop offset="100%" stop-color="#7eb8f5" />
+              </linearGradient>
+              <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#102c5c" />
+                <stop offset="100%" stop-color="#1d4d96" />
+              </linearGradient>
+              <linearGradient id="wallCream" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fffaf0" />
+                <stop offset="100%" stop-color="#f3e5cc" />
+              </linearGradient>
+              <linearGradient id="doorRed" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c92a22" />
+                <stop offset="100%" stop-color="#961913" />
+              </linearGradient>
+              <linearGradient id="goldTrim" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#e3a420" />
+                <stop offset="50%" stop-color="#ffe27a" />
+                <stop offset="100%" stop-color="#d49212" />
+              </linearGradient>
+            </defs>
+
+            <!-- Sky Backdrop with Subtle Golden Stars & Clouds -->
+            <rect width="920" height="360" fill="url(#gateSky)" />
+            <g fill="#ffe999" opacity="0.7">
+              <circle cx="90" cy="48" r="2.5" />
+              <circle cx="152" cy="30" r="2" />
+              <circle cx="770" cy="36" r="2.5" />
+              <circle cx="835" cy="58" r="2" />
+              <circle cx="460" cy="18" r="2.2" />
+            </g>
+            <!-- Soft Clouds -->
+            <g class="cloud-1" opacity="0.22" fill="#ffffff">
+              <ellipse cx="140" cy="86" rx="52" ry="16" />
+              <circle cx="122" cy="76" r="16" />
+              <circle cx="152" cy="74" r="18" />
+            </g>
+            <g class="cloud-2" opacity="0.22" fill="#ffffff">
+              <ellipse cx="782" cy="82" rx="50" ry="15" />
+              <circle cx="765" cy="72" r="15" />
+              <circle cx="794" cy="70" r="18" />
+            </g>
+
+            <!-- Stone Courtyard Floor -->
+            <rect x="0" y="312" width="920" height="48" fill="#dce6f2" />
+            <rect x="0" y="312" width="920" height="6" fill="#b7c9df" />
+
+            <!-- Library Pavilion Main Walls -->
+            <rect x="112" y="114" width="696" height="200" rx="6" fill="url(#wallCream)" stroke="#d6c09a" stroke-width="3" />
+
+            <!-- Side Decorative Moon-Gate Windows with Bamboo & Warm Glow -->
+            <!-- Left Moon Window -->
+            <circle cx="204" cy="212" r="52" fill="#dff3ff" stroke="#a6682e" stroke-width="7" />
+            <g opacity="0.88">
+              <rect x="190" y="168" width="6" height="90" rx="3" fill="#469e4c" />
+              <rect x="208" y="178" width="5" height="80" rx="2.5" fill="#5bbd5e" />
+              <ellipse cx="182" cy="196" rx="14" ry="5" transform="rotate(24 182 196)" fill="#469e4c" />
+              <ellipse cx="220" cy="204" rx="14" ry="5" transform="rotate(-20 220 204)" fill="#5bbd5e" />
+            </g>
+            <!-- Left Mini Bookshelf Below Window -->
+            <rect x="142" y="274" width="124" height="36" rx="4" fill="#8f5424" />
+            <rect x="150" y="280" width="12" height="24" rx="2" fill="#d92d20" />
+            <rect x="165" y="282" width="11" height="22" rx="2" fill="#1b56a8" />
+            <rect x="179" y="279" width="13" height="25" rx="2" fill="#f5b82e" />
+            <rect x="195" y="282" width="12" height="22" rx="2" fill="#1f9d8b" />
+            <rect x="210" y="280" width="11" height="24" rx="2" fill="#d92d20" />
+            <rect x="224" y="281" width="14" height="23" rx="2" fill="#2563c4" />
+            <rect x="241" y="279" width="13" height="25" rx="2" fill="#e89d22" />
+
+            <!-- Right Moon Window -->
+            <circle cx="716" cy="212" r="52" fill="#dff3ff" stroke="#a6682e" stroke-width="7" />
+            <g opacity="0.88">
+              <rect x="706" y="172" width="6" height="86" rx="3" fill="#469e4c" />
+              <rect x="724" y="182" width="5" height="76" rx="2.5" fill="#5bbd5e" />
+              <ellipse cx="696" cy="198" rx="14" ry="5" transform="rotate(22 696 198)" fill="#469e4c" />
+              <ellipse cx="736" cy="208" rx="14" ry="5" transform="rotate(-18 736 208)" fill="#5bbd5e" />
+            </g>
+            <!-- Right Mini Bookshelf Below Window -->
+            <rect x="654" y="274" width="124" height="36" rx="4" fill="#8f5424" />
+            <rect x="662" y="280" width="12" height="24" rx="2" fill="#1b56a8" />
+            <rect x="677" y="282" width="13" height="22" rx="2" fill="#f5b82e" />
+            <rect x="693" y="279" width="11" height="25" rx="2" fill="#d92d20" />
+            <rect x="707" y="281" width="12" height="23" rx="2" fill="#1f9d8b" />
+            <rect x="722" y="280" width="14" height="24" rx="2" fill="#2563c4" />
+            <rect x="739" y="282" width="11" height="22" rx="2" fill="#d92d20" />
+            <rect x="753" y="279" width="13" height="25" rx="2" fill="#e89d22" />
+
+            <!-- Red Lacquer Pillars -->
+            <rect x="116" y="114" width="18" height="200" fill="#b8241c" />
+            <rect x="304" y="114" width="18" height="200" fill="#b8241c" />
+            <rect x="598" y="114" width="18" height="200" fill="#b8241c" />
+            <rect x="786" y="114" width="18" height="200" fill="#b8241c" />
+
+            <!-- Grand Library Double Doors (Center) -->
+            <rect x="366" y="160" width="188" height="154" rx="6" fill="#5e2a16" stroke="url(#goldTrim)" stroke-width="4" />
+            <!-- Left Door Leaf -->
+            <rect x="372" y="166" width="86" height="146" rx="3" fill="url(#doorRed)" stroke="#f5c95c" stroke-width="2" />
+            <rect x="384" y="178" width="62" height="58" rx="3" fill="none" stroke="#f5c95c" stroke-width="2" opacity="0.85" />
+            <rect x="384" y="246" width="62" height="52" rx="3" fill="none" stroke="#f5c95c" stroke-width="2" opacity="0.85" />
+            <circle cx="445" cy="242" r="8" fill="#ffd452" stroke="#9e6b0c" stroke-width="2" />
+            <!-- Right Door Leaf -->
+            <rect x="462" y="166" width="86" height="146" rx="3" fill="url(#doorRed)" stroke="#f5c95c" stroke-width="2" />
+            <rect x="474" y="178" width="62" height="58" rx="3" fill="none" stroke="#f5c95c" stroke-width="2" opacity="0.85" />
+            <rect x="474" y="246" width="62" height="52" rx="3" fill="none" stroke="#f5c95c" stroke-width="2" opacity="0.85" />
+            <circle cx="475" cy="242" r="8" fill="#ffd452" stroke="#9e6b0c" stroke-width="2" />
+
+            <!-- Stone Entrance Steps -->
+            <rect x="348" y="312" width="224" height="12" rx="3" fill="#eef4fb" stroke="#b7c9df" stroke-width="2" />
+            <rect x="328" y="324" width="264" height="14" rx="3" fill="#e2ecf7" stroke="#b7c9df" stroke-width="2" />
+
+            <!-- Curved Royal-Blue & Gold Chinese Pavilion Roof -->
+            <path
+              d="M 52 126 Q 116 98 164 46 L 756 46 Q 804 98 868 126 Q 814 134 788 122 L 132 122 Q 106 134 52 126 Z"
+              fill="url(#roofGrad)"
+              stroke="url(#goldTrim)"
+              stroke-width="4"
+            />
+            <!-- Upper Roof Ridge -->
+            <path d="M 150 48 Q 460 32 770 48" fill="none" stroke="url(#goldTrim)" stroke-width="7" stroke-linecap="round" />
+            <circle cx="460" cy="36" r="9" fill="#ffd452" stroke="#b57a0e" stroke-width="2" />
+
+            <!-- Traditional Calligraphy Plaque (牌匾) above the Doors -->
+            <rect x="332" y="102" width="256" height="46" rx="8" fill="#132d5e" stroke="url(#goldTrim)" stroke-width="3.5" />
+            <text
+              id="gate-plaque-text"
+              x="460"
+              y="132"
+              text-anchor="middle"
+              fill="#ffe484"
+              font-size="22"
+              font-weight="800"
+              font-family="'Microsoft YaHei', 'PingFang SC', serif"
+            >
+              林老师中文图书馆
+            </text>
+
+            <!-- Hanging Swaying Red Lanterns -->
+            <g transform="translate(260, 122)">
+              <g class="lantern lantern-left">
+                <line x1="0" y1="0" x2="0" y2="16" stroke="#f5b82e" stroke-width="2.5" />
+                <ellipse cx="0" cy="34" rx="16" ry="20" fill="#e6392e" stroke="#a61e14" stroke-width="2" />
+                <line x1="0" y1="54" x2="0" y2="70" stroke="#f5b82e" stroke-width="2.5" stroke-linecap="round" />
+                <text id="gate-lantern-l" x="0" y="39" text-anchor="middle" fill="#ffe88a" font-size="14" font-weight="700">学</text>
+              </g>
+            </g>
+            <g transform="translate(660, 122)">
+              <g class="lantern lantern-right">
+                <line x1="0" y1="0" x2="0" y2="16" stroke="#f5b82e" stroke-width="2.5" />
+                <ellipse cx="0" cy="34" rx="16" ry="20" fill="#e6392e" stroke="#a61e14" stroke-width="2" />
+                <line x1="0" y1="54" x2="0" y2="70" stroke="#f5b82e" stroke-width="2.5" stroke-linecap="round" />
+                <text id="gate-lantern-r" x="0" y="39" text-anchor="middle" fill="#ffe88a" font-size="14" font-weight="700">乐</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Learning Proverb Scroll + Enter Button -->
+        <div class="gate-content">
+          <div class="proverb-scroll">
+            <span class="proverb-eyebrow">Chinese Proverb on Learning · 格言</span>
+            <p id="gate-proverb-zh" class="proverb-zh">千里之行，始于足下</p>
+            <p class="proverb-py">Qiānlǐ zhī xíng, shǐ yú zúxià</p>
+            <p class="proverb-en">“A journey of a thousand miles begins with a single step.”</p>
+            <p id="gate-proverb-sub" class="proverb-sub">
+              温故知新 (Wēn gù zhī xīn) — By reviewing the old, we discover the new.
+            </p>
+          </div>
+
+          <div class="gate-cta-area">
+            <button type="button" id="enter-library-gate-btn" class="btn btn-coral btn-gate-enter">
+              🚪 Enter · 请进 (Qǐng jìn)
+            </button>
+            <p class="gate-audio-note">Tap Enter to step inside and meet Ms. Lin &amp; the 3 Monkeys with sound!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
        SCENE 1: FOCUSED STORYBOOK WELCOME LANDING PAGE
        Starts slowly: Ms. Lin introduces herself -> asks student's name
        -> welcomes them by name -> transitions into the Classroom!
        ========================================================= -->
-  <section id="landing-view" class="landing-view" aria-label="Welcome to Learn Chinese with Ms. Lin">
+  <section id="landing-view" class="landing-view hidden" aria-label="Welcome to Learn Chinese with Ms. Lin">
     <div id="top"></div>
     <div class="hero landing-hero">
       <div class="container">
@@ -1400,10 +1598,10 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=15"></script>
-  <script src="names.js?v=15"></script>
-  <script src="xlsx-reader.js?v=15"></script>
-  <script src="store.js?v=15"></script>
-  <script src="script.js?v=15"></script>
+  <script src="i18n.js?v=16"></script>
+  <script src="names.js?v=16"></script>
+  <script src="xlsx-reader.js?v=16"></script>
+  <script src="store.js?v=16"></script>
+  <script src="script.js?v=16"></script>
 </body>
 </html>

@@ -237,7 +237,7 @@
   let extractedSheetVocab = [];
 
   // App UI state
-  let activeView = "landing"; // "landing" | "classroom" | "dashboard"
+  let activeView = "gate"; // "gate" | "landing" | "classroom" | "dashboard"
   let activeStation = "library"; // "library" | "flashcards" | "pyramid" | "quizzes"
   let activeTab = "overview";
   let analyticsDiffFilter = "all";
@@ -579,6 +579,27 @@
       el.textContent = I18n.t(key);
     });
 
+    // Update Library Gate plaque, lanterns & proverb for Simplified vs. Traditional!
+    const gatePlaque = document.getElementById("gate-plaque-text");
+    const gateLanternL = document.getElementById("gate-lantern-l");
+    const gateLanternR = document.getElementById("gate-lantern-r");
+    const gateProverbZh = document.getElementById("gate-proverb-zh");
+    const gateProverbSub = document.getElementById("gate-proverb-sub");
+    const gateEnterBtn = document.getElementById("enter-library-gate-btn");
+    if (gatePlaque) gatePlaque.textContent = I18n.scriptText("林老师中文图书馆", "林老師中文圖書館");
+    if (gateLanternL) gateLanternL.textContent = I18n.scriptText("学", "學");
+    if (gateLanternR) gateLanternR.textContent = I18n.scriptText("乐", "樂");
+    if (gateProverbZh) gateProverbZh.textContent = I18n.scriptText("千里之行，始于足下", "千里之行，始於足下");
+    if (gateProverbSub) {
+      gateProverbSub.textContent = I18n.scriptText(
+        "温故知新 (Wēn gù zhī xīn) — By reviewing the old, we discover the new.",
+        "溫故知新 (Wēn gù zhī xīn) — By reviewing the old, we discover the new."
+      );
+    }
+    if (gateEnterBtn) {
+      gateEnterBtn.textContent = I18n.scriptText("🚪 Enter · 请进 (Qǐng jìn)", "🚪 Enter · 請進 (Qǐng jìn)");
+    }
+
     // Update SVG chalkboard & lantern text (personalized if student checked in!)
     const boardTitle = document.getElementById("svg-board-title");
     const boardSub = document.getElementById("svg-board-sub");
@@ -638,7 +659,12 @@
       clearTimeout(classroomTransitionTimer);
       classroomTransitionTimer = null;
     }
+    if (introTimer) {
+      clearTimeout(introTimer);
+      introTimer = null;
+    }
     activeView = viewName;
+    const gateView = document.getElementById("library-gate-view");
     const landingView = document.getElementById("landing-view");
     const classroomView = document.getElementById("classroom-view");
     const dashView = document.getElementById("dashboard-view");
@@ -646,16 +672,18 @@
     const studentBtn = document.getElementById("student-view-btn");
     const dashBtn = document.getElementById("dashboard-view-btn");
 
+    const isGate = viewName === "gate";
     const isLanding = viewName === "landing";
     const isClassroom = viewName === "classroom";
     const isDash = viewName === "dashboard";
 
+    if (gateView) gateView.classList.toggle("hidden", !isGate);
     if (landingView) landingView.classList.toggle("hidden", !isLanding);
     if (classroomView) classroomView.classList.toggle("hidden", !isClassroom);
     if (dashView) dashView.classList.toggle("hidden", !isDash);
 
-    if (landingNavBtn) landingNavBtn.classList.toggle("hidden", isLanding);
-    if (studentBtn) studentBtn.classList.toggle("hidden", isClassroom || (isLanding && !activeLibraryStudent));
+    if (landingNavBtn) landingNavBtn.classList.toggle("hidden", isGate || isLanding);
+    if (studentBtn) studentBtn.classList.toggle("hidden", isClassroom || ((isGate || isLanding) && !activeLibraryStudent));
     if (dashBtn) dashBtn.classList.toggle("hidden", isDash);
 
     if (isLanding) {
@@ -1889,20 +1917,29 @@
     });
   });
 
-  // View navigation (Landing <-> Classroom <-> Dashboard)
+  // Scene 0 Library Gate "Enter · 请进" Button -> Unlocks Browser Audio & Starts Ms. Lin's Spoken Intro!
+  const gateEnterBtn = document.getElementById("enter-library-gate-btn");
+  if (gateEnterBtn) {
+    gateEnterBtn.addEventListener("click", () => {
+      setView("landing");
+      // Call synchronously inside the click handler so browser audio is 100% unlocked on PC, iPad, and phones!
+      playFullMsLinIntro(true);
+    });
+  }
+
+  // View navigation (Gate <-> Landing <-> Classroom <-> Dashboard)
   document.getElementById("dashboard-view-btn").addEventListener("click", () => setView("dashboard"));
   document.getElementById("student-view-btn").addEventListener("click", () => setView("classroom"));
   const landingNavBtn = document.getElementById("landing-nav-btn");
   if (landingNavBtn) {
     landingNavBtn.addEventListener("click", () => {
       setView("landing");
-      runLandingIntroSequence();
+      playFullMsLinIntro(false);
     });
   }
   document.getElementById("brand-home-link").addEventListener("click", (e) => {
     e.preventDefault();
-    setView("landing");
-    runLandingIntroSequence();
+    setView("gate");
   });
 
   // Classroom Work Station Tabs
@@ -2559,11 +2596,10 @@
     });
   }
 
-  // Initial startup (Scene 1: Focused Welcome Landing Page -> gentle Ms. Lin intro!)
+  // Initial startup (Scene 0: Beautiful Chinese Library Entrance Gate with Learning Proverb!)
   document.getElementById("year").textContent = String(new Date().getFullYear());
   resetQuizEditor();
   applyLanguage();
-  setView("landing");
+  setView("gate");
   setStation("library");
-  runLandingIntroSequence();
 })();
