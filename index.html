@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -88,6 +88,13 @@
               Sound: On
             </button>
           </div>
+        </div>
+
+        <!-- Friendly Audio Unlock Prompt (only shown if browser blocks autoplay before first tap) -->
+        <div id="intro-audio-prompt" class="intro-audio-prompt hidden">
+          <button type="button" id="play-mslin-intro-btn" class="btn btn-sunny btn-sm pulse-btn">
+            👋 Tap here to hear Ms. Lin say hello! 🔊
+          </button>
         </div>
 
         <!-- Animated SVG Stage: Ms. Lin + 3 Playful Monkeys -->
@@ -1393,10 +1400,10 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=13"></script>
-  <script src="names.js?v=13"></script>
-  <script src="xlsx-reader.js?v=13"></script>
-  <script src="store.js?v=13"></script>
-  <script src="script.js?v=13"></script>
+  <script src="i18n.js?v=14"></script>
+  <script src="names.js?v=14"></script>
+  <script src="xlsx-reader.js?v=14"></script>
+  <script src="store.js?v=14"></script>
+  <script src="script.js?v=14"></script>
 </body>
 </html>

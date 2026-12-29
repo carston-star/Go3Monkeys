@@ -363,8 +363,11 @@
     return { voice: pool[idx], matchedGender: false };
   }
 
-  function speakMandarin(text, force = false, charKey = "mslin") {
-    if ((!soundEnabled && !force) || !text || !("speechSynthesis" in window)) return;
+  function speakMandarin(text, force = false, charKey = "mslin", callbacks = {}) {
+    if ((!soundEnabled && !force) || !text || !("speechSynthesis" in window)) {
+      if (callbacks.onBlocked) callbacks.onBlocked();
+      return;
+    }
     const profile = characterVoiceProfiles[charKey] || characterVoiceProfiles.mslin;
     const { voice, matchedGender } = pickVoiceForCharacter(charKey);
 
@@ -380,8 +383,27 @@
     utterance.pitch = matchedGender ? profile.pitch : profile.fallbackPitch;
     utterance.rate = Math.min(1.2, Math.max(0.72, (matchedGender ? profile.rate : profile.fallbackRate) + paceDelta));
 
+    let started = false;
+    utterance.onstart = () => {
+      started = true;
+      if (callbacks.onStart) callbacks.onStart();
+    };
+    utterance.onend = () => {
+      if (callbacks.onEnd) callbacks.onEnd();
+    };
+    utterance.onerror = () => {
+      if (!started && callbacks.onBlocked) callbacks.onBlocked();
+    };
+
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
+
+    // Detect silent browser autoplay block (Chrome/Safari often don't fire onerror when blocked)
+    if (callbacks.onBlocked) {
+      setTimeout(() => {
+        if (!started) callbacks.onBlocked();
+      }, 650);
+    }
   }
 
   function updateLearningPathUI(syncContent = false) {
@@ -659,8 +681,12 @@
     if (stationName === "quizzes") renderStudentQuizSelector();
   }
 
-  function runLandingIntroSequence() {
+  let introSpokenOnce = false;
+
+  function playFullMsLinIntro(forceAudio = false) {
     if (introTimer) clearTimeout(introTimer);
+    const promptEl = document.getElementById("intro-audio-prompt");
+
     const introLine = {
       speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
       hans: "你好！我是林老师！",
@@ -668,23 +694,51 @@
       pinyin: "Nǐ hǎo! Wǒ shì Lín lǎoshī!",
       english: "Hello! I'm Ms. Lin!",
     };
+    const askNameLine = {
+      speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
+      hans: "你好！我是林老师！你叫什么名字？",
+      hant: "你好！我是林老師！你叫什麼名字？",
+      pinyin: "Nǐ hǎo! Wǒ shì Lín lǎoshī! Nǐ jiào shénme míngzi?",
+      english: "Hello! I'm Ms. Lin! What is your name?",
+    };
+
     lastSpeakerKey = "mslin";
     renderSpeechBanner(introLine);
+    popCharacter("mslin");
 
-    // After a calm gentle pause, Ms. Lin asks the student's name
-    introTimer = setTimeout(() => {
+    const showAskLine = (alsoSpeakAsk) => {
       if (activeView !== "landing") return;
-      const askNameLine = {
-        speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
-        hans: "你好！我是林老师！你叫什么名字？",
-        hant: "你好！我是林老師！你叫什麼名字？",
-        pinyin: "Nǐ hǎo! Wǒ shì Lín lǎoshī! Nǐ jiào shénme míngzi?",
-        english: "Hello! I'm Ms. Lin! What is your name?",
-      };
       lastSpeakerKey = "mslin";
       renderSpeechBanner(askNameLine);
       popCharacter("mslin");
-    }, 1800);
+      if (alsoSpeakAsk) {
+        speakMandarin(I18n.scriptText("你叫什么名字？", "你叫什麼名字？"), forceAudio, "mslin");
+      }
+    };
+
+    // Try speaking Beat 1 ("Hello! I'm Ms. Lin!"), then Beat 2 ("What is your name?")
+    speakMandarin(I18n.scriptText(introLine.hans, introLine.hant), forceAudio, "mslin", {
+      onStart: () => {
+        introSpokenOnce = true;
+        if (promptEl) promptEl.classList.add("hidden");
+      },
+      onEnd: () => {
+        introTimer = setTimeout(() => showAskLine(true), 450);
+      },
+      onBlocked: () => {
+        // Browser blocked autoplay before first tap — show friendly tap button & still advance text gently
+        if (promptEl && soundEnabled) promptEl.classList.remove("hidden");
+        introTimer = setTimeout(() => showAskLine(false), 1400);
+      },
+    });
+  }
+
+  function runLandingIntroSequence() {
+    introSpokenOnce = false;
+    // Brief calm delay so voices finish initializing & page fades in gently
+    setTimeout(() => {
+      if (activeView === "landing") playFullMsLinIntro(false);
+    }, 350);
   }
 
   function welcomeAndEnterClassroom(nameVal, customZh) {
@@ -1930,6 +1984,30 @@
         return;
       }
       welcomeAndEnterClassroom(nameVal, zhVal);
+    });
+  }
+
+  const playIntroBtn = document.getElementById("play-mslin-intro-btn");
+  if (playIntroBtn) {
+    playIntroBtn.addEventListener("click", () => {
+      playFullMsLinIntro(true);
+    });
+  }
+
+  // Also unlock Ms. Lin's spoken intro if student clicks into the name box first while prompt is showing
+  const heroNameBox = document.getElementById("hero-student-name");
+  if (heroNameBox) {
+    heroNameBox.addEventListener("focus", () => {
+      if (!introSpokenOnce && soundEnabled && activeView === "landing") {
+        introSpokenOnce = true;
+        const promptEl = document.getElementById("intro-audio-prompt");
+        if (promptEl) promptEl.classList.add("hidden");
+        speakMandarin(
+          I18n.scriptText("你好！我是林老师！你叫什么名字？", "你好！我是林老師！你叫什麼名字？"),
+          false,
+          "mslin"
+        );
+      }
     });
   }
 

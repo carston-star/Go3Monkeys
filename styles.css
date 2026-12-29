@@ -310,6 +310,21 @@ body {
   padding: 1.4rem 0 2.6rem;
 }
 
+.intro-audio-prompt {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+}
+
+.pulse-btn {
+  animation: gentlePulse 2s ease-in-out infinite;
+}
+
+@keyframes gentlePulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 3px 0 var(--sunny-dark), 0 0 0 0 rgba(245, 184, 46, 0.55); }
+  50% { transform: scale(1.03); box-shadow: 0 3px 0 var(--sunny-dark), 0 0 0 10px rgba(245, 184, 46, 0); }
+}
+
 .landing-stage {
   max-width: 900px;
   margin: 0 auto 1rem;
