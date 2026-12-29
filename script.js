@@ -514,10 +514,11 @@
     container.innerHTML = quizzes
       .map((q) => {
         const subCount = Store.getSubmissions(q.id).length;
+        const prog = q.program || "BASIS · Simplified";
         return `
           <div class="quiz-list-item">
             <h3>${escapeHtml(I18n.scriptText(q.title))}</h3>
-            <div class="quiz-meta">${escapeHtml(q.grade)} · ${escapeHtml(I18n.scriptText(q.unit))} · ${q.questions.length} Qs · ${subCount} submissions</div>
+            <div class="quiz-meta">${escapeHtml(prog)} · ${escapeHtml(q.grade)} · ${escapeHtml(I18n.scriptText(q.unit))} · ${q.questions.length} Qs · ${subCount} submissions</div>
             <div class="quiz-item-actions">
               <button type="button" class="btn btn-white btn-xs" data-edit-quiz="${q.id}">Edit</button>
               <button type="button" class="btn btn-sunny btn-xs" data-launch-quiz="${q.id}">${escapeHtml(I18n.t("qbLaunchStudent"))}</button>
@@ -608,6 +609,7 @@
   function resetQuizEditor() {
     document.getElementById("edit-quiz-id").value = "";
     document.getElementById("edit-quiz-title").value = "";
+    document.getElementById("edit-quiz-program").value = "BASIS · Simplified";
     document.getElementById("edit-quiz-grade").value = "Grade 1–2";
     document.getElementById("edit-quiz-unit").value = "";
     document.getElementById("questions-editor-list").innerHTML = "";
@@ -619,6 +621,7 @@
     if (!quiz) return;
     document.getElementById("edit-quiz-id").value = quiz.id;
     document.getElementById("edit-quiz-title").value = quiz.title;
+    document.getElementById("edit-quiz-program").value = quiz.program || "BASIS · Simplified";
     document.getElementById("edit-quiz-grade").value = quiz.grade;
     document.getElementById("edit-quiz-unit").value = quiz.unit;
     const list = document.getElementById("questions-editor-list");
@@ -740,8 +743,18 @@
   }
 
   // TAB 4: TEACHING MATERIALS ORGANIZER
+  function inferMaterialType(filename) {
+    const ext = (filename.split(".").pop() || "").toLowerCase();
+    if (["ppt", "pptx", "key", "odp"].includes(ext)) return "Slides";
+    if (["mp3", "wav", "m4a", "ogg", "mp4", "mov"].includes(ext)) return "Audio / Song";
+    if (["pdf", "doc", "docx", "rtf", "txt"].includes(ext)) return "Worksheet";
+    if (["xls", "xlsx", "csv"].includes(ext)) return "Vocabulary List";
+    return "Lesson Plan";
+  }
+
   function renderMaterials() {
     const search = (document.getElementById("mat-search").value || "").trim().toLowerCase();
+    const programFilter = document.getElementById("mat-filter-program").value;
     const gradeFilter = document.getElementById("mat-filter-grade").value;
     const typeFilter = document.getElementById("mat-filter-type").value;
 
@@ -749,10 +762,12 @@
     mats.sort((a, b) => Number(b.favorite) - Number(a.favorite));
 
     mats = mats.filter((m) => {
+      const mProg = m.program || "BASIS · Simplified";
+      if (programFilter !== "all" && mProg !== programFilter) return false;
       if (gradeFilter !== "all" && m.grade !== gradeFilter) return false;
       if (typeFilter !== "all" && m.type !== typeFilter) return false;
       if (search) {
-        const blob = `${m.title} ${m.unit} ${m.type} ${m.notes} ${(m.tags || []).join(" ")}`.toLowerCase();
+        const blob = `${m.title} ${mProg} ${m.unit} ${m.type} ${m.location} ${m.notes} ${(m.tags || []).join(" ")}`.toLowerCase();
         if (!blob.includes(search)) return false;
       }
       return true;
@@ -765,7 +780,10 @@
     }
 
     container.innerHTML = mats
+      .slice(0, 200)
       .map((m) => {
+        const prog = m.program || "BASIS · Simplified";
+        const progCls = prog.includes("Traditional") ? "mat-badge-trad" : "mat-badge-program";
         const locHtml = m.location
           ? m.location.startsWith("http")
             ? `<div class="mat-location">🔗 <a href="${escapeHtml(m.location)}" target="_blank" rel="noopener">${escapeHtml(m.location)}</a></div>`
@@ -782,6 +800,7 @@
               </div>
             </div>
             <div class="material-badges">
+              <span class="mat-badge ${progCls}">${escapeHtml(prog)}</span>
               <span class="mat-badge mat-badge-unit">${escapeHtml(I18n.scriptText(m.unit))}</span>
               <span class="mat-badge">${escapeHtml(m.grade)}</span>
               <span class="mat-badge">${escapeHtml(m.type)}</span>
@@ -793,6 +812,13 @@
         `;
       })
       .join("");
+
+    if (mats.length > 200) {
+      container.insertAdjacentHTML(
+        "beforeend",
+        `<p class="muted">Showing first 200 of ${mats.length} matching materials. Use search or filters above to narrow down.</p>`
+      );
+    }
 
     container.querySelectorAll("[data-fav-mat]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -921,6 +947,7 @@
   document.getElementById("quiz-editor-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const title = document.getElementById("edit-quiz-title").value.trim();
+    const program = document.getElementById("edit-quiz-program").value;
     const grade = document.getElementById("edit-quiz-grade").value;
     const unit = document.getElementById("edit-quiz-unit").value.trim();
     const id = document.getElementById("edit-quiz-id").value || undefined;
@@ -943,7 +970,7 @@
       };
     });
 
-    Store.upsertQuiz({ id, title, grade, unit, questions });
+    Store.upsertQuiz({ id, title, program, grade, unit, questions });
     resetQuizEditor();
     renderDashboard();
     renderStudentQuizSelector();
@@ -995,6 +1022,7 @@
     e.preventDefault();
     Store.addMaterial({
       title: document.getElementById("mat-title").value,
+      program: document.getElementById("mat-program").value,
       grade: document.getElementById("mat-grade").value,
       type: document.getElementById("mat-type").value,
       unit: document.getElementById("mat-unit").value,
@@ -1006,8 +1034,44 @@
     renderDashboard();
   });
   document.getElementById("mat-search").addEventListener("input", renderMaterials);
+  document.getElementById("mat-filter-program").addEventListener("change", renderMaterials);
   document.getElementById("mat-filter-grade").addEventListener("change", renderMaterials);
   document.getElementById("mat-filter-type").addEventListener("change", renderMaterials);
+
+  // Bulk folder indexer for Ms. Lin's existing teaching files
+  document.getElementById("bulk-folder-input").addEventListener("change", (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const defaultProgram = document.getElementById("mat-program").value || "BASIS · Simplified";
+    const defaultGrade = document.getElementById("mat-grade").value || "All Grades";
+
+    const items = files
+      .filter((f) => !f.name.startsWith(".") && f.name !== "Thumbs.db" && f.name !== "desktop.ini")
+      .map((f) => {
+        const relPath = f.webkitRelativePath || f.name;
+        const parts = relPath.split("/");
+        const unitFolder = parts.length > 2 ? parts[parts.length - 2] : parts[0] || "Imported Folder";
+        const cleanTitle = f.name.replace(/\.[^.]+$/, "");
+        const ext = (f.name.split(".").pop() || "").toLowerCase();
+        return {
+          title: cleanTitle,
+          program: defaultProgram,
+          grade: defaultGrade,
+          unit: unitFolder,
+          type: inferMaterialType(f.name),
+          tags: ext ? [ext, "imported"] : ["imported"],
+          location: relPath,
+          notes: `Imported from folder (${Math.max(1, Math.round(f.size / 1024))} KB)`,
+        };
+      });
+
+    const addedCount = Store.addMaterialsBulk(items);
+    document.getElementById("bulk-import-status").textContent =
+      `Indexed ${addedCount} new file(s) from folder (${items.length - addedCount} already existed).`;
+    renderDashboard();
+    e.target.value = "";
+  });
 
   // Backup Export / Import / Reset
   document.getElementById("export-backup-btn").addEventListener("click", () => {

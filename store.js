@@ -19,6 +19,7 @@ window.Go3Store = (function () {
         {
           id: "quiz-greetings-1",
           title: "Unit 1: Everyday Greetings (问候)",
+          program: "BASIS · Simplified",
           grade: "Grade 1–2",
           unit: "Unit 1 · Greetings",
           createdAt: "2026-09-10T09:00:00.000Z",
@@ -64,6 +65,7 @@ window.Go3Store = (function () {
         {
           id: "quiz-numbers-1",
           title: "Unit 2: Numbers 1–10 (数字)",
+          program: "Both Programs",
           grade: "Grade K–1",
           unit: "Unit 2 · Numbers",
           createdAt: "2026-09-24T09:00:00.000Z",
@@ -186,6 +188,7 @@ window.Go3Store = (function () {
         {
           id: "mat-1",
           title: "Greetings Song & Hand Motions (你好歌)",
+          program: "BASIS · Simplified",
           grade: "Grade K–1",
           unit: "Unit 1 · Greetings",
           type: "Lesson Plan",
@@ -198,6 +201,7 @@ window.Go3Store = (function () {
         {
           id: "mat-2",
           title: "Polite Words Flashcards (请, 谢谢, 不客气, 对不起)",
+          program: "BASIS · Simplified",
           grade: "Grade 1–2",
           unit: "Unit 1 · Greetings",
           type: "Vocabulary List",
@@ -210,6 +214,7 @@ window.Go3Store = (function () {
         {
           id: "mat-3",
           title: "Chinese Hand Counting 1–10 Visual Chart",
+          program: "Both Programs",
           grade: "Grade K–1",
           unit: "Unit 2 · Numbers",
           type: "Worksheet",
@@ -222,6 +227,7 @@ window.Go3Store = (function () {
         {
           id: "mat-4",
           title: "Four Tones Rollercoaster Slides (声调)",
+          program: "Traditional Program",
           grade: "All Grades",
           unit: "Unit 0 · Pinyin & Tones",
           type: "Slides",
@@ -284,6 +290,7 @@ window.Go3Store = (function () {
     const cleanQuiz = {
       id: quiz.id || uid("quiz"),
       title: quiz.title.trim(),
+      program: (quiz.program || "BASIS · Simplified").trim(),
       grade: quiz.grade.trim() || "All Grades",
       unit: quiz.unit.trim() || "General",
       createdAt: quiz.createdAt || new Date().toISOString(),
@@ -446,6 +453,7 @@ window.Go3Store = (function () {
     const item = {
       id: mat.id || uid("mat"),
       title: mat.title.trim(),
+      program: mat.program || "BASIS · Simplified",
       grade: mat.grade || "All Grades",
       unit: mat.unit.trim() || "General",
       type: mat.type || "Lesson Plan",
@@ -463,6 +471,32 @@ window.Go3Store = (function () {
     data.materials.unshift(item);
     save();
     return item;
+  }
+
+  function addMaterialsBulk(items) {
+    let added = 0;
+    const existingLocs = new Set(data.materials.map((m) => (m.location || "").toLowerCase()));
+    items.forEach((mat) => {
+      const locKey = (mat.location || "").toLowerCase();
+      if (locKey && existingLocs.has(locKey)) return;
+      data.materials.unshift({
+        id: uid("mat"),
+        title: mat.title.trim(),
+        program: mat.program || "BASIS · Simplified",
+        grade: mat.grade || "All Grades",
+        unit: (mat.unit || "Imported Folder").trim(),
+        type: mat.type || "Lesson Plan",
+        tags: Array.isArray(mat.tags) ? mat.tags : [],
+        location: (mat.location || "").trim(),
+        notes: (mat.notes || "").trim(),
+        favorite: false,
+        createdAt: new Date().toISOString(),
+      });
+      if (locKey) existingLocs.add(locKey);
+      added += 1;
+    });
+    if (added > 0) save();
+    return added;
   }
 
   function toggleMaterialFavorite(id) {
@@ -548,6 +582,7 @@ window.Go3Store = (function () {
     getQuestionAnalytics,
     getMaterials,
     addMaterial,
+    addMaterialsBulk,
     toggleMaterialFavorite,
     deleteMaterial,
     exportBackupJson,

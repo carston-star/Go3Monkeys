@@ -1,22 +1,25 @@
 :root {
-  --bg: #fffdf6;
-  --bg-sky: #eef9ff;
-  --bg-playful: #fff4da;
-  --bg-dash: #f5f7fa;
+  /* BASIS Pflugerville School Colors (Royal Blue & Crisp White)
+     paired with festive Chinese Red, Lucky Gold, and Ink Black */
+  --bg: #ffffff;
+  --bg-sky: #eaf3ff;
+  --bg-playful: #fff9e6;
+  --bg-dash: #f2f6fc;
   --surface: #ffffff;
-  --text: #26232a;
-  --text-muted: #5c5766;
-  --coral: #ee5244;
-  --coral-dark: #d13d30;
-  --sunny: #ffbe2e;
-  --sunny-dark: #e09f14;
-  --jade: #249b8e;
-  --jade-dark: #1a7a6f;
-  --navy: #2f5d8a;
-  --navy-dark: #1f4163;
-  --border: #e6dac4;
-  --border-dash: #dce3ec;
-  --shadow: 0 12px 30px rgba(42, 36, 26, 0.09);
+  --text: #16181f;
+  --text-muted: #4b5565;
+  --coral: #d92d20;
+  --coral-dark: #b01e14;
+  --sunny: #f5b82e;
+  --sunny-dark: #cf9210;
+  --jade: #1b56a8;
+  --jade-dark: #133e7a;
+  --navy: #17468c;
+  --navy-dark: #0f2f61;
+  --ink: #16181f;
+  --border: #d5e2f5;
+  --border-dash: #cfe0f5;
+  --shadow: 0 12px 30px rgba(23, 70, 140, 0.1);
   --radius-lg: 22px;
   --radius-md: 14px;
 }
@@ -55,14 +58,14 @@ body {
   font-size: 0.94rem;
 }
 
-/* Header */
+/* Header — School Blue & Crisp White with Chinese Gold Accent */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 253, 246, 0.96);
-  backdrop-filter: blur(8px);
-  border-bottom: 2px solid var(--border);
+  background: linear-gradient(90deg, #154285 0%, #1d57ad 100%);
+  border-bottom: 4px solid var(--sunny);
+  box-shadow: 0 4px 16px rgba(15, 47, 97, 0.16);
 }
 
 .header-inner {
@@ -70,7 +73,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 0.85rem;
-  padding: 0.7rem 0;
+  padding: 0.72rem 0;
   flex-wrap: wrap;
 }
 
@@ -79,7 +82,7 @@ body {
   align-items: center;
   gap: 0.6rem;
   text-decoration: none;
-  color: var(--text);
+  color: #ffffff;
 }
 
 .brand-logo {
@@ -98,17 +101,19 @@ body {
   width: fit-content;
   background: var(--coral);
   color: #fff;
+  border: 1.5px solid #ffd452;
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.04em;
-  padding: 0.14rem 0.5rem;
+  padding: 0.14rem 0.52rem;
   border-radius: 999px;
   margin-bottom: 0.12rem;
 }
 
 .brand-title {
-  font-size: 1.02rem;
+  font-size: 1.04rem;
   font-weight: 800;
+  color: #ffffff;
 }
 
 .header-controls {
@@ -118,11 +123,11 @@ body {
   flex-wrap: wrap;
 }
 
-/* 3-Way Language / Script Toggle */
+/* 4-Way Language / Script Toggle */
 .lang-toggle {
   display: inline-flex;
-  background: #f5ecda;
-  border: 2px solid var(--border);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
   border-radius: 999px;
   padding: 3px;
   gap: 2px;
@@ -131,20 +136,24 @@ body {
 .lang-btn {
   border: none;
   background: transparent;
-  color: var(--text-muted);
+  color: #eaf3ff;
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 800;
-  padding: 0.34rem 0.72rem;
+  padding: 0.32rem 0.66rem;
   border-radius: 999px;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+.lang-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
 .lang-btn.active {
   background: #ffffff;
   color: var(--coral);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
 .main-nav {
@@ -241,13 +250,14 @@ body {
 }
 
 .btn-teacher {
-  background: var(--navy);
-  color: #fff;
-  box-shadow: 0 3px 0 var(--navy-dark);
+  background: var(--sunny);
+  color: #16181f;
+  border-color: #ffe08a;
+  box-shadow: 0 3px 0 var(--sunny-dark);
 }
 
 .btn-teacher:hover {
-  background: #244a6e;
+  background: #ffc94a;
 }
 
 /* Hero Section */
@@ -597,18 +607,18 @@ body {
 }
 
 .card-coral {
-  border-color: #ffd0cb;
-  background: linear-gradient(180deg, #fff8f7 0%, #ffffff 100%);
+  border-color: #f8b4ae;
+  background: linear-gradient(180deg, #fff5f4 0%, #ffffff 100%);
 }
 
 .card-sunny {
-  border-color: #ffe299;
+  border-color: #ffe08a;
   background: linear-gradient(180deg, #fffbf0 0%, #ffffff 100%);
 }
 
 .card-jade {
-  border-color: #b7ebe3;
-  background: linear-gradient(180deg, #f2fcf9 0%, #ffffff 100%);
+  border-color: #b7d3f8;
+  background: linear-gradient(180deg, #f0f6ff 0%, #ffffff 100%);
 }
 
 .activity-icon {
@@ -1242,16 +1252,33 @@ textarea:focus {
 }
 
 /* Materials Organizer */
+.bulk-import-box {
+  margin-top: 1rem;
+  padding: 0.95rem;
+  border-radius: 12px;
+  border: 2px dashed #9ec0ed;
+  background: #f4f8ff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.bulk-import-box h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  color: var(--navy);
+}
+
 .materials-filters {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr;
-  gap: 0.6rem;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 0.55rem;
   margin-bottom: 1rem;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .materials-filters {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -1296,9 +1323,19 @@ textarea:focus {
   color: #334155;
 }
 
+.mat-badge-program {
+  background: #e5f0ff;
+  color: #154285;
+}
+
+.mat-badge-trad {
+  background: #fff1d6;
+  color: #8c5200;
+}
+
 .mat-badge-unit {
-  background: #e6f4f1;
-  color: #16655c;
+  background: #ffe8e6;
+  color: #a61e14;
 }
 
 .mat-location {

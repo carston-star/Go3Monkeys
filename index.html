@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Learn Chinese with Ms. Lin | Go3Monkeys</title>
   <meta name="description" content="Go3Monkeys - Learn Chinese with Ms. Lin: Elementary Mandarin classroom app, quizzes, gradebook, and offline teaching dashboard.">
-  <meta name="theme-color" content="#ee5244">
+  <meta name="theme-color" content="#154285">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="stylesheet" href="styles.css">
@@ -23,10 +23,13 @@
       </a>
 
       <div class="header-controls">
-        <!-- 3-Way Language / Script Toggle (Default: EN + Simplified) -->
+        <!-- 4-Way Language / Script Toggle (Default: EN + Simplified for BASIS & Developer) -->
         <div class="lang-toggle" role="group" aria-label="Language and Chinese script toggle">
-          <button type="button" class="lang-btn active" data-lang="en-hans" title="English UI with Simplified Chinese">
+          <button type="button" class="lang-btn active" data-lang="en-hans" title="English UI + Simplified Chinese (BASIS)">
             EN + 简体
+          </button>
+          <button type="button" class="lang-btn" data-lang="en-hant" title="English UI + Traditional Chinese">
+            EN + 繁體
           </button>
           <button type="button" class="lang-btn" data-lang="zh-hans" title="Simplified Chinese">
             简体
@@ -707,6 +710,14 @@
 
               <div class="form-row">
                 <label class="field">
+                  <span>Program / Script</span>
+                  <select id="edit-quiz-program">
+                    <option value="BASIS · Simplified">BASIS · Simplified (简体)</option>
+                    <option value="Traditional Program">Traditional Program (繁體)</option>
+                    <option value="Both Programs">Both Programs</option>
+                  </select>
+                </label>
+                <label class="field">
                   <span data-i18n="qbGradeLabel">Grade Level</span>
                   <select id="edit-quiz-grade">
                     <option value="Grade K–1">Grade K–1</option>
@@ -805,6 +816,14 @@
               </label>
               <div class="form-row">
                 <label class="field">
+                  <span>Program</span>
+                  <select id="mat-program">
+                    <option value="BASIS · Simplified">BASIS · Simplified (简体)</option>
+                    <option value="Traditional Program">Traditional Program (繁體)</option>
+                    <option value="Both Programs">Both Programs</option>
+                  </select>
+                </label>
+                <label class="field">
                   <span>Grade</span>
                   <select id="mat-grade">
                     <option value="All Grades">All Grades</option>
@@ -844,6 +863,19 @@
               </label>
               <button type="submit" class="btn btn-coral btn-sm">+ Save Material</button>
             </form>
+
+            <!-- Bulk Folder Indexer for 1,000s of Training Files -->
+            <div class="bulk-import-box">
+              <h3>📂 Bulk Import Teaching Folder</h3>
+              <p class="muted">
+                Have hundreds or thousands of lesson files? Pick any folder to index file names, subfolders, and types automatically into your library.
+              </p>
+              <label class="btn btn-jade btn-sm file-btn">
+                <span>Scan &amp; Import Folder...</span>
+                <input type="file" id="bulk-folder-input" webkitdirectory directory multiple hidden>
+              </label>
+              <p id="bulk-import-status" class="status-msg"></p>
+            </div>
           </div>
 
           <!-- Organized Library -->
@@ -853,6 +885,12 @@
             </div>
             <div class="materials-filters">
               <input type="search" id="mat-search" placeholder="Search lessons, units, tags...">
+              <select id="mat-filter-program">
+                <option value="all">All Programs</option>
+                <option value="BASIS · Simplified">BASIS · Simplified</option>
+                <option value="Traditional Program">Traditional Program</option>
+                <option value="Both Programs">Both Programs</option>
+              </select>
               <select id="mat-filter-grade">
                 <option value="all">All Grades</option>
                 <option value="Grade K–1">Grade K–1</option>

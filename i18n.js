@@ -1,12 +1,13 @@
 // Go3Monkeys Language & Script Engine
 // Modes:
-//   "en-hans" -> English UI + Simplified Chinese lesson characters (default, developer & student friendly)
-//   "zh-hans" -> Simplified Chinese UI + Simplified Chinese lesson characters
-//   "zh-hant" -> Traditional Chinese UI + Traditional Chinese lesson characters
+//   "en-hans" -> English UI + Simplified Chinese (default: BASIS & developer mode)
+//   "en-hant" -> English UI + Traditional Chinese (developer checking Traditional programs)
+//   "zh-hans" -> Simplified Chinese UI + Simplified Chinese (BASIS classroom mode)
+//   "zh-hant" -> Traditional Chinese UI + Traditional Chinese (Traditional program mode)
 
 window.Go3I18n = (function () {
   const STORAGE_KEY = "go3monkeys_lang_mode";
-  const VALID_MODES = ["en-hans", "zh-hans", "zh-hant"];
+  const VALID_MODES = ["en-hans", "en-hant", "zh-hans", "zh-hant"];
 
   const translations = {
     "en-hans": {
@@ -370,10 +371,14 @@ window.Go3I18n = (function () {
   }
 
   function isTraditional() {
-    return currentMode === "zh-hant";
+    return currentMode === "zh-hant" || currentMode === "en-hant";
   }
 
   function t(key) {
+    if (currentMode === "en-hant") {
+      const enVal = translations["en-hans"][key] || key;
+      return toTrad(enVal);
+    }
     return (
       (translations[currentMode] && translations[currentMode][key]) ||
       translations["en-hans"][key] ||
