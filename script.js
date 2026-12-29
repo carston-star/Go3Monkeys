@@ -254,12 +254,23 @@
   let lastSpeakerKey = "mslin";
   const lineIndexByChar = { mslin: 0, monkey1: 0, monkey2: 0, monkey3: 0 };
 
-  // Live Student Quiz Runner state
+  // Live Student Quiz Runner state (randomized question & option order each attempt!)
   let activeQuiz = null;
   let activeStudentName = "";
   let quizQIndex = 0;
+  let quizQuestionOrder = [];
+  let quizOptionOrders = [];
   let quizAnswers = [];
   let quizOptionLocked = false;
+
+  function shuffleIndices(length) {
+    const arr = Array.from({ length }, (_, i) => i);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
 
   // PWA install event
   let deferredInstallPrompt = null;
@@ -1323,7 +1334,9 @@
     activeStudentName = (nameInput.value || "").trim() || "Guest Student";
     activeQuiz = quiz;
     quizQIndex = 0;
-    quizAnswers = [];
+    quizQuestionOrder = shuffleIndices(quiz.questions.length);
+    quizOptionOrders = quiz.questions.map((q) => shuffleIndices(q.options.length));
+    quizAnswers = new Array(quiz.questions.length);
     quizOptionLocked = false;
 
     document.getElementById("quiz-start-panel").classList.add("hidden");
@@ -1336,7 +1349,10 @@
 
   function renderActiveQuizQuestion() {
     if (!activeQuiz) return;
-    const q = activeQuiz.questions[quizQIndex];
+    const origQIdx = quizQuestionOrder[quizQIndex];
+    const q = activeQuiz.questions[origQIdx];
+    const optOrder = quizOptionOrders[origQIdx] || q.options.map((_, i) => i);
+
     document.getElementById("quiz-active-title").textContent = I18n.scriptText(activeQuiz.title);
     document.getElementById("quiz-progress-text").textContent = `${quizQIndex + 1} / ${activeQuiz.questions.length}`;
     document.getElementById("quiz-question-prompt").textContent = I18n.scriptText(q.prompt);
@@ -1348,30 +1364,31 @@
 
     const grid = document.getElementById("quiz-options-grid");
     grid.innerHTML = "";
-    q.options.forEach((optText, idx) => {
+    optOrder.forEach((origOptIdx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "quiz-option-btn";
-      btn.textContent = I18n.scriptText(optText);
-      btn.addEventListener("click", () => handleQuizAnswer(idx, btn));
+      btn.dataset.origOpt = String(origOptIdx);
+      btn.textContent = I18n.scriptText(q.options[origOptIdx]);
+      btn.addEventListener("click", () => handleQuizAnswer(origQIdx, origOptIdx, btn));
       grid.appendChild(btn);
     });
   }
 
-  function handleQuizAnswer(pickedIdx, clickedBtn) {
+  function handleQuizAnswer(origQIdx, pickedOrigOptIdx, clickedBtn) {
     if (quizOptionLocked || !activeQuiz) return;
     quizOptionLocked = true;
-    const q = activeQuiz.questions[quizQIndex];
-    quizAnswers.push(pickedIdx);
+    const q = activeQuiz.questions[origQIdx];
+    quizAnswers[origQIdx] = pickedOrigOptIdx;
 
     const allBtns = document.querySelectorAll("#quiz-options-grid .quiz-option-btn");
-    allBtns.forEach((btn, idx) => {
-      if (idx === q.correctIndex) btn.classList.add("opt-correct");
+    allBtns.forEach((btn) => {
+      if (Number(btn.dataset.origOpt) === q.correctIndex) btn.classList.add("opt-correct");
     });
 
     const buddyName = getCompanionName(selectedCompanion);
     const pInfo = paceProfiles[selectedPace] || paceProfiles.explorer;
-    if (pickedIdx === q.correctIndex) {
+    if (pickedOrigOptIdx === q.correctIndex) {
       const cheerText = selectedPace === "accelerated"
         ? I18n.scriptText("很好，继续！", "很好，繼續！")
         : I18n.scriptText("太棒了！", "太棒了！");
@@ -1389,7 +1406,7 @@
     setTimeout(() => {
       quizQIndex += 1;
       quizOptionLocked = false;
-      if (quizQIndex < activeQuiz.questions.length) {
+      if (quizQIndex < quizQuestionOrder.length) {
         renderActiveQuizQuestion();
       } else {
         finishStudentQuiz();
@@ -2325,8 +2342,9 @@
   document.getElementById("start-quiz-btn").addEventListener("click", () => startStudentQuiz());
   document.getElementById("quiz-audio-btn").addEventListener("click", () => {
     if (!activeQuiz) return;
-    const q = activeQuiz.questions[quizQIndex];
-    speakMandarin(I18n.scriptText(q.audioText || q.hanzi), true, "mslin");
+    const origQIdx = quizQuestionOrder[quizQIndex];
+    const q = activeQuiz.questions[origQIdx];
+    if (q) speakMandarin(I18n.scriptText(q.audioText || q.hanzi), true, "mslin");
   });
   document.getElementById("restart-quiz-btn").addEventListener("click", () => {
     document.getElementById("quiz-result-panel").classList.add("hidden");
