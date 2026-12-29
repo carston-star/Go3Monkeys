@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -70,6 +70,50 @@
           <p class="hero-subtitle" data-i18n="heroSubtitle">
             Tap Ms. Lin or any of the 3 Monkeys to say hello and hear Chinese words!
           </p>
+        </div>
+
+        <!-- Immediate Student Check-In & Chinese Name Card -->
+        <div class="student-checkin-card" id="student-checkin-card">
+          <form id="student-checkin-form" class="checkin-form">
+            <label class="checkin-label" for="hero-student-name">
+              <span data-i18n="checkinPrompt">👋 Hi! What's your name? (你叫什么名字？)</span>
+            </label>
+            <div class="checkin-inputs">
+              <input
+                type="text"
+                id="hero-student-name"
+                placeholder="Type your name (e.g. Maya, Leo, Sofia)"
+                autocomplete="off"
+              >
+              <input
+                type="text"
+                id="hero-chinese-name"
+                placeholder="Optional: your Chinese name (中文名字)"
+                autocomplete="off"
+              >
+              <button type="submit" class="btn btn-coral btn-sm" data-i18n="checkinBtn">
+                Check In! ✨
+              </button>
+            </div>
+          </form>
+
+          <div id="student-welcome-badge" class="student-welcome-badge hidden" aria-live="polite">
+            <div class="welcome-name-info">
+              <span class="welcome-pill">🎒 Student</span>
+              <strong id="welcome-en-name" class="welcome-en-name"></strong>
+              <span class="welcome-divider">·</span>
+              <span id="welcome-zh-name" class="welcome-zh-name"></span>
+              <span id="welcome-py-name" class="welcome-py-name"></span>
+            </div>
+            <div class="welcome-name-actions">
+              <button type="button" id="hear-my-name-btn" class="btn btn-sunny btn-xs">
+                🔊 Hear My Name
+              </button>
+              <button type="button" id="edit-student-name-btn" class="btn btn-white btn-xs">
+                Change Name
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- Live Interactive Speech Banner -->
@@ -625,7 +669,7 @@
     <section id="classroom-library" class="section library-section">
       <div class="container">
         <div class="section-header">
-          <h2 data-i18n="libraryTitle">My Classroom Library (我的中文书架)</h2>
+          <h2 id="library-heading" data-i18n="libraryTitle">My Classroom Library (我的中文书架)</h2>
           <p data-i18n="librarySub">Every completed module becomes a binder on your shelf — earn a ⭐ Gold Star (100%) on every book!</p>
         </div>
 
@@ -1356,9 +1400,10 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=10"></script>
-  <script src="xlsx-reader.js?v=10"></script>
-  <script src="store.js?v=10"></script>
-  <script src="script.js?v=10"></script>
+  <script src="i18n.js?v=11"></script>
+  <script src="names.js?v=11"></script>
+  <script src="xlsx-reader.js?v=11"></script>
+  <script src="store.js?v=11"></script>
+  <script src="script.js?v=11"></script>
 </body>
 </html>

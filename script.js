@@ -1,5 +1,6 @@
 (function () {
   const I18n = window.Go3I18n;
+  const Names = window.Go3Names;
   const Store = window.Go3Store;
   const Xlsx = window.Go3Xlsx;
 
@@ -216,7 +217,8 @@
   let selectedCompanion = loadCompanion();
   let selectedStudyYear = loadSetting(YEAR_KEY, "Year 1 · Foundations");
   let selectedShelf = loadSetting(SHELF_KEY, "all");
-  let activeLibraryStudent = loadSetting(STUDENT_KEY, "Sofia R.");
+  let activeLibraryStudent = loadSetting(STUDENT_KEY, "");
+  let isEditingStudentName = !activeLibraryStudent;
   let selectedPace = paceProfiles[loadSetting(PACE_KEY, "explorer")] ? loadSetting(PACE_KEY, "explorer") : "explorer";
   let cachedVoices = [];
 
@@ -530,15 +532,27 @@
       el.textContent = I18n.t(key);
     });
 
-    // Update SVG chalkboard & lantern text
+    // Update SVG chalkboard & lantern text (personalized if student checked in!)
     const boardTitle = document.getElementById("svg-board-title");
     const boardSub = document.getElementById("svg-board-sub");
     const boardClub = document.getElementById("svg-board-club");
     const lanternLeft = document.getElementById("svg-lantern-left");
     const lanternRight = document.getElementById("svg-lantern-right");
     if (boardTitle) boardTitle.textContent = I18n.t("boardTitle");
-    if (boardSub) boardSub.textContent = I18n.t("boardSub");
-    if (boardClub) boardClub.textContent = I18n.t("boardClub");
+    if (boardSub) {
+      if (activeLibraryStudent) {
+        const cn = getStudentChineseInfo(activeLibraryStudent);
+        const welcomeWord = I18n.scriptText("欢迎", "歡迎");
+        boardSub.textContent = `${welcomeWord} ${cn.hanzi || activeLibraryStudent}!`;
+      } else {
+        boardSub.textContent = I18n.t("boardSub");
+      }
+    }
+    if (boardClub) {
+      boardClub.textContent = activeLibraryStudent
+        ? `Welcome, ${activeLibraryStudent}!`
+        : I18n.t("boardClub");
+    }
     if (lanternLeft) lanternLeft.textContent = I18n.t("lanternLeft");
     if (lanternRight) lanternRight.textContent = I18n.t("lanternRight");
 
@@ -550,6 +564,7 @@
 
     updateSoundButtonLabel();
     renderSpeechBanner(lastLineObj);
+    renderStudentCheckInUI();
     updateCompanionUI();
     updateLearningPathUI(false);
     renderDeckSelector();
@@ -837,17 +852,101 @@
   }
 
   // =========================================================
-  // 5B. STUDENT'S PERSONAL CLASSROOM LIBRARY BOOKSHELF
+  // 5B. STUDENT CHECK-IN, CHINESE NAME & PERSONAL CLASSROOM LIBRARY
   // =========================================================
-  function setActiveStudent(name) {
+  function getStudentChineseInfo(name) {
+    if (!name || !Names) return { hanzi: "", pinyin: "", isCustom: false };
+    const raw = Names.resolveChineseName(name);
+    return {
+      hanzi: I18n.scriptText(raw.hanzi),
+      pinyin: raw.pinyin,
+      isCustom: raw.isCustom,
+    };
+  }
+
+  function renderStudentCheckInUI() {
+    const formEl = document.getElementById("student-checkin-form");
+    const badgeEl = document.getElementById("student-welcome-badge");
+    const enEl = document.getElementById("welcome-en-name");
+    const zhEl = document.getElementById("welcome-zh-name");
+    const pyEl = document.getElementById("welcome-py-name");
+    const heroNameInput = document.getElementById("hero-student-name");
+    const heroZhInput = document.getElementById("hero-chinese-name");
+    if (!formEl || !badgeEl) return;
+
+    const hasName = Boolean(activeLibraryStudent && activeLibraryStudent.trim());
+    const showBadge = hasName && !isEditingStudentName;
+
+    formEl.classList.toggle("hidden", showBadge);
+    badgeEl.classList.toggle("hidden", !showBadge);
+
+    if (hasName) {
+      const cn = getStudentChineseInfo(activeLibraryStudent);
+      if (enEl) enEl.textContent = activeLibraryStudent;
+      if (zhEl) zhEl.textContent = cn.hanzi;
+      if (pyEl) pyEl.textContent = cn.pinyin ? `(${cn.pinyin})` : "";
+      if (heroNameInput && document.activeElement !== heroNameInput) {
+        heroNameInput.value = activeLibraryStudent;
+      }
+      if (heroZhInput && document.activeElement !== heroZhInput) {
+        heroZhInput.value = cn.isCustom ? cn.hanzi : "";
+      }
+    }
+
+    // Update SVG Chalkboard live whenever name changes
+    const boardSub = document.getElementById("svg-board-sub");
+    const boardClub = document.getElementById("svg-board-club");
+    if (boardSub) {
+      if (hasName) {
+        const cn = getStudentChineseInfo(activeLibraryStudent);
+        boardSub.textContent = `${I18n.scriptText("欢迎", "歡迎")} ${cn.hanzi || activeLibraryStudent}!`;
+      } else {
+        boardSub.textContent = I18n.t("boardSub");
+      }
+    }
+    if (boardClub) {
+      boardClub.textContent = hasName
+        ? `Welcome, ${activeLibraryStudent}!`
+        : I18n.t("boardClub");
+    }
+  }
+
+  function setActiveStudent(name, { customChinese, greet = false, collapseForm = false } = {}) {
     activeLibraryStudent = (name || "").trim();
     try { localStorage.setItem(STUDENT_KEY, activeLibraryStudent); } catch (_) {}
+
+    if (Names && activeLibraryStudent && customChinese !== undefined) {
+      Names.saveCustomName(activeLibraryStudent, customChinese, "");
+    }
+    if (collapseForm && activeLibraryStudent) {
+      isEditingStudentName = false;
+    }
+
     const libInput = document.getElementById("library-student-input");
     const quizInput = document.getElementById("student-name-input");
-    if (libInput && libInput.value !== activeLibraryStudent) libInput.value = activeLibraryStudent;
-    if (quizInput && quizInput.value !== activeLibraryStudent) quizInput.value = activeLibraryStudent;
+    if (libInput && document.activeElement !== libInput) libInput.value = activeLibraryStudent;
+    if (quizInput && document.activeElement !== quizInput) quizInput.value = activeLibraryStudent;
+
+    renderStudentCheckInUI();
     renderClassroomLibrary();
     renderStudentQuizSelector();
+
+    if (greet && activeLibraryStudent) {
+      const cn = getStudentChineseInfo(activeLibraryStudent);
+      const displayZh = cn.hanzi || activeLibraryStudent;
+      const greetLine = {
+        speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
+        hans: `你好，${displayZh}！欢迎来到中文课！`,
+        hant: `你好，${displayZh}！歡迎來到中文課！`,
+        pinyin: `Nǐ hǎo, ${cn.pinyin || activeLibraryStudent}! Huānyíng lái dào Zhōngwén kè!`,
+        english: `Hello, ${activeLibraryStudent}! Welcome to Chinese class!`,
+      };
+      lastSpeakerKey = "mslin";
+      renderSpeechBanner(greetLine);
+      popCharacter("mslin");
+      triggerSparkles();
+      speakMandarin(I18n.scriptText(greetLine.hans, greetLine.hant), false, "mslin");
+    }
   }
 
   function renderClassroomLibrary() {
@@ -856,10 +955,25 @@
     const summaryEl = document.getElementById("library-star-summary");
     const meterEl = document.getElementById("library-meter-fill");
     const libInput = document.getElementById("library-student-input");
+    const headingEl = document.getElementById("library-heading");
     if (!shelfEl) return;
 
     if (libInput && document.activeElement !== libInput) {
       libInput.value = activeLibraryStudent;
+    }
+
+    // Personalize the Classroom Library Title in both English & Chinese!
+    if (headingEl) {
+      if (activeLibraryStudent) {
+        const cn = getStudentChineseInfo(activeLibraryStudent);
+        const shelfZh = I18n.scriptText("的中文书架", "的中文書架");
+        const zhPart = cn.hanzi ? `${cn.hanzi}${shelfZh}${cn.pinyin ? ` (${cn.pinyin})` : ""}` : "";
+        headingEl.textContent = zhPart
+          ? `${activeLibraryStudent}'s Classroom Library · ${zhPart}`
+          : `${activeLibraryStudent}'s Classroom Library`;
+      } else {
+        headingEl.textContent = I18n.t("libraryTitle");
+      }
     }
 
     // Quick-switch student chips (shows students who have saved attempts)
@@ -870,8 +984,9 @@
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = `student-chip-btn ${name.toLowerCase() === activeLibraryStudent.toLowerCase() ? "active" : ""}`;
-        chip.textContent = name;
-        chip.addEventListener("click", () => setActiveStudent(name));
+        const cn = getStudentChineseInfo(name);
+        chip.textContent = cn.hanzi ? `${name} (${cn.hanzi})` : name;
+        chip.addEventListener("click", () => setActiveStudent(name, { collapseForm: true }));
         chipsEl.appendChild(chip);
       });
     }
@@ -887,7 +1002,10 @@
     const goldPct = totalCount > 0 ? Math.round((goldCount / totalCount) * 100) : 0;
 
     if (summaryEl) {
-      const who = activeLibraryStudent ? `${activeLibraryStudent}: ` : "";
+      const cn = activeLibraryStudent ? getStudentChineseInfo(activeLibraryStudent) : null;
+      const who = activeLibraryStudent
+        ? `${activeLibraryStudent}${cn && cn.hanzi ? ` (${cn.hanzi})` : ""}: `
+        : "";
       summaryEl.textContent = `${who}⭐ ${goldCount} / ${totalCount} Gold Stars (100%)`;
     }
     if (meterEl) meterEl.style.width = `${goldPct}%`;
@@ -1618,15 +1736,59 @@
     });
   });
 
+  // Immediate Hero Student Check-In Form + Hear My Name + Change Name
+  const checkinForm = document.getElementById("student-checkin-form");
+  if (checkinForm) {
+    checkinForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nameVal = (document.getElementById("hero-student-name").value || "").trim();
+      const zhVal = (document.getElementById("hero-chinese-name").value || "").trim();
+      if (!nameVal) {
+        document.getElementById("hero-student-name").focus();
+        return;
+      }
+      setActiveStudent(nameVal, {
+        customChinese: zhVal,
+        greet: true,
+        collapseForm: true,
+      });
+    });
+  }
+
+  const hearMyNameBtn = document.getElementById("hear-my-name-btn");
+  if (hearMyNameBtn) {
+    hearMyNameBtn.addEventListener("click", () => {
+      if (!activeLibraryStudent) return;
+      const cn = getStudentChineseInfo(activeLibraryStudent);
+      const phrase = I18n.scriptText(`你好，${cn.hanzi || activeLibraryStudent}！`, `你好，${cn.hanzi || activeLibraryStudent}！`);
+      speakMandarin(phrase, true, "mslin");
+      popCharacter("mslin");
+      triggerSparkles();
+    });
+  }
+
+  const editNameBtn = document.getElementById("edit-student-name-btn");
+  if (editNameBtn) {
+    editNameBtn.addEventListener("click", () => {
+      isEditingStudentName = true;
+      renderStudentCheckInUI();
+      const inp = document.getElementById("hero-student-name");
+      if (inp) {
+        inp.focus();
+        inp.select();
+      }
+    });
+  }
+
   // Sync Library Student Name & Quiz Student Name inputs
   const libStudentInput = document.getElementById("library-student-input");
   const quizStudentInput = document.getElementById("student-name-input");
   if (libStudentInput) {
-    libStudentInput.addEventListener("input", () => setActiveStudent(libStudentInput.value));
+    libStudentInput.addEventListener("input", () => setActiveStudent(libStudentInput.value, { collapseForm: true }));
   }
   if (quizStudentInput) {
     quizStudentInput.value = activeLibraryStudent;
-    quizStudentInput.addEventListener("input", () => setActiveStudent(quizStudentInput.value));
+    quizStudentInput.addEventListener("input", () => setActiveStudent(quizStudentInput.value, { collapseForm: true }));
   }
 
   // Grammar Pyramid Controls

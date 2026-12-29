@@ -296,6 +296,93 @@ body {
   color: var(--text-muted);
 }
 
+/* Student Immediate Check-In & Chinese Name Card */
+.student-checkin-card {
+  background: #ffffff;
+  border: 3px solid var(--navy);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 0.9rem;
+  box-shadow: 0 8px 22px rgba(23, 70, 140, 0.12);
+}
+
+.checkin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.checkin-label {
+  font-weight: 800;
+  font-size: 0.96rem;
+  color: var(--navy);
+}
+
+.checkin-inputs {
+  display: grid;
+  grid-template-columns: 1.2fr 1.1fr auto;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .checkin-inputs {
+    grid-template-columns: 1fr;
+  }
+}
+
+.student-welcome-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.welcome-name-info {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.welcome-pill {
+  background: #e5f0ff;
+  color: var(--navy);
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+}
+
+.welcome-en-name {
+  font-size: 1.12rem;
+  color: var(--text);
+}
+
+.welcome-divider {
+  color: var(--border);
+  font-weight: 800;
+}
+
+.welcome-zh-name {
+  font-size: 1.32rem;
+  font-weight: 800;
+  color: var(--coral);
+}
+
+.welcome-py-name {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.welcome-name-actions {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
 /* Speech Banner */
 .speech-banner {
   display: flex;
