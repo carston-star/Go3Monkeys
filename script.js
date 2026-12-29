@@ -237,11 +237,20 @@
   let extractedSheetVocab = [];
 
   // App UI state
-  let activeView = "student"; // "student" | "dashboard"
+  let activeView = "landing"; // "landing" | "classroom" | "dashboard"
+  let activeStation = "library"; // "library" | "flashcards" | "pyramid" | "quizzes"
   let activeTab = "overview";
   let analyticsDiffFilter = "all";
   let soundEnabled = true;
-  let lastLineObj = characterLines.mslin[0];
+  let introTimer = null;
+  let classroomTransitionTimer = null;
+  let lastLineObj = {
+    speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
+    hans: "你好！我是林老师！",
+    hant: "你好！我是林老師！",
+    pinyin: "Nǐ hǎo! Wǒ shì Lín lǎoshī!",
+    english: "Hello! I'm Ms. Lin!",
+  };
   let lastSpeakerKey = "mslin";
   const lineIndexByChar = { mslin: 0, monkey1: 0, monkey2: 0, monkey3: 0 };
 
@@ -379,7 +388,7 @@
     document.querySelectorAll("#study-year-pills .path-pill").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.year === selectedStudyYear);
     });
-    document.querySelectorAll("#shelf-filter-pills .path-pill").forEach((btn) => {
+    document.querySelectorAll("#shelf-filter-pills [data-shelf]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.shelf === selectedShelf);
     });
     document.querySelectorAll("#learner-pace-pills .path-pill").forEach((btn) => {
@@ -388,7 +397,7 @@
     const summaryEl = document.getElementById("path-summary-bar");
     const pInfo = paceProfiles[selectedPace] || paceProfiles.explorer;
     const shelfObj = (Store.SHELVES || []).find((s) => s.id === selectedShelf);
-    const shelfName = shelfObj ? shelfObj.label : "All Shelves";
+    const shelfName = shelfObj ? shelfObj.label : "All Courses";
     if (summaryEl) {
       summaryEl.innerHTML = `<strong>Active Path:</strong> ${escapeHtml(selectedStudyYear)} · ${escapeHtml(shelfName)} · ${escapeHtml(pInfo.label)} — ${escapeHtml(pInfo.summary)}`;
     }
@@ -459,6 +468,11 @@
       if (pill) {
         pill.textContent = isSelected ? I18n.t("companionSelected") : I18n.t("companionPickBtn");
       }
+    });
+
+    // Update Classroom Buddy Pills
+    document.querySelectorAll("#classroom-buddy-pills [data-companion-pill]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.companionPill === selectedCompanion);
     });
 
     // Sync Quiz Companion Dropdown
@@ -587,24 +601,141 @@
   }
 
   function setView(viewName) {
+    if (classroomTransitionTimer) {
+      clearTimeout(classroomTransitionTimer);
+      classroomTransitionTimer = null;
+    }
     activeView = viewName;
-    const studentView = document.getElementById("student-view");
+    const landingView = document.getElementById("landing-view");
+    const classroomView = document.getElementById("classroom-view");
     const dashView = document.getElementById("dashboard-view");
+    const landingNavBtn = document.getElementById("landing-nav-btn");
     const studentBtn = document.getElementById("student-view-btn");
     const dashBtn = document.getElementById("dashboard-view-btn");
 
+    const isLanding = viewName === "landing";
+    const isClassroom = viewName === "classroom";
     const isDash = viewName === "dashboard";
-    studentView.classList.toggle("hidden", isDash);
-    dashView.classList.toggle("hidden", !isDash);
-    studentBtn.classList.toggle("hidden", !isDash);
-    dashBtn.classList.toggle("hidden", isDash);
 
-    if (isDash) {
-      renderDashboard();
-    } else {
+    if (landingView) landingView.classList.toggle("hidden", !isLanding);
+    if (classroomView) classroomView.classList.toggle("hidden", !isClassroom);
+    if (dashView) dashView.classList.toggle("hidden", !isDash);
+
+    if (landingNavBtn) landingNavBtn.classList.toggle("hidden", isLanding);
+    if (studentBtn) studentBtn.classList.toggle("hidden", isClassroom || (isLanding && !activeLibraryStudent));
+    if (dashBtn) dashBtn.classList.toggle("hidden", isDash);
+
+    if (isLanding) {
+      const formEl = document.getElementById("student-checkin-form");
+      const transEl = document.getElementById("landing-transition-card");
+      if (formEl) formEl.classList.remove("hidden");
+      if (transEl) transEl.classList.add("hidden");
+      renderStudentCheckInUI();
+    } else if (isClassroom) {
+      renderStudentCheckInUI();
+      renderClassroomLibrary();
+      renderDeckSelector();
+      renderCard();
+      renderPyramidSelector();
+      renderPyramid();
       renderStudentQuizSelector();
+    } else if (isDash) {
+      renderDashboard();
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function setStation(stationName) {
+    activeStation = stationName;
+    document.querySelectorAll(".station-tab[data-station]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.station === stationName);
+    });
+    document.querySelectorAll(".station-panel[data-station-panel]").forEach((panel) => {
+      panel.classList.toggle("hidden", panel.dataset.stationPanel !== stationName);
+    });
+    if (stationName === "library") renderClassroomLibrary();
+    if (stationName === "flashcards") { renderDeckSelector(); renderCard(); }
+    if (stationName === "pyramid") { renderPyramidSelector(); renderPyramid(); }
+    if (stationName === "quizzes") renderStudentQuizSelector();
+  }
+
+  function runLandingIntroSequence() {
+    if (introTimer) clearTimeout(introTimer);
+    const introLine = {
+      speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
+      hans: "你好！我是林老师！",
+      hant: "你好！我是林老師！",
+      pinyin: "Nǐ hǎo! Wǒ shì Lín lǎoshī!",
+      english: "Hello! I'm Ms. Lin!",
+    };
+    lastSpeakerKey = "mslin";
+    renderSpeechBanner(introLine);
+
+    // After a calm gentle pause, Ms. Lin asks the student's name
+    introTimer = setTimeout(() => {
+      if (activeView !== "landing") return;
+      const askNameLine = {
+        speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
+        hans: "你好！我是林老师！你叫什么名字？",
+        hant: "你好！我是林老師！你叫什麼名字？",
+        pinyin: "Nǐ hǎo! Wǒ shì Lín lǎoshī! Nǐ jiào shénme míngzi?",
+        english: "Hello! I'm Ms. Lin! What is your name?",
+      };
+      lastSpeakerKey = "mslin";
+      renderSpeechBanner(askNameLine);
+      popCharacter("mslin");
+    }, 1800);
+  }
+
+  function welcomeAndEnterClassroom(nameVal, customZh) {
+    if (introTimer) clearTimeout(introTimer);
+    setActiveStudent(nameVal, { customChinese: customZh, greet: false, collapseForm: true });
+
+    const cn = getStudentChineseInfo(activeLibraryStudent);
+    const displayZh = cn.hanzi || activeLibraryStudent;
+    const welcomeLine = {
+      speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
+      hans: `你好，${displayZh}！欢迎！我们一起去教室吧！`,
+      hant: `你好，${displayZh}！歡迎！我們一起去教室吧！`,
+      pinyin: `Nǐ hǎo, ${cn.pinyin || activeLibraryStudent}! Huānyíng! Wǒmen yìqǐ qù jiàoshì ba!`,
+      english: `Welcome, ${activeLibraryStudent} (${displayZh})! Let's go to the classroom!`,
+    };
+    lastSpeakerKey = "mslin";
+    renderSpeechBanner(welcomeLine);
+
+    // Celebratory animation + spoken welcome by Ms. Lin!
+    ["mslin", "monkey1", "monkey2", "monkey3"].forEach((k, idx) => {
+      setTimeout(() => popCharacter(k), idx * 100);
+    });
+    triggerSparkles();
+    speakMandarin(I18n.scriptText(welcomeLine.hans, welcomeLine.hant), true, "mslin");
+
+    // Show smooth Classroom Door transition card
+    const formEl = document.getElementById("student-checkin-form");
+    const transEl = document.getElementById("landing-transition-card");
+    const titleEl = document.getElementById("transition-greeting-title");
+    const subEl = document.getElementById("transition-greeting-sub");
+    const barEl = document.getElementById("transition-progress-bar");
+
+    if (formEl) formEl.classList.add("hidden");
+    if (transEl) transEl.classList.remove("hidden");
+    if (titleEl) {
+      titleEl.textContent = `Welcome, ${activeLibraryStudent} (${displayZh})! Let's go to the classroom!`;
+    }
+    if (subEl) {
+      subEl.textContent = I18n.scriptText(welcomeLine.hans, welcomeLine.hant);
+    }
+    if (barEl) {
+      barEl.style.width = "0%";
+      requestAnimationFrame(() => {
+        barEl.style.width = "100%";
+      });
+    }
+
+    if (classroomTransitionTimer) clearTimeout(classroomTransitionTimer);
+    classroomTransitionTimer = setTimeout(() => {
+      setView("classroom");
+    }, 2600);
   }
 
   function setDashboardTab(tabName) {
@@ -865,20 +996,14 @@
   }
 
   function renderStudentCheckInUI() {
-    const formEl = document.getElementById("student-checkin-form");
-    const badgeEl = document.getElementById("student-welcome-badge");
     const enEl = document.getElementById("welcome-en-name");
     const zhEl = document.getElementById("welcome-zh-name");
     const pyEl = document.getElementById("welcome-py-name");
     const heroNameInput = document.getElementById("hero-student-name");
     const heroZhInput = document.getElementById("hero-chinese-name");
-    if (!formEl || !badgeEl) return;
+    const retChipsEl = document.getElementById("landing-returning-chips");
 
     const hasName = Boolean(activeLibraryStudent && activeLibraryStudent.trim());
-    const showBadge = hasName && !isEditingStudentName;
-
-    formEl.classList.toggle("hidden", showBadge);
-    badgeEl.classList.toggle("hidden", !showBadge);
 
     if (hasName) {
       const cn = getStudentChineseInfo(activeLibraryStudent);
@@ -890,6 +1015,31 @@
       }
       if (heroZhInput && document.activeElement !== heroZhInput) {
         heroZhInput.value = cn.isCustom ? cn.hanzi : "";
+      }
+    } else {
+      if (enEl) enEl.textContent = "Guest Student";
+      if (zhEl) zhEl.textContent = "";
+      if (pyEl) pyEl.textContent = "";
+    }
+
+    // Returning student quick-pick chips on the Landing Page
+    if (retChipsEl) {
+      const names = Store.getStudentNames();
+      retChipsEl.innerHTML = "";
+      if (names.length > 0) {
+        const lbl = document.createElement("span");
+        lbl.className = "returning-label";
+        lbl.textContent = "Returning students:";
+        retChipsEl.appendChild(lbl);
+        names.slice(0, 6).forEach((name) => {
+          const cn = getStudentChineseInfo(name);
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "student-chip-btn";
+          chip.textContent = cn.hanzi ? `${name} (${cn.hanzi})` : name;
+          chip.addEventListener("click", () => welcomeAndEnterClassroom(name));
+          retChipsEl.appendChild(chip);
+        });
       }
     }
 
@@ -1045,8 +1195,8 @@
       `;
       btn.title = `${book.title} — Click to launch module`;
       btn.addEventListener("click", () => {
+        setStation("quizzes");
         renderStudentQuizSelector(book.quizId);
-        document.getElementById("student-quizzes").scrollIntoView({ behavior: "smooth" });
         startStudentQuiz(book.quizId);
       });
       shelfEl.appendChild(btn);
@@ -1335,9 +1485,9 @@
     });
     container.querySelectorAll("[data-launch-quiz]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        setView("student");
+        setView("classroom");
+        setStation("quizzes");
         renderStudentQuizSelector(btn.dataset.launchQuiz);
-        document.getElementById("student-quizzes").scrollIntoView({ behavior: "smooth" });
       });
     });
     container.querySelectorAll("[data-delete-quiz]").forEach((btn) => {
@@ -1668,15 +1818,41 @@
     });
   });
 
-  // View navigation
+  // View navigation (Landing <-> Classroom <-> Dashboard)
   document.getElementById("dashboard-view-btn").addEventListener("click", () => setView("dashboard"));
-  document.getElementById("open-dash-card-btn").addEventListener("click", () => setView("dashboard"));
-  document.getElementById("student-view-btn").addEventListener("click", () => setView("student"));
+  document.getElementById("student-view-btn").addEventListener("click", () => setView("classroom"));
+  const landingNavBtn = document.getElementById("landing-nav-btn");
+  if (landingNavBtn) {
+    landingNavBtn.addEventListener("click", () => {
+      setView("landing");
+      runLandingIntroSequence();
+    });
+  }
   document.getElementById("brand-home-link").addEventListener("click", (e) => {
-    if (activeView === "dashboard") {
-      e.preventDefault();
-      setView("student");
-    }
+    e.preventDefault();
+    setView("landing");
+    runLandingIntroSequence();
+  });
+
+  // Classroom Work Station Tabs
+  document.querySelectorAll(".station-tab[data-station]").forEach((btn) => {
+    btn.addEventListener("click", () => setStation(btn.dataset.station));
+  });
+
+  // Mini Ms. Lin & 3 Monkeys Dock inside the Classroom!
+  document.querySelectorAll("[data-mini-char]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.miniChar;
+      const lines = characterLines[key];
+      if (!lines) return;
+      const idx = lineIndexByChar[key] % lines.length;
+      const line = lines[idx];
+      lineIndexByChar[key] = (idx + 1) % lines.length;
+      const text = I18n.scriptText(line.hans, line.hant);
+      const bubble = document.getElementById("classroom-cast-bubble");
+      if (bubble) bubble.textContent = `${btn.textContent}: ${text}`;
+      speakMandarin(text, true, key);
+    });
   });
 
   // Dashboard tabs
@@ -1720,11 +1896,17 @@
     });
   });
 
-  document.querySelectorAll("#shelf-filter-pills .path-pill").forEach((btn) => {
+  document.querySelectorAll("#shelf-filter-pills [data-shelf]").forEach((btn) => {
     btn.addEventListener("click", () => {
       selectedShelf = btn.dataset.shelf;
       try { localStorage.setItem(SHELF_KEY, selectedShelf); } catch (_) {}
       updateLearningPathUI(true);
+    });
+  });
+
+  document.querySelectorAll("#classroom-buddy-pills [data-companion-pill]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectCompanion(btn.dataset.companionPill, true);
     });
   });
 
@@ -1736,7 +1918,7 @@
     });
   });
 
-  // Immediate Hero Student Check-In Form + Hear My Name + Change Name
+  // Immediate Landing Page Student Check-In -> Spoken Personal Welcome -> Transition to Classroom!
   const checkinForm = document.getElementById("student-checkin-form");
   if (checkinForm) {
     checkinForm.addEventListener("submit", (e) => {
@@ -1747,12 +1929,13 @@
         document.getElementById("hero-student-name").focus();
         return;
       }
-      setActiveStudent(nameVal, {
-        customChinese: zhVal,
-        greet: true,
-        collapseForm: true,
-      });
+      welcomeAndEnterClassroom(nameVal, zhVal);
     });
+  }
+
+  const enterNowBtn = document.getElementById("enter-classroom-now-btn");
+  if (enterNowBtn) {
+    enterNowBtn.addEventListener("click", () => setView("classroom"));
   }
 
   const hearMyNameBtn = document.getElementById("hear-my-name-btn");
@@ -1762,20 +1945,17 @@
       const cn = getStudentChineseInfo(activeLibraryStudent);
       const phrase = I18n.scriptText(`你好，${cn.hanzi || activeLibraryStudent}！`, `你好，${cn.hanzi || activeLibraryStudent}！`);
       speakMandarin(phrase, true, "mslin");
-      popCharacter("mslin");
-      triggerSparkles();
     });
   }
 
   const editNameBtn = document.getElementById("edit-student-name-btn");
   if (editNameBtn) {
     editNameBtn.addEventListener("click", () => {
-      isEditingStudentName = true;
-      renderStudentCheckInUI();
+      setView("landing");
+      runLandingIntroSequence();
       const inp = document.getElementById("hero-student-name");
       if (inp) {
-        inp.focus();
-        inp.select();
+        setTimeout(() => { inp.focus(); inp.select(); }, 150);
       }
     });
   }
@@ -2283,8 +2463,11 @@
     });
   }
 
-  // Initial startup
+  // Initial startup (Scene 1: Focused Welcome Landing Page -> gentle Ms. Lin intro!)
   document.getElementById("year").textContent = String(new Date().getFullYear());
   resetQuizEditor();
   applyLanguage();
+  setView("landing");
+  setStation("library");
+  runLandingIntroSequence();
 })();

@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -44,8 +44,11 @@
         </div>
 
         <nav class="main-nav" aria-label="Primary Navigation">
+          <button type="button" id="landing-nav-btn" class="btn btn-white btn-sm hidden">
+            🏠 Welcome
+          </button>
           <button type="button" id="student-view-btn" class="btn btn-white btn-sm hidden" data-i18n="btnStudentView">
-            Student View
+            Classroom
           </button>
           <button type="button" id="dashboard-view-btn" class="btn btn-teacher btn-sm" data-i18n="btnDashboard">
             Ms. Lin's Dashboard
@@ -56,73 +59,26 @@
   </header>
 
   <!-- =========================================================
-       VIEW 1: STUDENT LANDING PAGE (Elementary Classroom Mode)
+       SCENE 1: FOCUSED STORYBOOK WELCOME LANDING PAGE
+       Starts slowly: Ms. Lin introduces herself -> asks student's name
+       -> welcomes them by name -> transitions into the Classroom!
        ========================================================= -->
-  <main id="student-view">
+  <section id="landing-view" class="landing-view" aria-label="Welcome to Learn Chinese with Ms. Lin">
     <div id="top"></div>
-
-    <!-- Animated Classroom Scene -->
-    <section id="play-stage" class="hero">
+    <div class="hero landing-hero">
       <div class="container">
-        <div class="hero-intro">
+        <div class="hero-intro landing-fade-1">
           <span class="pill-tag" data-i18n="heroPill">欢迎! · Huānyíng! · Welcome!</span>
           <h1 data-i18n="heroTitle">Learn Chinese with Ms. Lin!</h1>
-          <p class="hero-subtitle" data-i18n="heroSubtitle">
-            Tap Ms. Lin or any of the 3 Monkeys to say hello and hear Chinese words!
-          </p>
         </div>
 
-        <!-- Immediate Student Check-In & Chinese Name Card -->
-        <div class="student-checkin-card" id="student-checkin-card">
-          <form id="student-checkin-form" class="checkin-form">
-            <label class="checkin-label" for="hero-student-name">
-              <span data-i18n="checkinPrompt">👋 Hi! What's your name? (你叫什么名字？)</span>
-            </label>
-            <div class="checkin-inputs">
-              <input
-                type="text"
-                id="hero-student-name"
-                placeholder="Type your name (e.g. Maya, Leo, Sofia)"
-                autocomplete="off"
-              >
-              <input
-                type="text"
-                id="hero-chinese-name"
-                placeholder="Optional: your Chinese name (中文名字)"
-                autocomplete="off"
-              >
-              <button type="submit" class="btn btn-coral btn-sm" data-i18n="checkinBtn">
-                Check In! ✨
-              </button>
-            </div>
-          </form>
-
-          <div id="student-welcome-badge" class="student-welcome-badge hidden" aria-live="polite">
-            <div class="welcome-name-info">
-              <span class="welcome-pill">🎒 Student</span>
-              <strong id="welcome-en-name" class="welcome-en-name"></strong>
-              <span class="welcome-divider">·</span>
-              <span id="welcome-zh-name" class="welcome-zh-name"></span>
-              <span id="welcome-py-name" class="welcome-py-name"></span>
-            </div>
-            <div class="welcome-name-actions">
-              <button type="button" id="hear-my-name-btn" class="btn btn-sunny btn-xs">
-                🔊 Hear My Name
-              </button>
-              <button type="button" id="edit-student-name-btn" class="btn btn-white btn-xs">
-                Change Name
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Live Interactive Speech Banner -->
-        <div class="speech-banner" aria-live="polite">
+        <!-- Staged Speech Banner (Starts with Ms. Lin's Intro -> Asks Name -> Personal Welcome) -->
+        <div class="speech-banner landing-fade-2" id="landing-speech-banner" aria-live="polite">
           <div class="speech-avatar" id="speech-speaker">Ms. Lin</div>
           <div class="speech-text">
-            <span id="speech-hanzi" class="speech-hanzi">你好！欢迎来到中文课！</span>
-            <span id="speech-pinyin" class="speech-pinyin">Nǐ hǎo! Huānyíng lái dào Zhōngwén kè!</span>
-            <span id="speech-english" class="speech-english">Hello! Welcome to Chinese class!</span>
+            <span id="speech-hanzi" class="speech-hanzi">你好！我是林老师！</span>
+            <span id="speech-pinyin" class="speech-pinyin">Nǐ hǎo! Wǒ shì Lín lǎoshī!</span>
+            <span id="speech-english" class="speech-english">Hello! I'm Ms. Lin!</span>
           </div>
           <div class="speech-actions">
             <button type="button" id="replay-speech-btn" class="btn btn-sunny btn-sm" data-i18n="btnListen">
@@ -135,7 +91,7 @@
         </div>
 
         <!-- Animated SVG Stage: Ms. Lin + 3 Playful Monkeys -->
-        <div class="stage-frame">
+        <div class="stage-frame landing-stage landing-fade-1">
           <svg
             id="classroom-scene"
             class="scene-svg"
@@ -559,114 +515,191 @@
             <button type="button" id="cheer-btn" class="char-chip char-chip-cheer" data-i18n="chipCheer">🎉 Cheer Together!</button>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- Curriculum-First Montessori Learning Path (Study Year + Learner Pace) -->
-    <section id="learning-path" class="section path-section">
+        <!-- Gentle Staged Name Check-In Card (Appears after Ms. Lin introduces herself!) -->
+        <div class="landing-checkin-card landing-fade-3" id="landing-checkin-card">
+          <form id="student-checkin-form" class="checkin-form">
+            <label class="checkin-label" for="hero-student-name">
+              <span data-i18n="checkinPrompt">👋 Ms. Lin asks: What's your name? (你叫什么名字？)</span>
+            </label>
+            <div class="checkin-inputs">
+              <input
+                type="text"
+                id="hero-student-name"
+                placeholder="Type your name (e.g. Maya, Leo, Sofia)"
+                autocomplete="off"
+                required
+              >
+              <input
+                type="text"
+                id="hero-chinese-name"
+                placeholder="Optional: your Chinese name (中文名字)"
+                autocomplete="off"
+              >
+              <button type="submit" class="btn btn-coral" data-i18n="checkinBtn">
+                Meet Ms. Lin &amp; Go to Class! 🚪✨
+              </button>
+            </div>
+            <div id="landing-returning-chips" class="landing-returning-row"></div>
+          </form>
+
+          <!-- Transition State: Ms. Lin Welcomes Student by Name & Opens Classroom! -->
+          <div id="landing-transition-card" class="landing-transition-card hidden" aria-live="polite">
+            <div class="transition-text-group">
+              <span class="pill-tag">🚪 Opening the Classroom Door...</span>
+              <h2 id="transition-greeting-title">Welcome! Let's go to the classroom!</h2>
+              <p id="transition-greeting-sub" class="muted"></p>
+            </div>
+            <div class="transition-progress-track">
+              <div id="transition-progress-bar" class="transition-progress-bar"></div>
+            </div>
+            <button type="button" id="enter-classroom-now-btn" class="btn btn-coral btn-sm">
+              Enter Classroom Now →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SCENE 2: INSIDE MS. LIN'S CLASSROOM (Course Selection Hub)
+       Focused on choosing courses/shelves & Montessori work stations!
+       ========================================================= -->
+  <main id="classroom-view" class="classroom-view hidden">
+    <!-- Compact Classroom Banner where Ms. Lin & the 3 Monkeys Reappear! -->
+    <section class="classroom-banner-section">
       <div class="container">
-        <div class="section-header">
-          <h2 data-i18n="pathTitle">Your Montessori Learning Path</h2>
-          <p data-i18n="pathSub">Pick your Chinese Study Year (curriculum level) and your learning pace — advance anytime!</p>
+        <div class="classroom-welcome-strip">
+          <div class="classroom-student-plate">
+            <span class="welcome-pill">🏫 Ms. Lin's Classroom</span>
+            <div class="welcome-name-info">
+              <strong id="welcome-en-name" class="welcome-en-name">Student</strong>
+              <span class="welcome-divider">·</span>
+              <span id="welcome-zh-name" class="welcome-zh-name"></span>
+              <span id="welcome-py-name" class="welcome-py-name"></span>
+            </div>
+            <div class="welcome-name-actions">
+              <button type="button" id="hear-my-name-btn" class="btn btn-sunny btn-xs">🔊 Hear My Name</button>
+              <button type="button" id="edit-student-name-btn" class="btn btn-white btn-xs">← Welcome / Switch Student</button>
+            </div>
+          </div>
+
+          <!-- Mini Ms. Lin & 3 Monkeys Reappearing in the Classroom! -->
+          <div class="mini-cast-dock" aria-label="Ms. Lin and the 3 Monkeys in class">
+            <span class="mini-cast-label" id="classroom-cast-bubble">👩‍🏫 Ready to learn!</span>
+            <div class="mini-cast-buttons">
+              <button type="button" class="mini-cast-btn" data-mini-char="mslin" title="Say hi to Ms. Lin">👩‍🏫 Ms. Lin</button>
+              <button type="button" class="mini-cast-btn" data-mini-char="monkey1" title="Say hi to Momo">🐵 Momo</button>
+              <button type="button" class="mini-cast-btn" data-mini-char="monkey2" title="Say hi to Bobo">🐵 Bobo</button>
+              <button type="button" class="mini-cast-btn" data-mini-char="monkey3" title="Say hi to Kiki">🐵 Kiki</button>
+            </div>
+          </div>
         </div>
 
-        <div class="path-control-card">
-          <div class="path-group">
-            <span class="path-label">1. Curriculum Study Year (Advance Anytime!)</span>
-            <div class="path-pills" id="study-year-pills" role="group" aria-label="Choose Study Year">
-              <button type="button" class="path-pill active" data-year="Year 1 · Foundations">Year 1 · Foundations</button>
-              <button type="button" class="path-pill" data-year="Year 2 · Developing">Year 2 · Developing</button>
-              <button type="button" class="path-pill" data-year="Year 3 · Connecting">Year 3 · Connecting</button>
-              <button type="button" class="path-pill" data-year="Year 4 · Intermediate">Year 4 · Intermediate</button>
-              <button type="button" class="path-pill path-pill-ap" data-year="AP Chinese · Advanced">🎓 AP Chinese</button>
+        <!-- Primary Classroom Focus: Course Buttons (4 Character Shelves) -->
+        <div class="course-hub-card">
+          <div class="course-hub-head">
+            <div>
+              <h2>Choose Your Study Course</h2>
+              <p class="muted">Pick a course shelf below, set your level &amp; pace, and tap a classroom station to begin!</p>
             </div>
           </div>
 
-          <div class="path-group">
-            <span class="path-label">2. Curriculum Shelf (Keeps Dropdowns Short &amp; Organized!)</span>
-            <div class="path-pills" id="shelf-filter-pills" role="group" aria-label="Choose Curriculum Shelf">
-              <button type="button" class="path-pill active" data-shelf="all">📚 All Shelves</button>
-              <button type="button" class="path-pill" data-shelf="momo">🐵 Momo · Everyday</button>
-              <button type="button" class="path-pill" data-shelf="bobo">🐵 Bobo · Radicals &amp; Grammar</button>
-              <button type="button" class="path-pill" data-shelf="kiki">🐵 Kiki · Culture &amp; Stories</button>
-              <button type="button" class="path-pill" data-shelf="mslin">👩‍🏫 Ms. Lin · Fluency &amp; AP</button>
-            </div>
+          <div class="course-button-grid" id="shelf-filter-pills" role="group" aria-label="Choose Study Course">
+            <button type="button" class="course-btn course-all active" data-shelf="all">
+              <span class="course-btn-icon">📚</span>
+              <span class="course-btn-title">All Courses</span>
+              <span class="course-btn-sub">Browse every module</span>
+            </button>
+            <button type="button" class="course-btn course-momo" data-shelf="momo">
+              <span class="course-btn-icon">🐵一</span>
+              <span class="course-btn-title">Momo · Everyday</span>
+              <span class="course-btn-sub">Greetings, Numbers, Family</span>
+            </button>
+            <button type="button" class="course-btn course-bobo" data-shelf="bobo">
+              <span class="course-btn-icon">🐵二</span>
+              <span class="course-btn-title">Bobo · Radicals</span>
+              <span class="course-btn-sub">Montessori &amp; Grammar</span>
+            </button>
+            <button type="button" class="course-btn course-kiki" data-shelf="kiki">
+              <span class="course-btn-icon">🐵三</span>
+              <span class="course-btn-title">Kiki · Culture</span>
+              <span class="course-btn-sub">Festivals, Stories &amp; Tea</span>
+            </button>
+            <button type="button" class="course-btn course-mslin" data-shelf="mslin">
+              <span class="course-btn-icon">👩‍🏫</span>
+              <span class="course-btn-title">Ms. Lin · Fluency</span>
+              <span class="course-btn-sub">Intermediate &amp; AP Chinese</span>
+            </button>
           </div>
 
-          <div class="path-group">
-            <span class="path-label">3. Learner Pace &amp; Monkey Coaching Style</span>
-            <div class="path-pills" id="learner-pace-pills" role="group" aria-label="Choose Learner Pace">
-              <button type="button" class="path-pill active" data-pace="explorer">🌱 Playful Montessori (K–2)</button>
-              <button type="button" class="path-pill" data-pace="builder">🧭 Guided Mastery (Grades 3–5)</button>
-              <button type="button" class="path-pill" data-pace="accelerated">🚀 Accelerated / AP Coach (6–12 &amp; AP)</button>
+          <!-- Compact Study Year + Learner Pace + Buddy Controls -->
+          <div class="classroom-controls-row">
+            <div class="path-group">
+              <span class="path-label">Study Year Level</span>
+              <div class="path-pills" id="study-year-pills" role="group" aria-label="Choose Study Year">
+                <button type="button" class="path-pill active" data-year="Year 1 · Foundations">Year 1</button>
+                <button type="button" class="path-pill" data-year="Year 2 · Developing">Year 2</button>
+                <button type="button" class="path-pill" data-year="Year 3 · Connecting">Year 3</button>
+                <button type="button" class="path-pill" data-year="Year 4 · Intermediate">Year 4</button>
+                <button type="button" class="path-pill path-pill-ap" data-year="AP Chinese · Advanced">🎓 AP</button>
+              </div>
+            </div>
+
+            <div class="path-group">
+              <span class="path-label">Learner Pace &amp; Coaching</span>
+              <div class="path-pills" id="learner-pace-pills" role="group" aria-label="Choose Learner Pace">
+                <button type="button" class="path-pill active" data-pace="explorer">🌱 K–2 Playful</button>
+                <button type="button" class="path-pill" data-pace="builder">🧭 3–5 Guided</button>
+                <button type="button" class="path-pill" data-pace="accelerated">🚀 6–12 / AP Coach</button>
+              </div>
+            </div>
+
+            <div class="path-group">
+              <span class="path-label">Study Buddy Voice</span>
+              <div class="path-pills" id="classroom-buddy-pills" role="group" aria-label="Choose Study Buddy">
+                <button type="button" class="path-pill active" data-companion-pill="monkey1">🐵 Momo</button>
+                <button type="button" class="path-pill" data-companion-pill="monkey2">🐵 Bobo</button>
+                <button type="button" class="path-pill" data-companion-pill="monkey3">🐵 Kiki</button>
+                <button type="button" class="path-pill" data-companion-pill="mslin">👩‍🏫 Ms. Lin</button>
+              </div>
             </div>
           </div>
 
           <div class="path-summary-bar" id="path-summary-bar">
-            <strong>Active Mode:</strong> Year 1 · Foundations · Playful Montessori Pace — Monkeys speak slowly with gentle cheers!
+            <strong>Active Path:</strong> Year 1 · Foundations · All Courses
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- Companion Monkey Picker -->
-    <section id="companion-picker" class="section companion-section">
-      <div class="container">
-        <div class="section-header">
-          <h2 data-i18n="companionSectionTitle">Pick Your Study Buddy Monkey!</h2>
-          <p data-i18n="companionSectionSub">Choose a monkey companion to cheer you on with their own voice during flashcards and quizzes!</p>
-        </div>
-
-        <div class="companion-grid" role="radiogroup" aria-label="Choose your companion monkey">
-          <button type="button" class="companion-card active" data-companion="monkey1" aria-checked="true">
-            <div class="companion-avatar avatar-momo" aria-hidden="true">🐵</div>
-            <div class="companion-badge-row">
-              <span class="companion-num">一</span>
-              <span class="companion-voice-tag">Boy Voice</span>
-            </div>
-            <h3>Momo</h3>
-            <p data-i18n="companionMomoDesc">Energetic boy monkey · Loves red &amp; counting!</p>
-            <span class="companion-status-pill" data-companion-status="monkey1">Selected Buddy ✓</span>
+        <!-- Classroom Work Station Tabs (One Focused Montessori Work Mat at a Time!) -->
+        <div class="station-nav-grid" role="tablist" aria-label="Classroom Study Stations">
+          <button type="button" class="station-tab active" data-station="library" role="tab">
+            <span class="station-tab-icon">📚</span>
+            <span class="station-tab-title">My Classroom Library</span>
+            <span class="station-tab-sub">Collect ⭐ Gold Stars</span>
           </button>
-
-          <button type="button" class="companion-card" data-companion="monkey2" aria-checked="false">
-            <div class="companion-avatar avatar-bobo" aria-hidden="true">🐵</div>
-            <div class="companion-badge-row">
-              <span class="companion-num">二</span>
-              <span class="companion-voice-tag">Boy Voice</span>
-            </div>
-            <h3>Bobo</h3>
-            <p data-i18n="companionBoboDesc">Playful boy monkey · Loves swinging &amp; games!</p>
-            <span class="companion-status-pill" data-companion-status="monkey2">Choose Buddy</span>
+          <button type="button" class="station-tab" data-station="flashcards" role="tab">
+            <span class="station-tab-icon">🃏</span>
+            <span class="station-tab-title">Word Flashcards</span>
+            <span class="station-tab-sub">Flip &amp; Listen</span>
           </button>
-
-          <button type="button" class="companion-card" data-companion="monkey3" aria-checked="false">
-            <div class="companion-avatar avatar-kiki" aria-hidden="true">🐵</div>
-            <div class="companion-badge-row">
-              <span class="companion-num">三</span>
-              <span class="companion-voice-tag">Girl Voice</span>
-            </div>
-            <h3>Kiki</h3>
-            <p data-i18n="companionKikiDesc">Cheerful girl monkey · Loves songs &amp; stars!</p>
-            <span class="companion-status-pill" data-companion-status="monkey3">Choose Buddy</span>
+          <button type="button" class="station-tab" data-station="pyramid" role="tab">
+            <span class="station-tab-icon">🔺</span>
+            <span class="station-tab-title">Grammar Pyramid</span>
+            <span class="station-tab-sub">Build Sentences</span>
           </button>
-
-          <button type="button" class="companion-card" data-companion="mslin" aria-checked="false">
-            <div class="companion-avatar avatar-mslin" aria-hidden="true">👩‍🏫</div>
-            <div class="companion-badge-row">
-              <span class="companion-num">师</span>
-              <span class="companion-voice-tag">Teacher Voice</span>
-            </div>
-            <h3>Ms. Lin</h3>
-            <p data-i18n="companionMsLinDesc">Warm female teacher voice · Calm &amp; crystal-clear!</p>
-            <span class="companion-status-pill" data-companion-status="mslin">Choose Buddy</span>
+          <button type="button" class="station-tab" data-station="quizzes" role="tab">
+            <span class="station-tab-icon">🎯</span>
+            <span class="station-tab-title">Monkey Quizzes</span>
+            <span class="station-tab-sub">Earn Binder Stars</span>
           </button>
         </div>
       </div>
     </section>
 
-    <!-- Student's Personal Classroom Library Bookshelf -->
-    <section id="classroom-library" class="section library-section">
+    <!-- STATION 1: Student's Personal Classroom Library Bookshelf -->
+    <section id="classroom-library" class="section library-section station-panel" data-station-panel="library">
       <div class="container">
         <div class="section-header">
           <h2 id="library-heading" data-i18n="libraryTitle">My Classroom Library (我的中文书架)</h2>
@@ -697,48 +730,8 @@
       </div>
     </section>
 
-    <!-- Activity Cards -->
-    <section id="activities" class="section">
-      <div class="container">
-        <div class="section-header">
-          <h2 data-i18n="activitiesTitle">What Shall We Play Today?</h2>
-          <p data-i18n="activitiesSub">Fun Mandarin activities designed for classroom smartboards, tablets, and home practice.</p>
-        </div>
-
-        <div class="activity-grid">
-          <a href="#flashcards" class="activity-card card-coral">
-            <div class="activity-icon" aria-hidden="true">🃏</div>
-            <h3 data-i18n="actCardsTitle">Word Flashcards</h3>
-            <p data-i18n="actCardsDesc">Flip colorful cards, hear Ms. Lin's words, and collect stars!</p>
-            <span class="activity-cta" data-i18n="actCardsCta">Play Now →</span>
-          </a>
-
-          <a href="#grammar-pyramid" class="activity-card card-sunny">
-            <div class="activity-icon" aria-hidden="true">🔺</div>
-            <h3>Grammar Pyramid</h3>
-            <p>Montessori sentence building — expand from one character or radical to full fluency!</p>
-            <span class="activity-cta">Build Sentences →</span>
-          </a>
-
-          <a href="#student-quizzes" class="activity-card card-coral">
-            <div class="activity-icon" aria-hidden="true">🎯</div>
-            <h3 data-i18n="actQuizTitle">Monkey Quizzes</h3>
-            <p data-i18n="actQuizDesc">Take fun quizzes created by Ms. Lin and earn monkey stars!</p>
-            <span class="activity-cta" data-i18n="actQuizCta">Start a Quiz →</span>
-          </a>
-
-          <button type="button" id="open-dash-card-btn" class="activity-card card-jade">
-            <div class="activity-icon" aria-hidden="true">👩‍🏫</div>
-            <h3 data-i18n="actDashTitle">Ms. Lin's Dashboard</h3>
-            <p data-i18n="actDashDesc">Build quizzes, track grades, spot easy/hard questions, and organize materials.</p>
-            <span class="activity-cta" data-i18n="actDashCta">Open Dashboard →</span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Interactive Montessori Grammar Pyramid (语法金字塔) -->
-    <section id="grammar-pyramid" class="section pyramid-section">
+    <!-- STATION 3: Interactive Montessori Grammar Pyramid (语法金字塔) -->
+    <section id="grammar-pyramid" class="section pyramid-section station-panel hidden" data-station-panel="pyramid">
       <div class="container">
         <div class="section-header">
           <h2 data-i18n="pyramidTitle">Montessori Grammar Pyramid (语法金字塔)</h2>
@@ -761,8 +754,8 @@
       </div>
     </section>
 
-    <!-- Interactive Starter Flashcards -->
-    <section id="flashcards" class="section section-playful">
+    <!-- STATION 2: Interactive Starter Flashcards -->
+    <section id="flashcards" class="section section-playful station-panel hidden" data-station-panel="flashcards">
       <div class="container">
         <div class="section-header">
           <h2 data-i18n="flashTitle">Try Starter Flashcards!</h2>
@@ -807,8 +800,8 @@
       </div>
     </section>
 
-    <!-- Live Student Quiz Runner (Saves Directly to Ms. Lin's Gradebook & Difficulty Analytics!) -->
-    <section id="student-quizzes" class="section">
+    <!-- STATION 4: Live Student Quiz Runner (Saves Directly to Ms. Lin's Gradebook & Difficulty Analytics!) -->
+    <section id="student-quizzes" class="section station-panel hidden" data-station-panel="quizzes">
       <div class="container">
         <div class="section-header">
           <h2 data-i18n="studentQuizTitle">Monkey Quizzes!</h2>
@@ -1400,10 +1393,10 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=12"></script>
-  <script src="names.js?v=12"></script>
-  <script src="xlsx-reader.js?v=12"></script>
-  <script src="store.js?v=12"></script>
-  <script src="script.js?v=12"></script>
+  <script src="i18n.js?v=13"></script>
+  <script src="names.js?v=13"></script>
+  <script src="xlsx-reader.js?v=13"></script>
+  <script src="store.js?v=13"></script>
+  <script src="script.js?v=13"></script>
 </body>
 </html>
