@@ -450,7 +450,8 @@ window.Go3Store = (function () {
     };
   }
 
-  let data = load();
+  let data = null;
+  data = load();
 
   function load() {
     try {
