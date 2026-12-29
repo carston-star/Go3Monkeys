@@ -1,4 +1,4 @@
-const CACHE_NAME = "go3monkeys-offline-v4";
+const CACHE_NAME = "go3monkeys-offline-v5";
 const ASSETS = [
   "./",
   "./index.html",
