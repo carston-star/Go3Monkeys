@@ -42,11 +42,27 @@ window.Go3Store = (function () {
     "5 · Mastery Quiz",
   ];
 
+  const SHELVES = [
+    { id: "momo", label: "🐵 Momo · Everyday Basics", color: "#d92d20" },
+    { id: "bobo", label: "🐵 Bobo · Radicals & Grammar", color: "#1b56a8" },
+    { id: "kiki", label: "🐵 Kiki · Culture & Stories", color: "#1f9d8b" },
+    { id: "mslin", label: "👩‍🏫 Ms. Lin · Fluency & AP", color: "#173c73" },
+  ];
+
+  function inferShelf(series, studyYear) {
+    const s = `${series || ""} ${studyYear || ""}`.toLowerCase();
+    if (s.includes("ap") || s.includes("integrated") || s.includes("m10") || s.includes("year 4")) return "mslin";
+    if (s.includes("cp") || s.includes("culture") || s.includes("holiday") || s.includes("story")) return "kiki";
+    if (s.includes("radical") || s.includes("pyramid") || s.includes("真棒") || s.includes("grammar")) return "bobo";
+    return "momo";
+  }
+
   function createDefaultDecks() {
     return [
       {
         id: "deck-y1-greetings",
         title: "Year 1 · Greetings & Classroom (你好)",
+        shelf: "momo",
         studyYear: "Year 1 · Foundations",
         series: "M1–M3 Early Foundations",
         program: "BASIS · Simplified",
@@ -62,6 +78,7 @@ window.Go3Store = (function () {
       {
         id: "deck-y2-radicals",
         title: "Year 2 · Montessori 虫 Radical Family (昆虫)",
+        shelf: "bobo",
         studyYear: "Year 2 · Developing",
         series: "Montessori Radicals & Pyramids",
         program: "Both Programs",
@@ -75,8 +92,24 @@ window.Go3Store = (function () {
         ],
       },
       {
+        id: "deck-kiki-holidays",
+        title: "Year 1–2 · Chinese Festivals & Culture (节日文化)",
+        shelf: "kiki",
+        studyYear: "Year 2 · Developing",
+        series: "CP Culture & Stories",
+        program: "Both Programs",
+        cards: [
+          { emoji: "🧧", hanzi: "春节", pinyin: "chūn jié", meaning: "Chinese New Year", hint: "春 (spring) + 节 (festival) — also called 过年!" },
+          { emoji: "🥟", hanzi: "饺子", pinyin: "jiǎo zi", meaning: "Dumplings", hint: "Shaped like ancient gold ingots (元宝) for good luck!" },
+          { emoji: "🥮", hanzi: "中秋节", pinyin: "zhōng qiū jié", meaning: "Mid-Autumn Festival", hint: "Celebrated under the full moon with mooncakes (月饼)." },
+          { emoji: "🐉", hanzi: "中国龙", pinyin: "zhōng guó lóng", meaning: "Chinese Dragon", hint: "A symbol of wisdom, rain, and good fortune!" },
+          { emoji: "🍵", hanzi: "中国茶", pinyin: "zhōng guó chá", meaning: "Chinese Tea", hint: "Notice the grass radical 艹 on top of 茶 — tea comes from leaves!" },
+        ],
+      },
+      {
         id: "deck-y3-integrated",
         title: "Year 3 · Daily Life & Travel (日常生活)",
+        shelf: "mslin",
         studyYear: "Year 3 · Connecting",
         series: "Integrated Chinese",
         program: "BASIS · Simplified",
@@ -91,6 +124,7 @@ window.Go3Store = (function () {
       {
         id: "deck-ap-culture",
         title: "AP Chinese · Science, Culture & Global Themes",
+        shelf: "mslin",
         studyYear: "AP Chinese · Advanced",
         series: "AP Chinese (6 Themes)",
         program: "Both Programs",
@@ -110,8 +144,9 @@ window.Go3Store = (function () {
       {
         id: "pyr-y1-family",
         title: "Year 1 · Family Pyramid (家人金字塔)",
+        shelf: "momo",
         studyYear: "Year 1 · Foundations",
-        series: "Montessori Radicals & Pyramids",
+        series: "M1–M3 Early Foundations",
         steps: [
           { hanzi: "家", pinyin: "jiā", english: "home / family" },
           { hanzi: "我家", pinyin: "wǒ jiā", english: "my family" },
@@ -122,6 +157,7 @@ window.Go3Store = (function () {
       {
         id: "pyr-y2-insect",
         title: "Year 2 · Montessori 虫 Radical Pyramid",
+        shelf: "bobo",
         studyYear: "Year 2 · Developing",
         series: "Montessori Radicals & Pyramids",
         steps: [
@@ -132,8 +168,22 @@ window.Go3Store = (function () {
         ],
       },
       {
+        id: "pyr-kiki-festival",
+        title: "Year 2 · Chinese New Year Pyramid (春节金字塔)",
+        shelf: "kiki",
+        studyYear: "Year 2 · Developing",
+        series: "CP Culture & Stories",
+        steps: [
+          { hanzi: "春节", pinyin: "chūn jié", english: "Chinese New Year" },
+          { hanzi: "包饺子", pinyin: "bāo jiǎo zi", english: "make dumplings" },
+          { hanzi: "春节的时候我们包饺子", pinyin: "chūn jié de shí hou wǒ men bāo jiǎo zi", english: "During Chinese New Year we make dumplings" },
+          { hanzi: "春节的时候，全家人一起包饺子，真开心！", pinyin: "chūn jié de shí hou, quán jiā rén yì qǐ bāo jiǎo zi, zhēn kāi xīn!", english: "During Chinese New Year, the whole family makes dumplings together — so happy!" },
+        ],
+      },
+      {
         id: "pyr-y3-weekend",
         title: "Year 3 · Cause & Plan Pyramid (周末计划)",
+        shelf: "bobo",
         studyYear: "Year 3 · Connecting",
         series: "中文真棒 (Amazing Chinese)",
         steps: [
@@ -145,6 +195,7 @@ window.Go3Store = (function () {
       {
         id: "pyr-ap-tech",
         title: "AP Chinese · Science & Tech Argument Pyramid",
+        shelf: "mslin",
         studyYear: "AP Chinese · Advanced",
         series: "AP Chinese (6 Themes)",
         steps: [
@@ -173,6 +224,7 @@ window.Go3Store = (function () {
         {
           id: "quiz-greetings-1",
           title: "Unit 1: Everyday Greetings (问候)",
+          shelf: "momo",
           program: "BASIS · Simplified",
           studyYear: "Year 1 · Foundations",
           series: "M1–M3 Early Foundations",
@@ -221,6 +273,7 @@ window.Go3Store = (function () {
         {
           id: "quiz-numbers-1",
           title: "Unit 2: Numbers 1–10 (数字)",
+          shelf: "momo",
           program: "Both Programs",
           studyYear: "Year 1 · Foundations",
           series: "M1–M3 Early Foundations",
@@ -258,8 +311,94 @@ window.Go3Store = (function () {
           ],
         },
         {
+          id: "quiz-kiki-festivals",
+          title: "Chinese Festivals & Culture (中国节日)",
+          shelf: "kiki",
+          program: "Both Programs",
+          studyYear: "Year 2 · Developing",
+          series: "CP Culture & Stories",
+          grade: "Year 2 · Developing",
+          unit: "CP Culture · Festivals",
+          createdAt: "2026-10-05T09:00:00.000Z",
+          questions: [
+            {
+              id: "q-kf1",
+              prompt: "Which food is traditionally eaten for Chinese New Year (春节)?",
+              hanzi: "饺子",
+              pinyin: "jiǎo zi",
+              audioText: "饺子",
+              options: ["饺子 (Dumplings)", "汉堡 (Burger)", "披萨 (Pizza)", "沙拉 (Salad)"],
+              correctIndex: 0,
+            },
+            {
+              id: "q-kf2",
+              prompt: "What does 中秋节 (Zhōngqiūjié) celebrate?",
+              hanzi: "中秋节",
+              pinyin: "zhōng qiū jié",
+              audioText: "中秋节",
+              options: ["Spring rain", "Mid-Autumn full moon & family reunion", "Summer swimming", "First day of school"],
+              correctIndex: 1,
+            },
+            {
+              id: "q-kf3",
+              prompt: "What radical on top of 茶 (tea) tells you it comes from a plant?",
+              hanzi: "茶",
+              pinyin: "chá",
+              audioText: "茶",
+              options: ["氵 (water)", "艹 (grass/plant)", "虫 (insect)", "火 (fire)"],
+              correctIndex: 1,
+            },
+          ],
+        },
+        {
+          id: "quiz-bobo-radicals",
+          title: "Montessori 虫 Radical Challenge (虫部生词)",
+          shelf: "bobo",
+          program: "Both Programs",
+          studyYear: "Year 2 · Developing",
+          series: "Montessori Radicals & Pyramids",
+          grade: "Year 2 · Developing",
+          unit: "Radicals · 虫部",
+          createdAt: "2026-10-08T09:00:00.000Z",
+          questions: [
+            {
+              id: "q-br1",
+              prompt: "Which word means 'butterfly'?",
+              hanzi: "蝴蝶",
+              pinyin: "hú dié",
+              audioText: "蝴蝶",
+              options: ["青蛙 (qīng wā)", "蝴蝶 (hú dié)", "蚂蚁 (mǎ yǐ)", "蜗牛 (wō niú)"],
+              correctIndex: 1,
+            },
+            {
+              id: "q-br2",
+              prompt: "What is the difference between 蜜蜂 and 蜂蜜?",
+              hanzi: "蜜蜂 · 蜂蜜",
+              pinyin: "mì fēng · fēng mì",
+              audioText: "蜜蜂，蜂蜜",
+              options: [
+                "蜜蜂 = honeybee, 蜂蜜 = honey",
+                "They mean the exact same thing",
+                "蜜蜂 = flower, 蜂蜜 = garden",
+                "蜜蜂 = frog, 蜂蜜 = pond",
+              ],
+              correctIndex: 0,
+            },
+            {
+              id: "q-br3",
+              prompt: "What does the radical 虫 help you recognize?",
+              hanzi: "虫",
+              pinyin: "chóng",
+              audioText: "虫",
+              options: ["Numbers", "Insects and small creatures", "Weather", "Vehicles"],
+              correctIndex: 1,
+            },
+          ],
+        },
+        {
           id: "quiz-ap-culture-1",
           title: "AP Chinese · Culture & Tech Check (科技与文化)",
+          shelf: "mslin",
           program: "Both Programs",
           studyYear: "AP Chinese · Advanced",
           series: "AP Chinese (6 Themes)",
@@ -513,6 +652,7 @@ window.Go3Store = (function () {
     const clean = {
       id: deck.id || uid("deck"),
       title: deck.title.trim(),
+      shelf: deck.shelf || inferShelf(deck.series, deck.studyYear),
       studyYear: deck.studyYear || "Year 1 · Foundations",
       series: deck.series || "M1–M3 Early Foundations",
       program: deck.program || "BASIS · Simplified",
@@ -531,10 +671,82 @@ window.Go3Store = (function () {
     return clean;
   }
 
+  function upsertPyramid(pyr) {
+    if (!Array.isArray(data.pyramids)) data.pyramids = [];
+    const clean = {
+      id: pyr.id || uid("pyr"),
+      title: pyr.title.trim(),
+      shelf: pyr.shelf || inferShelf(pyr.series, pyr.studyYear),
+      studyYear: pyr.studyYear || "Year 1 · Foundations",
+      series: pyr.series || "Montessori Radicals & Pyramids",
+      steps: (pyr.steps || []).map((s) => ({
+        hanzi: (s.hanzi || "").trim(),
+        pinyin: (s.pinyin || "").trim(),
+        english: (s.english || "").trim(),
+      })).filter((s) => s.hanzi),
+    };
+    if (clean.steps.length === 0) return null;
+    const idx = data.pyramids.findIndex((p) => p.id === clean.id);
+    if (idx >= 0) data.pyramids[idx] = clean;
+    else data.pyramids.unshift(clean);
+    save();
+    return clean;
+  }
+
+  // Student Classroom Library: returns every quiz/module with this student's best score & Gold Star status!
+  function getStudentNames() {
+    const set = new Set();
+    (data.submissions || []).forEach((s) => {
+      if (s.studentName && s.studentName.trim()) set.add(s.studentName.trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }
+
+  function getStudentLibrary(studentName) {
+    const norm = (studentName || "").trim().toLowerCase();
+    return (data.quizzes || []).map((quiz) => {
+      const shelf = quiz.shelf || inferShelf(quiz.series, quiz.studyYear);
+      const matchingSubs = norm
+        ? (data.submissions || []).filter(
+            (s) => s.quizId === quiz.id && (s.studentName || "").trim().toLowerCase() === norm
+          )
+        : [];
+      let bestPercent = null;
+      let bestScore = null;
+      let bestTotal = quiz.questions.length;
+      let lastDate = null;
+
+      matchingSubs.forEach((s) => {
+        if (bestPercent === null || s.percent > bestPercent) {
+          bestPercent = s.percent;
+          bestScore = s.score;
+          bestTotal = s.total;
+        }
+        if (!lastDate || s.date > lastDate) lastDate = s.date;
+      });
+
+      return {
+        quizId: quiz.id,
+        title: quiz.title,
+        shelf,
+        studyYear: quiz.studyYear || quiz.grade || "Year 1 · Foundations",
+        series: quiz.series || "General",
+        attempts: matchingSubs.length,
+        taken: matchingSubs.length > 0,
+        bestPercent,
+        bestScore,
+        bestTotal,
+        goldStar: bestPercent === 100,
+        lastDate,
+      };
+    });
+  }
+
   function upsertQuiz(quiz) {
     const cleanQuiz = {
       id: quiz.id || uid("quiz"),
       title: quiz.title.trim(),
+      shelf: quiz.shelf || inferShelf(quiz.series, quiz.studyYear),
       program: (quiz.program || "BASIS · Simplified").trim(),
       studyYear: (quiz.studyYear || "Year 1 · Foundations").trim(),
       series: (quiz.series || "M1–M3 Early Foundations").trim(),
@@ -560,7 +772,7 @@ window.Go3Store = (function () {
   }
 
   // Generate an automatic multiple-choice quiz from imported Excel vocabulary rows!
-  function createQuizFromVocab({ title, studyYear, series, program, vocabItems, maxQuestions = 10 }) {
+  function createQuizFromVocab({ title, shelf, studyYear, series, program, vocabItems, maxQuestions = 10 }) {
     if (!vocabItems || vocabItems.length < 2) return null;
     const pool = vocabItems.slice(0, Math.min(vocabItems.length, maxQuestions));
     const questions = pool.map((item) => {
@@ -590,6 +802,7 @@ window.Go3Store = (function () {
 
     return upsertQuiz({
       title,
+      shelf: shelf || inferShelf(series, studyYear),
       program,
       studyYear,
       series,
@@ -856,13 +1069,18 @@ window.Go3Store = (function () {
     CURRICULUM_SERIES,
     AP_THEMES,
     MONTESSORI_STAGES,
+    SHELVES,
+    inferShelf,
     getApScore,
     getData,
     getQuizzes,
     getQuizById,
     getDecks,
     getPyramids,
+    getStudentNames,
+    getStudentLibrary,
     upsertDeck,
+    upsertPyramid,
     upsertQuiz,
     createQuizFromVocab,
     deleteQuiz,
