@@ -93,23 +93,23 @@
   const characterVoiceProfiles = {
     mslin: {
       gender: "female",
-      preferredNames: ["xiaoxiao", "hsiaochen", "google 普通话", "meijia", "ting-ting", "tingting", "huihui"],
+      preferredNames: ["xiaoxiao", "hsiaochen", "google 普通话", "meijia", "tingting", "ting-ting", "huihui"],
       pitch: 1.0,
       rate: 0.86,
       fallbackPitch: 1.0,
       fallbackRate: 0.85,
     },
     monkey1: {
-      // Momo — energetic boy monkey
+      // Momo — energetic boy monkey (Mandarin ONLY — never Cantonese)
       gender: "male",
-      preferredNames: ["yunxi", "yunjian", "kangkang", "yunjhe", "zhiwei", "danny", "yunyang"],
+      preferredNames: ["yunxi", "yunjian", "kangkang", "yunjhe", "zhiwei", "yunyang"],
       pitch: 1.08,
       rate: 0.96,
       fallbackPitch: 0.88,
       fallbackRate: 0.95,
     },
     monkey2: {
-      // Bobo — playful boy monkey (distinct warm voice from Momo)
+      // Bobo — playful boy monkey (Mandarin ONLY)
       gender: "male",
       preferredNames: ["yunyang", "yunjhe", "zhiwei", "kangkang", "yunjian", "yunxi"],
       pitch: 0.92,
@@ -118,7 +118,7 @@
       fallbackRate: 0.88,
     },
     monkey3: {
-      // Kiki — bright, sweet girl monkey (gentle natural pitch — avoids digitized artifacts)
+      // Kiki — bright, sweet girl monkey (Mandarin ONLY, natural pitch)
       gender: "female",
       preferredNames: ["xiaoyi", "hsiaoyu", "xiaoxiao", "google 普通话", "yaoyao", "hanhan", "hsiaochen"],
       pitch: 1.12,
@@ -207,13 +207,39 @@
     window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
   }
 
+  function isMandarinVoice(voice) {
+    const lang = (voice.lang || "").toLowerCase().replace("_", "-");
+    const name = (voice.name || "").toLowerCase();
+
+    // Strictly exclude Cantonese / Hong Kong / Macau voices on iOS, Android, and Windows
+    if (
+      lang.includes("hk") ||
+      lang.includes("mo") ||
+      lang.startsWith("yue") ||
+      /cantonese|hong\s*kong|粤|粵|sinji|sin-ji|hiugaai|hiumaan|wanlung|danny|tracy|shanshan/.test(name)
+    ) {
+      return false;
+    }
+
+    // Accept Mandarin locales (zh-CN, zh-TW, zh-SG, zh-Hans, zh-Hant, cmn, or generic zh)
+    return (
+      lang === "zh" ||
+      lang.startsWith("zh-cn") ||
+      lang.startsWith("zh-tw") ||
+      lang.startsWith("zh-sg") ||
+      lang.startsWith("zh-hans") ||
+      lang.startsWith("zh-hant") ||
+      lang.startsWith("cmn")
+    );
+  }
+
   function pickVoiceForCharacter(charKey) {
     refreshVoices();
     const profile = characterVoiceProfiles[charKey] || characterVoiceProfiles.mslin;
     const preferredLang = I18n.speechLang().toLowerCase(); // zh-cn or zh-tw
 
-    const zhVoices = cachedVoices.filter((v) => (v.lang || "").toLowerCase().startsWith("zh"));
-    if (zhVoices.length === 0) {
+    const mandarinVoices = cachedVoices.filter(isMandarinVoice);
+    if (mandarinVoices.length === 0) {
       return { voice: null, matchedGender: false };
     }
 
@@ -229,12 +255,14 @@
         return score(a) - score(b);
       });
 
-    // Prefer voices matching current script locale (zh-CN for Simplified, zh-TW for Traditional), then all zh
+    // Prefer voices matching current script locale (zh-CN for Simplified, zh-TW for Traditional), then all Mandarin
     const localeVoices = rankNatural(
-      zhVoices.filter((v) => (v.lang || "").toLowerCase().startsWith(preferredLang))
+      mandarinVoices.filter((v) =>
+        (v.lang || "").toLowerCase().replace("_", "-").startsWith(preferredLang)
+      )
     );
-    const allZhRanked = rankNatural(zhVoices);
-    const orderedPools = localeVoices.length > 0 ? [localeVoices, allZhRanked] : [allZhRanked];
+    const allMandarinRanked = rankNatural(mandarinVoices);
+    const orderedPools = localeVoices.length > 0 ? [localeVoices, allMandarinRanked] : [allMandarinRanked];
 
     for (const pool of orderedPools) {
       for (const kw of profile.preferredNames) {
@@ -245,11 +273,11 @@
       }
     }
 
-    // Secondary gender hint match in voice name
+    // Secondary gender hint match in Mandarin voice name
     const genderRegex =
       profile.gender === "male"
-        ? /\b(male|man|boy|yun|kang|zhiwei|danny)\b/i
-        : /\b(female|woman|girl|xiao|hsiao|hui|yao|mei|ting|han)\b/i;
+        ? /\b(male|man|boy|yun|kang|zhiwei|li-mu|limu)\b/i
+        : /\b(female|woman|girl|xiao|hsiao|hui|yao|mei|ting|han|yu-shu)\b/i;
 
     for (const pool of orderedPools) {
       const hit = pool.find((v) => genderRegex.test(v.name || ""));
@@ -258,7 +286,7 @@
       }
     }
 
-    // Fallback: spread characters across available zh voices if multiple exist
+    // Fallback: use the best Mandarin voice for the active locale and differentiate cleanly via pitch/rate
     const pool = orderedPools[0];
     const indexMap = { mslin: 0, monkey1: 1, monkey2: 2, monkey3: 3 };
     const idx = (indexMap[charKey] || 0) % pool.length;
