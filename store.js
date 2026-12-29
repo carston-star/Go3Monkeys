@@ -321,7 +321,7 @@ window.Go3Store = (function () {
     save();
   }
 
-  function addSubmission({ quizId, studentName, answers }) {
+  function addSubmission({ quizId, studentName, answers, companion }) {
     const quiz = getQuizById(quizId);
     if (!quiz) return null;
 
@@ -337,6 +337,7 @@ window.Go3Store = (function () {
       id: uid("sub"),
       quizId,
       studentName: studentName.trim() || "Student",
+      companion: companion || "monkey1",
       date: new Date().toISOString(),
       answers,
       score,

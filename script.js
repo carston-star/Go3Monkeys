@@ -88,12 +88,94 @@
     { emoji: "👋", hans: "再见", hant: "再見", pinyin: "Zàijiàn", meaning: "Goodbye" },
   ];
 
+  // Companion Monkey Profiles (Voice Gender + Pitch/Rate + Personality)
+  const COMPANION_KEY = "go3monkeys_companion_monkey";
+  const characterVoiceProfiles = {
+    mslin: {
+      gender: "female",
+      preferredNames: ["xiaoxiao", "hsiaochen", "huihui", "meijia", "ting-ting", "tingting", "yaoyao", "google 普通话"],
+      pitch: 1.06,
+      rate: 0.86,
+      fallbackPitch: 1.08,
+      fallbackRate: 0.85,
+    },
+    monkey1: {
+      // Momo — energetic boy monkey
+      gender: "male",
+      preferredNames: ["yunxi", "yunjian", "kangkang", "yunjhe", "zhiwei", "danny", "yunyang"],
+      pitch: 1.24,
+      rate: 0.96,
+      fallbackPitch: 0.78,
+      fallbackRate: 0.98,
+    },
+    monkey2: {
+      // Bobo — playful boy monkey (distinct voice/pitch from Momo!)
+      gender: "male",
+      preferredNames: ["yunyang", "yunjhe", "zhiwei", "kangkang", "yunjian", "yunxi"],
+      pitch: 0.92,
+      rate: 0.9,
+      fallbackPitch: 0.62,
+      fallbackRate: 0.88,
+    },
+    monkey3: {
+      // Kiki — bubbly girl monkey (distinct higher girl voice from Ms. Lin!)
+      gender: "female",
+      preferredNames: ["xiaoyi", "hsiaoyu", "yaoyao", "hanhan", "xiaoxiao", "hsiaochen"],
+      pitch: 1.46,
+      rate: 1.02,
+      fallbackPitch: 1.52,
+      fallbackRate: 1.02,
+    },
+  };
+
+  const companionMeta = {
+    monkey1: {
+      id: "monkey1",
+      name: { "en-hans": "Momo", "en-hant": "Momo", "zh-hans": "莫莫", "zh-hant": "莫莫" },
+      icon: "🐵🔴",
+      badge: "一",
+      greetHans: "太棒了！我是莫莫，我们一起学中文吧！",
+      greetHant: "太棒了！我是莫莫，我們一起學中文吧！",
+      greetEn: "Awesome! I'm Momo — let's learn Chinese together!",
+    },
+    monkey2: {
+      id: "monkey2",
+      name: { "en-hans": "Bobo", "en-hant": "Bobo", "zh-hans": "波波", "zh-hant": "波波" },
+      icon: "🐵🟡",
+      badge: "二",
+      greetHans: "耶！我是波波，我们一起闯关吧！",
+      greetHant: "耶！我是波波，我們一起闖關吧！",
+      greetEn: "Yay! I'm Bobo — let's swing into learning!",
+    },
+    monkey3: {
+      id: "monkey3",
+      name: { "en-hans": "Kiki", "en-hant": "Kiki", "zh-hans": "奇奇", "zh-hant": "奇奇" },
+      icon: "🐵🎀",
+      badge: "三",
+      greetHans: "你好呀！我是奇奇，一起收集星星吧！",
+      greetHant: "你好呀！我是奇奇，一起收集星星吧！",
+      greetEn: "Hi there! I'm Kiki — let's collect stars together!",
+    },
+  };
+
+  function loadCompanion() {
+    try {
+      const saved = localStorage.getItem(COMPANION_KEY);
+      if (companionMeta[saved]) return saved;
+    } catch (_) {}
+    return "monkey1";
+  }
+
+  let selectedCompanion = loadCompanion();
+  let cachedVoices = [];
+
   // App UI state
   let activeView = "student"; // "student" | "dashboard"
   let activeTab = "overview";
   let analyticsDiffFilter = "all";
   let soundEnabled = true;
   let lastLineObj = characterLines.mslin[0];
+  let lastSpeakerKey = "mslin";
   const lineIndexByChar = { mslin: 0, monkey1: 0, monkey2: 0, monkey3: 0 };
 
   // Flashcards state
@@ -113,25 +195,156 @@
   let deferredInstallPrompt = null;
 
   // =========================================================
-  // 2. SPEECH SYNTHESIS (Mandarin Simplified zh-CN / Traditional zh-TW)
+  // 2. MULTI-VOICE SPEECH SYNTHESIS (Female Ms. Lin + Boy/Girl Monkeys)
   // =========================================================
-  function speakMandarin(text, force = false) {
+  function refreshVoices() {
+    if ("speechSynthesis" in window) {
+      cachedVoices = window.speechSynthesis.getVoices() || [];
+    }
+  }
+  refreshVoices();
+  if ("speechSynthesis" in window && typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+  }
+
+  function pickVoiceForCharacter(charKey) {
+    refreshVoices();
+    const profile = characterVoiceProfiles[charKey] || characterVoiceProfiles.mslin;
+    const preferredLang = I18n.speechLang().toLowerCase(); // zh-cn or zh-tw
+
+    const zhVoices = cachedVoices.filter((v) => (v.lang || "").toLowerCase().startsWith("zh"));
+    if (zhVoices.length === 0) {
+      return { voice: null, matchedGender: false };
+    }
+
+    // Prefer voices matching current script locale (zh-CN for Simplified, zh-TW for Traditional), then all zh
+    const localeVoices = zhVoices.filter((v) => (v.lang || "").toLowerCase().startsWith(preferredLang));
+    const orderedPools = localeVoices.length > 0 ? [localeVoices, zhVoices] : [zhVoices];
+
+    for (const pool of orderedPools) {
+      for (const kw of profile.preferredNames) {
+        const hit = pool.find((v) => (v.name || "").toLowerCase().includes(kw));
+        if (hit) {
+          return { voice: hit, matchedGender: true };
+        }
+      }
+    }
+
+    // Secondary gender hint match in voice name
+    const genderRegex =
+      profile.gender === "male"
+        ? /\b(male|man|boy|yun|kang|zhiwei|danny)\b/i
+        : /\b(female|woman|girl|xiao|hsiao|hui|yao|mei|ting|han)\b/i;
+
+    for (const pool of orderedPools) {
+      const hit = pool.find((v) => genderRegex.test(v.name || ""));
+      if (hit) {
+        return { voice: hit, matchedGender: true };
+      }
+    }
+
+    // Fallback: spread characters across available zh voices if multiple exist
+    const pool = orderedPools[0];
+    const indexMap = { mslin: 0, monkey1: 1, monkey2: 2, monkey3: 3 };
+    const idx = (indexMap[charKey] || 0) % pool.length;
+    return { voice: pool[idx], matchedGender: false };
+  }
+
+  function speakMandarin(text, force = false, charKey = "mslin") {
     if ((!soundEnabled && !force) || !text || !("speechSynthesis" in window)) return;
-    const preferred = I18n.speechLang();
+    const profile = characterVoiceProfiles[charKey] || characterVoiceProfiles.mslin;
+    const { voice, matchedGender } = pickVoiceForCharacter(charKey);
+
     const utterance = new SpeechSynthesisUtterance(text);
-    const voices = window.speechSynthesis.getVoices();
-    const voice =
-      voices.find((v) => v.lang === preferred) ||
-      voices.find((v) => v.lang.startsWith("zh"));
     if (voice) {
       utterance.voice = voice;
       utterance.lang = voice.lang;
     } else {
-      utterance.lang = preferred;
+      utterance.lang = I18n.speechLang();
     }
-    utterance.rate = 0.85;
+
+    utterance.pitch = matchedGender ? profile.pitch : profile.fallbackPitch;
+    utterance.rate = matchedGender ? profile.rate : profile.fallbackRate;
+
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
+  }
+
+  function getCompanionName(key = selectedCompanion) {
+    const meta = companionMeta[key] || companionMeta.monkey1;
+    return meta.name[I18n.getMode()] || meta.name["en-hans"];
+  }
+
+  function updateCompanionUI(customMessage) {
+    const meta = companionMeta[selectedCompanion] || companionMeta.monkey1;
+    const buddyName = getCompanionName(selectedCompanion);
+
+    // Update Picker Cards
+    document.querySelectorAll(".companion-card").forEach((card) => {
+      const isSelected = card.dataset.companion === selectedCompanion;
+      card.classList.toggle("active", isSelected);
+      card.setAttribute("aria-checked", String(isSelected));
+      const pill = card.querySelector("[data-companion-status]");
+      if (pill) {
+        pill.textContent = isSelected ? I18n.t("companionSelected") : I18n.t("companionPickBtn");
+      }
+    });
+
+    // Sync Quiz Companion Dropdown
+    const qCompSelect = document.getElementById("student-companion-select");
+    if (qCompSelect) qCompSelect.value = selectedCompanion;
+
+    // Update Flashcard Buddy Banner
+    const flashIcon = document.getElementById("flash-buddy-icon");
+    const flashMsg = document.getElementById("flash-buddy-msg");
+    if (flashIcon) flashIcon.textContent = meta.icon;
+    if (flashMsg) {
+      flashMsg.textContent =
+        customMessage || `${buddyName} (${meta.badge}) is studying with you!`;
+    }
+
+    // Update Flashcard Buddy Listen Button
+    const buddySpeakBtn = document.getElementById("speak-buddy-btn");
+    if (buddySpeakBtn) {
+      buddySpeakBtn.textContent = `🐵 ${buddyName}`;
+    }
+
+    // Update Quiz Buddy Banner
+    const quizIcon = document.getElementById("quiz-buddy-icon");
+    const quizMsg = document.getElementById("quiz-buddy-msg");
+    if (quizIcon) quizIcon.textContent = meta.icon;
+    if (quizMsg && !customMessage) {
+      quizMsg.textContent = `${buddyName} (${meta.badge}): ${I18n.scriptText("加油！你能行！", "加油！你能行！")}`;
+    }
+  }
+
+  function popBanner(id, message) {
+    const banner = document.getElementById(id);
+    if (!banner) return;
+    const msgEl = banner.querySelector(".buddy-banner-text");
+    if (msgEl && message) msgEl.textContent = message;
+    banner.classList.remove("buddy-pop");
+    void banner.offsetWidth;
+    banner.classList.add("buddy-pop");
+    setTimeout(() => banner.classList.remove("buddy-pop"), 450);
+  }
+
+  function selectCompanion(monkeyKey, speakGreeting = true) {
+    if (!companionMeta[monkeyKey]) return;
+    selectedCompanion = monkeyKey;
+    try {
+      localStorage.setItem(COMPANION_KEY, monkeyKey);
+    } catch (_) {}
+
+    const meta = companionMeta[monkeyKey];
+    const greetText = I18n.scriptText(meta.greetHans, meta.greetHant);
+    updateCompanionUI(`${getCompanionName(monkeyKey)}: ${greetText}`);
+    popBanner("flashcard-buddy-banner");
+    popCharacter(monkeyKey);
+
+    if (speakGreeting) {
+      speakMandarin(greetText, false, monkeyKey);
+    }
   }
 
   // =========================================================
@@ -168,6 +381,7 @@
 
     updateSoundButtonLabel();
     renderSpeechBanner(lastLineObj);
+    updateCompanionUI();
     renderCard();
     renderStudentQuizSelector();
     if (activeQuiz && !document.getElementById("quiz-active-panel").classList.contains("hidden")) {
@@ -263,10 +477,11 @@
     const idx = lineIndexByChar[charKey] % lines.length;
     const line = lines[idx];
     lineIndexByChar[charKey] = (idx + 1) % lines.length;
+    lastSpeakerKey = charKey;
     renderSpeechBanner(line);
     popCharacter(charKey);
     triggerSparkles();
-    speakMandarin(I18n.scriptText(line.hans, line.hant));
+    speakMandarin(I18n.scriptText(line.hans, line.hant), false, charKey);
   }
 
   function cheerTogether() {
@@ -277,6 +492,7 @@
     const cheerLine = {
       speaker: {
         "en-hans": "Ms. Lin & Go3Monkeys",
+        "en-hant": "Ms. Lin & Go3Monkeys",
         "zh-hans": "林老师和三只小猴子",
         "zh-hant": "林老師和三隻小猴子",
       },
@@ -285,8 +501,9 @@
       pinyin: "Yī, èr, sān, jiāyóu!",
       english: "1, 2, 3 — You can do it!",
     };
+    lastSpeakerKey = selectedCompanion;
     renderSpeechBanner(cheerLine);
-    speakMandarin(cheerLine.hans);
+    speakMandarin(cheerLine.hans, false, selectedCompanion);
   }
 
   // =========================================================
@@ -336,6 +553,10 @@
     }
 
     const nameInput = document.getElementById("student-name-input");
+    const companionSelect = document.getElementById("student-companion-select");
+    if (companionSelect && companionMeta[companionSelect.value]) {
+      selectCompanion(companionSelect.value, false);
+    }
     activeStudentName = (nameInput.value || "").trim() || "Guest Student";
     activeQuiz = quiz;
     quizQIndex = 0;
@@ -346,6 +567,7 @@
     document.getElementById("quiz-result-panel").classList.add("hidden");
     document.getElementById("quiz-active-panel").classList.remove("hidden");
 
+    updateCompanionUI();
     renderActiveQuizQuestion();
   }
 
@@ -384,10 +606,16 @@
       if (idx === q.correctIndex) btn.classList.add("opt-correct");
     });
 
+    const buddyName = getCompanionName(selectedCompanion);
     if (pickedIdx === q.correctIndex) {
-      speakMandarin("太棒了");
+      const cheerText = I18n.scriptText("太棒了！", "太棒了！");
+      popBanner("quiz-buddy-banner", `${buddyName}: ${cheerText} Awesome!`);
+      speakMandarin(cheerText, false, selectedCompanion);
     } else {
       clickedBtn.classList.add("opt-wrong");
+      const encText = I18n.scriptText("没关系，加油！", "沒關係，加油！");
+      popBanner("quiz-buddy-banner", `${buddyName}: ${encText} Keep going!`);
+      speakMandarin(encText, false, selectedCompanion);
     }
 
     setTimeout(() => {
@@ -405,17 +633,21 @@
     const sub = Store.addSubmission({
       quizId: activeQuiz.id,
       studentName: activeStudentName,
+      companion: selectedCompanion,
       answers: quizAnswers,
     });
+
+    const buddyName = getCompanionName(selectedCompanion);
+    const meta = companionMeta[selectedCompanion] || companionMeta.monkey1;
 
     document.getElementById("quiz-active-panel").classList.add("hidden");
     document.getElementById("quiz-result-panel").classList.remove("hidden");
 
-    document.getElementById("quiz-result-heading").textContent = `${I18n.t("quizDoneTitle")} ${sub.studentName}!`;
-    document.getElementById("quiz-result-score").textContent = `${sub.score} / ${sub.total} (${sub.percent}%)`;
+    document.getElementById("quiz-result-heading").textContent = `${I18n.t("quizDoneTitle")} ${sub.studentName} & ${buddyName}!`;
+    document.getElementById("quiz-result-score").textContent = `${meta.icon} ${sub.score} / ${sub.total} (${sub.percent}%)`;
     document.getElementById("quiz-result-note").textContent =
       "Score saved automatically to Ms. Lin's Gradebook & Question Difficulty Analyzer!";
-    speakMandarin("太棒了");
+    speakMandarin(I18n.scriptText("太棒了！你做得真好！", "太棒了！你做得真好！"), false, selectedCompanion);
   }
 
   // =========================================================
@@ -895,13 +1127,22 @@
   });
   document.getElementById("cheer-btn").addEventListener("click", cheerTogether);
   document.getElementById("replay-speech-btn").addEventListener("click", () => {
-    speakMandarin(I18n.scriptText(lastLineObj.hans, lastLineObj.hant), true);
+    speakMandarin(I18n.scriptText(lastLineObj.hans, lastLineObj.hant), true, lastSpeakerKey);
   });
   document.getElementById("sound-toggle-btn").addEventListener("click", () => {
     soundEnabled = !soundEnabled;
     updateSoundButtonLabel();
     if (!soundEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
   });
+
+  // Companion Monkey Picker Events
+  document.querySelectorAll(".companion-card").forEach((card) => {
+    card.addEventListener("click", () => selectCompanion(card.dataset.companion, true));
+  });
+  const quizCompSelect = document.getElementById("student-companion-select");
+  if (quizCompSelect) {
+    quizCompSelect.addEventListener("change", () => selectCompanion(quizCompSelect.value, true));
+  }
 
   // Flashcards
   document.getElementById("flashcard").addEventListener("click", () => {
@@ -910,6 +1151,9 @@
       revealedCards.add(currentCardIndex);
       starsEarned += 1;
       document.getElementById("stars-count").textContent = String(starsEarned);
+      const buddyName = getCompanionName(selectedCompanion);
+      popBanner("flashcard-buddy-banner", `${buddyName}: ${I18n.scriptText("太棒了！", "太棒了！")} ⭐ +1 Star!`);
+      speakMandarin(I18n.scriptText("太棒了", "太棒了"), false, selectedCompanion);
     }
     renderCard();
   });
@@ -925,7 +1169,12 @@
   });
   document.getElementById("speak-btn").addEventListener("click", () => {
     const item = vocabulary[currentCardIndex];
-    speakMandarin(I18n.scriptText(item.hans, item.hant), true);
+    speakMandarin(I18n.scriptText(item.hans, item.hant), true, "mslin");
+  });
+  document.getElementById("speak-buddy-btn").addEventListener("click", () => {
+    const item = vocabulary[currentCardIndex];
+    popBanner("flashcard-buddy-banner", `${getCompanionName(selectedCompanion)}: ${I18n.scriptText(item.hans, item.hant)}!`);
+    speakMandarin(I18n.scriptText(item.hans, item.hant), true, selectedCompanion);
   });
 
   // Student Quiz Runner
@@ -933,7 +1182,7 @@
   document.getElementById("quiz-audio-btn").addEventListener("click", () => {
     if (!activeQuiz) return;
     const q = activeQuiz.questions[quizQIndex];
-    speakMandarin(I18n.scriptText(q.audioText || q.hanzi), true);
+    speakMandarin(I18n.scriptText(q.audioText || q.hanzi), true, "mslin");
   });
   document.getElementById("restart-quiz-btn").addEventListener("click", () => {
     document.getElementById("quiz-result-panel").classList.add("hidden");

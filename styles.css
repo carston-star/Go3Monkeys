@@ -551,6 +551,153 @@ body {
   color: #3d2800;
 }
 
+/* Companion Monkey Picker */
+.companion-section {
+  background: #f5f9ff;
+  border-top: 2px solid var(--border);
+  border-bottom: 2px solid var(--border);
+  padding: 2.8rem 0;
+}
+
+.companion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.2rem;
+}
+
+.companion-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 1.45rem 1.25rem;
+  background: #ffffff;
+  border: 3px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 20px rgba(23, 70, 140, 0.07);
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.companion-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--sunny);
+}
+
+.companion-card.active {
+  border-color: var(--coral);
+  background: linear-gradient(180deg, #fff9ec 0%, #ffffff 100%);
+  box-shadow: 0 12px 26px rgba(217, 45, 32, 0.16);
+}
+
+.companion-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.2rem;
+  margin-bottom: 0.65rem;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.avatar-momo { background: #ffe1de; border-color: #ef473a; }
+.avatar-bobo { background: #fff0c2; border-color: #f5b82e; }
+.avatar-kiki { background: #d6f5ef; border-color: #27a69a; }
+
+.companion-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.35rem;
+}
+
+.companion-num {
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+}
+
+.companion-voice-tag {
+  background: #eaf3ff;
+  color: var(--navy);
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+}
+
+.companion-card h3 {
+  margin: 0.1rem 0 0.3rem;
+  font-size: 1.25rem;
+}
+
+.companion-card p {
+  margin: 0 0 0.9rem;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+.companion-status-pill {
+  margin-top: auto;
+  display: inline-block;
+  padding: 0.34rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  background: #edf3fb;
+  color: var(--navy);
+}
+
+.companion-card.active .companion-status-pill {
+  background: var(--coral);
+  color: #ffffff;
+}
+
+/* Buddy Cheer Banner inside Flashcards & Quizzes */
+.buddy-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  background: #ffffff;
+  border: 2.5px solid var(--sunny);
+  border-radius: 999px;
+  padding: 0.48rem 1.05rem;
+  margin: 0 auto 0.95rem;
+  max-width: 520px;
+  box-shadow: 0 4px 12px rgba(23, 70, 140, 0.08);
+  transition: transform 0.2s ease;
+}
+
+.buddy-banner.buddy-pop {
+  transform: scale(1.04);
+  border-color: var(--coral);
+}
+
+.buddy-pill-icon {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.buddy-banner-text {
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--navy);
+}
+
+.buddy-banner-quiz {
+  margin-bottom: 1.15rem;
+  background: #f5f9ff;
+}
+
 /* Student Sections */
 .section {
   padding: 3.4rem 0;

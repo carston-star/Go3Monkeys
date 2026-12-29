@@ -198,23 +198,23 @@
 
             <!-- Classroom Chalkboard -->
             <g class="chalkboard" filter="url(#softShadow)">
-              <rect x="330" y="252" width="14" height="122" rx="6" fill="#a8642d" />
-              <rect x="572" y="252" width="14" height="122" rx="6" fill="#a8642d" />
-              <rect x="292" y="76" width="332" height="184" rx="16" fill="#c97d3b" stroke="#9d5b24" stroke-width="5" />
-              <rect x="308" y="92" width="300" height="152" rx="9" fill="url(#boardGrad)" />
-              <text id="svg-board-title" x="458" y="138" text-anchor="middle" fill="#fff9d6" font-size="34" font-weight="700" font-family="'Microsoft YaHei', 'PingFang SC', sans-serif">
+              <rect x="350" y="244" width="14" height="130" rx="6" fill="#a8642d" />
+              <rect x="592" y="244" width="14" height="130" rx="6" fill="#a8642d" />
+              <rect x="312" y="64" width="332" height="184" rx="16" fill="#c97d3b" stroke="#9d5b24" stroke-width="5" />
+              <rect x="328" y="80" width="300" height="152" rx="9" fill="url(#boardGrad)" />
+              <text id="svg-board-title" x="478" y="126" text-anchor="middle" fill="#fff9d6" font-size="34" font-weight="700" font-family="'Microsoft YaHei', 'PingFang SC', sans-serif">
                 学中文!
               </text>
-              <text id="svg-board-sub" x="458" y="172" text-anchor="middle" fill="#ffe07d" font-size="22" font-weight="700" font-family="'Segoe UI', sans-serif">
+              <text id="svg-board-sub" x="478" y="160" text-anchor="middle" fill="#ffe07d" font-size="22" font-weight="700" font-family="'Segoe UI', sans-serif">
                 你好 · Nǐ hǎo!
               </text>
-              <text id="svg-board-club" x="458" y="206" text-anchor="middle" fill="#c8f2de" font-size="16" font-weight="600" font-family="'Segoe UI', sans-serif">
+              <text id="svg-board-club" x="478" y="194" text-anchor="middle" fill="#c8f2de" font-size="16" font-weight="600" font-family="'Segoe UI', sans-serif">
                 Go3Monkeys Chinese Club
               </text>
-              <rect x="300" y="246" width="316" height="10" rx="5" fill="#b36c2e" />
-              <rect x="492" y="238" width="26" height="7" rx="3" fill="#ffffff" />
-              <rect x="526" y="238" width="22" height="7" rx="3" fill="#ffe066" />
-              <rect x="556" y="234" width="34" height="11" rx="3" fill="#e65c4f" />
+              <rect x="320" y="234" width="316" height="10" rx="5" fill="#b36c2e" />
+              <rect x="512" y="226" width="26" height="7" rx="3" fill="#ffffff" />
+              <rect x="546" y="226" width="22" height="7" rx="3" fill="#ffe066" />
+              <rect x="576" y="222" width="34" height="11" rx="3" fill="#e65c4f" />
             </g>
 
             <!-- Festive Swaying Red Lanterns -->
@@ -245,7 +245,7 @@
             <g
               id="char-mslin"
               class="character character-mslin"
-              transform="translate(362, 198)"
+              transform="translate(328, 202)"
               tabindex="0"
               role="button"
               aria-label="Ms. Lin the teacher. Click to hear her say hello."
@@ -495,6 +495,51 @@
       </div>
     </section>
 
+    <!-- Companion Monkey Picker -->
+    <section id="companion-picker" class="section companion-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 data-i18n="companionSectionTitle">Pick Your Study Buddy Monkey!</h2>
+          <p data-i18n="companionSectionSub">Choose a monkey companion to cheer you on with their own voice during flashcards and quizzes!</p>
+        </div>
+
+        <div class="companion-grid" role="radiogroup" aria-label="Choose your companion monkey">
+          <button type="button" class="companion-card active" data-companion="monkey1" aria-checked="true">
+            <div class="companion-avatar avatar-momo" aria-hidden="true">🐵</div>
+            <div class="companion-badge-row">
+              <span class="companion-num">一</span>
+              <span class="companion-voice-tag">Boy Voice</span>
+            </div>
+            <h3>Momo</h3>
+            <p data-i18n="companionMomoDesc">Energetic boy monkey · Loves red &amp; counting!</p>
+            <span class="companion-status-pill" data-companion-status="monkey1">Selected Buddy ✓</span>
+          </button>
+
+          <button type="button" class="companion-card" data-companion="monkey2" aria-checked="false">
+            <div class="companion-avatar avatar-bobo" aria-hidden="true">🐵</div>
+            <div class="companion-badge-row">
+              <span class="companion-num">二</span>
+              <span class="companion-voice-tag">Boy Voice</span>
+            </div>
+            <h3>Bobo</h3>
+            <p data-i18n="companionBoboDesc">Playful boy monkey · Loves swinging &amp; games!</p>
+            <span class="companion-status-pill" data-companion-status="monkey2">Choose Buddy</span>
+          </button>
+
+          <button type="button" class="companion-card" data-companion="monkey3" aria-checked="false">
+            <div class="companion-avatar avatar-kiki" aria-hidden="true">🐵</div>
+            <div class="companion-badge-row">
+              <span class="companion-num">三</span>
+              <span class="companion-voice-tag">Girl Voice</span>
+            </div>
+            <h3>Kiki</h3>
+            <p data-i18n="companionKikiDesc">Cheerful girl monkey · Loves songs &amp; stars!</p>
+            <span class="companion-status-pill" data-companion-status="monkey3">Choose Buddy</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- Activity Cards -->
     <section id="activities" class="section">
       <div class="container">
@@ -537,6 +582,11 @@
         </div>
 
         <div class="flashcard-wrapper">
+          <div class="buddy-banner" id="flashcard-buddy-banner">
+            <span class="buddy-pill-icon" id="flash-buddy-icon">🐵</span>
+            <span class="buddy-banner-text" id="flash-buddy-msg">Momo is ready to practice with you!</span>
+          </div>
+
           <div class="stars-bar" aria-live="polite">
             <span data-i18n="starsEarned">Stars Earned:</span>
             <strong id="stars-count">0</strong> ⭐
@@ -552,7 +602,8 @@
 
           <div class="flashcard-controls">
             <button type="button" id="prev-btn" class="btn btn-white" data-i18n="btnBack">⬅ Back</button>
-            <button type="button" id="speak-btn" class="btn btn-jade" data-i18n="btnListen">🔊 Listen</button>
+            <button type="button" id="speak-btn" class="btn btn-jade" data-i18n="btnHearTeacher">👩‍🏫 Ms. Lin</button>
+            <button type="button" id="speak-buddy-btn" class="btn btn-sunny" data-i18n="btnHearBuddy">🐵 Buddy</button>
             <button type="button" id="next-btn" class="btn btn-coral" data-i18n="btnNext">Next ➡</button>
           </div>
           <p id="card-counter" class="card-counter">Card 1 of 6</p>
@@ -580,6 +631,14 @@
                 <span data-i18n="labelChooseQuiz">Choose a Quiz</span>
                 <select id="student-quiz-select"></select>
               </label>
+              <label class="field">
+                <span data-i18n="companionQuizLabel">Choose Your Monkey Buddy</span>
+                <select id="student-companion-select">
+                  <option value="monkey1">🐵 Momo (一 · Boy)</option>
+                  <option value="monkey2">🐵 Bobo (二 · Boy)</option>
+                  <option value="monkey3">🐵 Kiki (三 · Girl)</option>
+                </select>
+              </label>
             </div>
             <div class="quiz-start-actions">
               <button type="button" id="start-quiz-btn" class="btn btn-coral" data-i18n="btnStartQuiz">
@@ -593,6 +652,11 @@
             <div class="quiz-progress-row">
               <span id="quiz-active-title" class="quiz-active-title"></span>
               <span id="quiz-progress-text" class="quiz-progress-pill">1 / 4</span>
+            </div>
+
+            <div class="buddy-banner buddy-banner-quiz" id="quiz-buddy-banner">
+              <span class="buddy-pill-icon" id="quiz-buddy-icon">🐵</span>
+              <span class="buddy-banner-text" id="quiz-buddy-msg">Momo says: You got this! 加油！</span>
             </div>
 
             <div class="quiz-question-card">
