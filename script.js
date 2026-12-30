@@ -4,6 +4,7 @@
   const Cloud = window.Go3Cloud;
   const Store = window.Go3Store;
   const Xlsx = window.Go3Xlsx;
+  const TaiwanMap = window.Go3TaiwanMap;
 
   // 6 Classic Chinese Learning Proverbs (rotates automatically on every launch!)
   const PROVERB_IDX_KEY = "go3monkeys_proverb_idx";
@@ -272,7 +273,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v39 · Dec 30";
+  const APP_VERSION = "v40 · Dec 30";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -535,7 +536,9 @@
 
   // App UI state
   let activeView = "gate"; // "gate" | "landing" | "classroom" | "dashboard"
-  let activeStation = "library"; // "library" | "flashcards" | "pyramid" | "quizzes"
+  let activeStation = "library"; // "library" | "flashcards" | "pyramid" | "quizzes" | "taiwan"
+  let activeTaiwanCategory = "all";
+  let taiwanMapLoaded = false;
   let activeTab = "overview";
   let analyticsDiffFilter = "all";
   let soundEnabled = true;
@@ -1143,6 +1146,7 @@
     renderPyramid();
     renderStudentQuizSelector();
     renderClassroomLibrary();
+    if (activeStation === "taiwan") renderTaiwanExplorer();
     if (quizRunItems.length > 0 && !document.getElementById("quiz-active-panel").classList.contains("hidden")) {
       renderActiveQuizQuestion();
     }
@@ -1225,6 +1229,163 @@
     if (stationName === "flashcards") { renderDeckSelector(); renderCard(); }
     if (stationName === "pyramid") { renderPyramidSelector(); renderPyramid(); }
     if (stationName === "quizzes") renderStudentQuizSelector();
+    if (stationName === "taiwan") renderTaiwanExplorer();
+  }
+
+  // =========================================================
+  // 5C. BONUS STATION 5: EXPLORE TAIWAN INTERACTIVE MAP & 85-SPOT GUIDE
+  // =========================================================
+  const TAIWAN_REGION_ZH = {
+    Taipei: ["台北", "台北"],
+    "New Taipei": ["新北", "新北"],
+    Taoyuan: ["桃园", "桃園"],
+    Yilan: ["宜兰", "宜蘭"],
+    Hualien: ["花莲", "花蓮"],
+    "Sun Moon Lake": ["日月潭", "日月潭"],
+    Nantou: ["南投", "南投"],
+    Taichung: ["台中", "台中"],
+    Tainan: ["台南", "台南"],
+    Kaohsiung: ["高雄", "高雄"],
+    Penghu: ["澎湖", "澎湖"],
+    Taiwan: ["台湾", "台灣"],
+  };
+
+  function renderTaiwanExplorer() {
+    if (!TaiwanMap) return;
+    const pureZh = I18n.isPureChinese();
+
+    // Lazy-load the live Google My Map iframe on first visit to keep startup fast
+    const iframe = document.getElementById("taiwan-map-iframe");
+    if (iframe && !taiwanMapLoaded) {
+      const src = iframe.dataset.src || TaiwanMap.EMBED_URL;
+      if (src) {
+        iframe.src = src;
+        taiwanMapLoaded = true;
+      }
+    }
+
+    // Render 4 Practical Taiwan Travel Phrases (Tap to Hear Ms. Lin!)
+    const phrasesRow = document.getElementById("taiwan-phrases-row");
+    if (phrasesRow) {
+      phrasesRow.innerHTML = "";
+      (TaiwanMap.TRAVEL_PHRASES || []).forEach((ph) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "taiwan-phrase-btn";
+        const zhTxt = I18n.scriptText(ph.hans, ph.hant);
+        btn.innerHTML = `
+          <span class="taiwan-phrase-zh">🔊 ${escapeHtml(zhTxt)}</span>
+          <span class="taiwan-phrase-py">${escapeHtml(ph.pinyin)}</span>
+          ${pureZh ? "" : `<span class="taiwan-phrase-en">${escapeHtml(ph.en)}</span>`}
+        `;
+        btn.addEventListener("click", () => speakMandarin(zhTxt, true, "mslin"));
+        phrasesRow.appendChild(btn);
+      });
+    }
+
+    // Render Category Filter Pills
+    const catRow = document.getElementById("taiwan-category-pills");
+    if (catRow) {
+      catRow.innerHTML = "";
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = `path-pill ${activeTaiwanCategory === "all" ? "active" : ""}`;
+      allBtn.textContent = `${I18n.t("taiwanAllSpots")} (${TaiwanMap.SPOTS.length})`;
+      allBtn.addEventListener("click", () => {
+        activeTaiwanCategory = "all";
+        renderTaiwanExplorer();
+      });
+      catRow.appendChild(allBtn);
+
+      (TaiwanMap.CATEGORIES || []).forEach((cat) => {
+        const count = TaiwanMap.SPOTS.filter((s) => s.category === cat.id).length;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `path-pill ${activeTaiwanCategory === cat.id ? "active" : ""}`;
+        const label = pureZh ? I18n.scriptText(cat.hans, cat.hant) : cat.en;
+        btn.textContent = `${cat.icon} ${label} (${count})`;
+        btn.addEventListener("click", () => {
+          activeTaiwanCategory = cat.id;
+          renderTaiwanExplorer();
+        });
+        catRow.appendChild(btn);
+      });
+    }
+
+    // Filter Spots by Category + Search Query
+    const searchEl = document.getElementById("taiwan-search-input");
+    const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
+    const catLookup = {};
+    (TaiwanMap.CATEGORIES || []).forEach((c) => { catLookup[c.id] = c; });
+
+    const filtered = TaiwanMap.SPOTS.filter((spot) => {
+      if (activeTaiwanCategory !== "all" && spot.category !== activeTaiwanCategory) return false;
+      if (q) {
+        const hay = `${spot.name} ${spot.hans} ${spot.hant} ${spot.pinyin} ${spot.region} ${spot.note}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const countEl = document.getElementById("taiwan-spot-count");
+    if (countEl) {
+      countEl.textContent = pureZh
+        ? `${filtered.length} ${I18n.scriptText("个景点", "個景點")}`
+        : `${filtered.length} ${filtered.length === 1 ? "spot" : "spots"}`;
+    }
+
+    const grid = document.getElementById("taiwan-spots-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<p class="muted" style="padding:1rem;">${
+        pureZh
+          ? I18n.scriptText("没有找到匹配的台湾景点，试试换个关键词吧！", "沒有找到符合的台灣景點，試試換個關鍵詞吧！")
+          : "No matching Taiwan spots found — try a different keyword or select All Spots!"
+      }</p>`;
+      return;
+    }
+
+    const listenLabel = I18n.t("taiwanListenBtn");
+    const dirLabel = I18n.t("taiwanDirectionsBtn");
+
+    filtered.forEach((spot) => {
+      const cat = catLookup[spot.category] || { icon: "📍", en: "Taiwan", hans: "台湾", hant: "台灣" };
+      const catLabel = pureZh ? I18n.scriptText(cat.hans, cat.hant) : cat.en;
+      const regPair = TAIWAN_REGION_ZH[spot.region] || [spot.region, spot.region];
+      const regLabel = pureZh ? I18n.scriptText(regPair[0], regPair[1]) : spot.region;
+      const zhName = I18n.scriptText(spot.hans, spot.hant);
+      const mapsUrl =
+        spot.lat !== null && spot.lng !== null
+          ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${spot.name} ${spot.lat},${spot.lng}`)}`
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${spot.name}, Taiwan`)}`;
+
+      const card = document.createElement("article");
+      card.className = "taiwan-spot-card";
+      card.innerHTML = `
+        <div>
+          <div class="taiwan-spot-top">
+            <span class="taiwan-cat-pill">${escapeHtml(cat.icon)} ${escapeHtml(catLabel)}</span>
+            <span class="taiwan-region-pill">${escapeHtml(regLabel)}</span>
+          </div>
+          <h3 class="taiwan-spot-zh">${escapeHtml(zhName)}</h3>
+          ${spot.pinyin ? `<p class="taiwan-spot-py">${escapeHtml(spot.pinyin)}</p>` : ""}
+          ${!pureZh ? `<p class="taiwan-spot-en">${escapeHtml(spot.name)}</p>` : ""}
+          ${!pureZh && spot.note ? `<p class="taiwan-spot-note">${escapeHtml(spot.note)}</p>` : ""}
+        </div>
+        <div class="taiwan-spot-actions">
+          <button type="button" class="btn btn-sunny btn-xs taiwan-speak-btn">${escapeHtml(listenLabel)}</button>
+          <a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-white btn-xs">${escapeHtml(dirLabel)}</a>
+          ${spot.url ? `<a href="${escapeHtml(spot.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-white btn-xs">🌐 ${pureZh ? I18n.scriptText("官网", "官網") : "Info"}</a>` : ""}
+        </div>
+      `;
+      const speakBtn = card.querySelector(".taiwan-speak-btn");
+      if (speakBtn) {
+        speakBtn.addEventListener("click", () => speakMandarin(zhName, true, "mslin"));
+      }
+      grid.appendChild(card);
+    });
   }
 
   let introSpokenOnce = false;
@@ -3747,6 +3908,11 @@
   const librarySearchInput = document.getElementById("library-search-input");
   if (librarySearchInput) {
     librarySearchInput.addEventListener("input", () => renderClassroomLibrary());
+  }
+
+  const taiwanSearchInput = document.getElementById("taiwan-search-input");
+  if (taiwanSearchInput) {
+    taiwanSearchInput.addEventListener("input", () => renderTaiwanExplorer());
   }
 
   document.querySelectorAll("#classroom-buddy-pills [data-companion-pill]").forEach((btn) => {

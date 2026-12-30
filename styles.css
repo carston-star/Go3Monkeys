@@ -792,8 +792,8 @@ body.lang-pure-zh .en-only {
 /* Montessori Work Station Tabs */
 .station-nav-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.7rem;
 }
 
 .station-tab {
@@ -3376,6 +3376,237 @@ option.opt-status-progress {
   color: var(--basis-blue);
   background: #eaf1fb;
   border-radius: 999px;
+}
+
+/* =========================================================
+   BONUS STATION 5: EXPLORE TAIWAN INTERACTIVE MAP & 85-SPOT GUIDE
+   ========================================================= */
+.taiwan-section {
+  background: linear-gradient(180deg, #f4f8ff 0%, #ffffff 100%);
+}
+
+.taiwan-map-card {
+  background: #ffffff;
+  border: 2px solid #d5e2f5;
+  border-radius: 18px;
+  padding: 0.9rem 1rem 1rem;
+  box-shadow: 0 12px 28px rgba(21, 66, 133, 0.08);
+  margin-bottom: 1.25rem;
+}
+
+.taiwan-map-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.taiwan-map-label {
+  font-weight: 900;
+  font-size: 1.02rem;
+  color: var(--basis-blue);
+}
+
+.taiwan-map-frame-wrap {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid #d8e4f5;
+  background: #eef4fc;
+}
+
+.taiwan-map-iframe {
+  display: block;
+  width: 100%;
+  height: 490px;
+  border: 0;
+}
+
+.taiwan-map-note {
+  margin: 0.65rem 0 0;
+  font-size: 0.86rem;
+}
+
+.taiwan-phrases-box {
+  background: #fff9ec;
+  border: 2px solid #f5dca4;
+  border-radius: 16px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.taiwan-phrases-head {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #7a4b00;
+  margin-bottom: 0.55rem;
+}
+
+.taiwan-phrases-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.55rem;
+}
+
+.taiwan-phrase-btn {
+  text-align: left;
+  background: #ffffff;
+  border: 1.5px solid #efd28e;
+  border-radius: 12px;
+  padding: 0.55rem 0.75rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.taiwan-phrase-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--basis-blue);
+  box-shadow: 0 6px 14px rgba(21, 66, 133, 0.1);
+}
+
+.taiwan-phrase-zh {
+  display: block;
+  font-weight: 800;
+  font-size: 0.96rem;
+  color: var(--ink);
+}
+
+.taiwan-phrase-py {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--chinese-red);
+}
+
+.taiwan-phrase-en {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.taiwan-controls-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin-bottom: 1.1rem;
+}
+
+.taiwan-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.taiwan-search-wrap .library-search-input {
+  flex: 1 1 280px;
+}
+
+.taiwan-spot-count {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--basis-blue);
+  background: #e9f1fc;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.taiwan-spots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+  gap: 0.85rem;
+}
+
+.taiwan-spot-card {
+  background: #ffffff;
+  border: 1.5px solid #d9e5f5;
+  border-radius: 15px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.65rem;
+  box-shadow: 0 6px 16px rgba(21, 66, 133, 0.05);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.taiwan-spot-card:hover {
+  transform: translateY(-3px);
+  border-color: #9cb9e6;
+  box-shadow: 0 12px 24px rgba(21, 66, 133, 0.11);
+}
+
+.taiwan-spot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.taiwan-cat-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: #eef4fc;
+  color: var(--basis-blue);
+}
+
+.taiwan-region-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  background: #fff3da;
+  color: #8a5200;
+}
+
+.taiwan-spot-zh {
+  font-size: 1.12rem;
+  font-weight: 900;
+  color: var(--ink);
+  margin: 0.2rem 0 0.05rem;
+}
+
+.taiwan-spot-py {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--chinese-red);
+  margin: 0 0 0.2rem;
+}
+
+.taiwan-spot-en {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--basis-blue);
+  margin: 0 0 0.25rem;
+}
+
+.taiwan-spot-note {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.taiwan-spot-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  padding-top: 0.35rem;
+  border-top: 1px dashed #e3ebf7;
+}
+
+@media (max-width: 720px) {
+  .taiwan-map-iframe {
+    height: 360px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

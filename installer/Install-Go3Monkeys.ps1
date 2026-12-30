@@ -27,6 +27,7 @@ $filesToCopy = @(
     "supabase-client.js",
     "curriculum-pack.js",
     "curriculum-library.js",
+    "taiwan-map-data.js",
     "store.js",
     "script.js",
     "manifest.json",
