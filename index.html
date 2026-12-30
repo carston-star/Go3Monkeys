@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=24">
+  <link rel="stylesheet" href="styles.css?v=25">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -1150,9 +1150,43 @@
             Organize lessons, create quizzes, track grades, and spot tricky questions — even offline.
           </p>
         </div>
-        <div class="offline-pill" id="offline-status-pill">● Saved Locally (Offline Ready)</div>
+        <div class="dash-header-actions">
+          <div class="offline-pill" id="offline-status-pill">● Saved Locally (Offline Ready)</div>
+          <button type="button" id="header-teacher-signout-btn" class="btn btn-white btn-sm hidden">🔒 Sign Out</button>
+        </div>
       </div>
 
+      <!-- FULL DASHBOARD AUTH GATE (Protects Overview, Cloud Roster, Quiz Builder, Grades, Materials & Backups!) -->
+      <div id="dashboard-auth-gate" class="dash-auth-gate">
+        <div id="cloud-login-card" class="dash-card dash-auth-card">
+          <div class="dash-auth-badge">🔒 Teacher Access Only</div>
+          <h2>Ms. Lin's Dashboard Sign-In</h2>
+          <p class="muted">
+            Sign in with Ms. Lin's teacher account to unlock the Classroom Overview, Synced Student Roster, Quiz Builder, Grades &amp; Analytics, Teaching Materials, and Offline Backups.
+          </p>
+          <form id="teacher-login-form" class="stack-form">
+            <label class="field">
+              <span>Teacher Email</span>
+              <input type="text" id="teacher-email-input" placeholder="mslin@example.com" autocomplete="username" required>
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input type="password" id="teacher-password-input" placeholder="••••••••" autocomplete="current-password" required>
+            </label>
+            <div class="toolbar-actions">
+              <button type="submit" class="btn btn-coral btn-sm">🔓 Sign In to Dashboard</button>
+              <button type="button" id="dash-back-to-student-btn" class="btn btn-white btn-sm">← Back to Classroom</button>
+            </div>
+            <p id="teacher-auth-status" class="status-msg"></p>
+          </form>
+          <p class="muted dash-auth-footnote">
+            ✈️ Travelling offline? Sign in once while online and your personal laptop stays unlocked offline. Click <strong>Sign Out</strong> when using a shared computer.
+          </p>
+        </div>
+      </div>
+
+      <!-- PROTECTED DASHBOARD WORKSPACE (Hidden until Ms. Lin signs in!) -->
+      <div id="dashboard-protected-content" class="hidden">
       <!-- Dashboard Tabs -->
       <div class="dash-tabs" role="tablist">
         <button type="button" class="dash-tab active" data-tab="overview" role="tab" data-i18n="tabOverview">📊 Overview</button>
@@ -1200,34 +1234,8 @@
 
       <!-- TAB 1B: SUPABASE CLOUD ROSTER, VISITOR LOG & TEACHER AUTH -->
       <div class="dash-panel hidden" id="tab-cloud">
-        <!-- Teacher Sign-In Gate (Protects Cloud Student Roster & Grades via Supabase Auth + RLS!) -->
-        <div id="cloud-login-card" class="dash-card">
-          <div class="dash-card-head">
-            <div>
-              <h2>🔐 Ms. Lin's Cloud Sign-In (Supabase)</h2>
-              <p class="muted">
-                Sign in with Ms. Lin's teacher account to view all synced students across devices (<code>localhost</code>, GitHub Pages, iPads, phones), pull cloud quiz grades, and see Public Visitor logs.
-              </p>
-            </div>
-          </div>
-          <form id="teacher-login-form" class="stack-form" style="max-width:460px;">
-            <label class="field">
-              <span>Teacher Email</span>
-              <input type="text" id="teacher-email-input" placeholder="mslin@example.com" autocomplete="username" required>
-            </label>
-            <label class="field">
-              <span>Password</span>
-              <input type="password" id="teacher-password-input" placeholder="••••••••" autocomplete="current-password" required>
-            </label>
-            <div class="toolbar-actions">
-              <button type="submit" class="btn btn-coral btn-sm">Sign In to Cloud</button>
-            </div>
-            <p id="teacher-auth-status" class="status-msg"></p>
-          </form>
-        </div>
-
         <!-- Signed-In Cloud Control Center -->
-        <div id="cloud-signedin-panel" class="hidden">
+        <div id="cloud-signedin-panel">
           <div class="dash-card">
             <div class="dash-card-head">
               <div>
@@ -1262,57 +1270,55 @@
             </div>
           </div>
 
-          <div class="dash-two-col">
-            <!-- Class Student Roster -->
-            <div class="dash-card">
-              <div class="dash-card-head">
-                <div>
-                  <h2>🎒 Synced Class Student Roster</h2>
-                  <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Move any student to another classroom — their quiz scores &amp; Gold Stars move with them.</p>
-                </div>
-                <select id="cloud-roster-class-filter" style="width:auto;min-width:170px;" aria-label="Filter roster by classroom">
-                  <option value="all">All Classrooms</option>
-                </select>
+          <!-- Class Student Roster (Full Width for Clean Table Layout) -->
+          <div class="dash-card">
+            <div class="dash-card-head">
+              <div>
+                <h2>🎒 Synced Class Student Roster</h2>
+                <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Move any student to another classroom — their quiz scores &amp; Gold Stars move with them.</p>
               </div>
-              <div class="table-scroll">
-                <table class="grade-table">
-                  <thead>
-                    <tr>
-                      <th>Class</th>
-                      <th>Student</th>
-                      <th>Chinese Name</th>
-                      <th>Level</th>
-                      <th>Last Seen</th>
-                      <th>Move Class</th>
-                    </tr>
-                  </thead>
-                  <tbody id="cloud-students-tbody"></tbody>
-                </table>
+              <select id="cloud-roster-class-filter" style="width:auto;min-width:170px;" aria-label="Filter roster by classroom">
+                <option value="all">All Classrooms</option>
+              </select>
+            </div>
+            <div class="table-scroll">
+              <table class="grade-table">
+                <thead>
+                  <tr>
+                    <th>Class</th>
+                    <th>Student</th>
+                    <th>Chinese Name</th>
+                    <th>Level</th>
+                    <th>Last Seen</th>
+                    <th>Move Class</th>
+                  </tr>
+                </thead>
+                <tbody id="cloud-students-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Public Visitors Log (Separate from Class Grades!) -->
+          <div class="dash-card">
+            <div class="dash-card-head">
+              <div>
+                <h2>🌍 Public Website Visitors</h2>
+                <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Forgot their class code? Assign a visitor directly into a classroom below.</p>
               </div>
             </div>
-
-            <!-- Public Visitors Log (Separate from Class Grades!) -->
-            <div class="dash-card">
-              <div class="dash-card-head">
-                <div>
-                  <h2>🌍 Public Website Visitors</h2>
-                  <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Forgot their class code? Assign a visitor directly into a classroom below.</p>
-                </div>
-              </div>
-              <div class="table-scroll">
-                <table class="grade-table">
-                  <thead>
-                    <tr>
-                      <th>Time</th>
-                      <th>Visitor</th>
-                      <th>Action</th>
-                      <th>Source</th>
-                      <th>Assign to Class</th>
-                    </tr>
-                  </thead>
-                  <tbody id="cloud-visitors-tbody"></tbody>
-                </table>
-              </div>
+            <div class="table-scroll">
+              <table class="grade-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Visitor</th>
+                    <th>Action</th>
+                    <th>Source</th>
+                    <th>Assign to Class</th>
+                  </tr>
+                </thead>
+                <tbody id="cloud-visitors-tbody"></tbody>
+              </table>
             </div>
           </div>
 
@@ -1775,6 +1781,7 @@
           </div>
         </div>
       </div>
+      </div> <!-- /#dashboard-protected-content -->
     </div>
   </section>
 
@@ -1811,11 +1818,11 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=24"></script>
-  <script src="names.js?v=24"></script>
-  <script src="xlsx-reader.js?v=24"></script>
-  <script src="supabase-client.js?v=24"></script>
-  <script src="store.js?v=24"></script>
-  <script src="script.js?v=24"></script>
+  <script src="i18n.js?v=25"></script>
+  <script src="names.js?v=25"></script>
+  <script src="xlsx-reader.js?v=25"></script>
+  <script src="supabase-client.js?v=25"></script>
+  <script src="store.js?v=25"></script>
+  <script src="script.js?v=25"></script>
 </body>
 </html>

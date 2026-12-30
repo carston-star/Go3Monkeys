@@ -2847,6 +2847,51 @@ select,
   }
 }
 
+/* Full-Dashboard Teacher Auth Gate */
+.dash-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.dash-auth-gate {
+  display: flex;
+  justify-content: center;
+  padding: 1.5rem 0 2.5rem;
+}
+
+.dash-auth-card {
+  width: 100%;
+  max-width: 500px;
+  padding: 1.75rem 1.85rem;
+  border: 2px solid #d7e3f5;
+  box-shadow: 0 14px 36px rgba(21, 66, 133, 0.1);
+}
+
+.dash-auth-card h2 {
+  margin: 0.55rem 0 0.35rem;
+}
+
+.dash-auth-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: #fdeceb;
+  color: var(--chinese-red);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.dash-auth-footnote {
+  margin: 1rem 0 0;
+  padding-top: 0.85rem;
+  border-top: 1px dashed #d7e3f5;
+  font-size: 0.84rem;
+}
+
 /* Inline Move Student / Assign Visitor Controls in Cloud Roster */
 .roster-move-cell {
   display: inline-flex;

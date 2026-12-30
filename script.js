@@ -1752,10 +1752,23 @@
   // =========================================================
   // 7. MS. LIN'S TEACHER DASHBOARD
   // =========================================================
+  function updateDashboardAuthGate() {
+    const signedIn = Cloud ? Cloud.isTeacherSignedIn() : false;
+    const authGate = document.getElementById("dashboard-auth-gate");
+    const protectedContent = document.getElementById("dashboard-protected-content");
+    const headerSignOutBtn = document.getElementById("header-teacher-signout-btn");
+    if (authGate) authGate.classList.toggle("hidden", signedIn);
+    if (protectedContent) protectedContent.classList.toggle("hidden", !signedIn);
+    if (headerSignOutBtn) headerSignOutBtn.classList.toggle("hidden", !signedIn);
+    return signedIn;
+  }
+
   function renderDashboard() {
     if (activeView !== "dashboard") return;
+    const signedIn = updateDashboardAuthGate();
+    if (!signedIn) return;
     renderOverview();
-    renderCloudTab();
+    renderCloudTab(!lastCloudOverview);
     renderQuizList();
     renderGradesAndAnalytics();
     renderMaterials();
@@ -1764,16 +1777,9 @@
   // TAB 1B: SUPABASE CLOUD ROSTER, VISITOR LOG & TEACHER AUTH
   async function renderCloudTab(forceFetch = false) {
     if (!Cloud) return;
-    const loginCard = document.getElementById("cloud-login-card");
-    const signedPanel = document.getElementById("cloud-signedin-panel");
-    const emailEl = document.getElementById("cloud-teacher-email");
-    if (!loginCard || !signedPanel) return;
-
-    const signedIn = Cloud.isTeacherSignedIn();
-    loginCard.classList.toggle("hidden", signedIn);
-    signedPanel.classList.toggle("hidden", !signedIn);
-
+    const signedIn = updateDashboardAuthGate();
     if (!signedIn) return;
+    const emailEl = document.getElementById("cloud-teacher-email");
     const sess = Cloud.getTeacherSession();
     if (emailEl && sess && sess.user) {
       emailEl.textContent = `Signed in as ${sess.user.email} · Synced with ${Cloud.SUPABASE_URL}`;
@@ -3127,7 +3133,7 @@
     });
   }
 
-  // Supabase Teacher Auth & Cloud Controls
+  // Supabase Teacher Auth & Full-Dashboard Lock Controls
   const teacherLoginForm = document.getElementById("teacher-login-form");
   if (teacherLoginForm && Cloud) {
     teacherLoginForm.addEventListener("submit", async (e) => {
@@ -3140,18 +3146,35 @@
         await Cloud.signInTeacher(email, pwd);
         document.getElementById("teacher-password-input").value = "";
         if (authStatus) authStatus.textContent = "";
-        renderCloudTab(true);
+        lastCloudOverview = null;
+        renderDashboard();
       } catch (err) {
         if (authStatus) authStatus.textContent = `Sign-in failed: ${err.message}`;
       }
     });
   }
 
+  async function handleTeacherSignOut() {
+    if (!Cloud) return;
+    await Cloud.signOutTeacher();
+    lastCloudOverview = null;
+    updateDashboardAuthGate();
+  }
+
   const teacherSignOutBtn = document.getElementById("teacher-signout-btn");
   if (teacherSignOutBtn && Cloud) {
-    teacherSignOutBtn.addEventListener("click", async () => {
-      await Cloud.signOutTeacher();
-      renderCloudTab(false);
+    teacherSignOutBtn.addEventListener("click", handleTeacherSignOut);
+  }
+
+  const headerTeacherSignOutBtn = document.getElementById("header-teacher-signout-btn");
+  if (headerTeacherSignOutBtn && Cloud) {
+    headerTeacherSignOutBtn.addEventListener("click", handleTeacherSignOut);
+  }
+
+  const dashBackToStudentBtn = document.getElementById("dash-back-to-student-btn");
+  if (dashBackToStudentBtn) {
+    dashBackToStudentBtn.addEventListener("click", () => {
+      setView(activeLibraryStudent ? "classroom" : "landing");
     });
   }
 
