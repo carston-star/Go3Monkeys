@@ -29,7 +29,9 @@ Students can practice flashcards, Montessori Grammar Pyramids (`语法金字塔`
 | `xlsx-reader.js` | Zero-dependency offline `.xlsx` multi-sheet Excel parser for Ms. Lin's workbooks |
 | `store.js` | LocalStorage persistence, starter decks/pyramids/quizzes, AP 1–5 scoring, CSV & JSON backup export |
 | `supabase-client.js` | Offline-first Supabase REST + GoTrue Auth client (Teacher Auth, Public OTP Auth, offline sync queue) |
-| `sw.js`, `manifest.json`, `icon.svg` | Network-first Service Worker & PWA install assets (currently `v26`) |
+| `sw.js`, `manifest.json`, `icon.svg` | Network-first Service Worker & PWA install assets (currently `v34 · Dec 29`) |
+| `curriculum-pack.js`, `curriculum-library.js` | Built-in Montessori/AP pack (26 decks, 17 pyramids, 20 quizzes) + extracted textbook library (105 decks, 105 quizzes) |
+| `tools/build-curriculum-pack.js` | Local Node extractor that regenerates `curriculum-library.js` from Ms. Lin's local `materials/` Excel workbooks |
 | `installer/` | Zero-admin Windows laptop installer (`Install-Go3Monkeys.bat` / `.ps1`) |
 | `supabase/migrations/` | Numbered SQL migrations (`001`–`003`, newest = largest number) |
 | `supabase/schema.sql` | Combined full schema snapshot for fresh installs |
@@ -40,6 +42,14 @@ Students can practice flashcards, Montessori Grammar Pyramids (`语法金字塔`
 | `AGENT_RULES.md`, `PROJECT_CONTEXT.md` | AI agent rules and this decision journal |
 
 ## Decision Journal
+
+### 2026-12-29 — Version Stamp, Global Teacher Signed-In Pill & Persistent Deck/Pyramid Progress (v30–v34)
+- **What changed:**
+  - **v30:** Added an always-visible, `pointer-events: none` bottom-right version pill (`v34 · Dec 29`, `#app-version-badge`, `translate="no"`) like Daedalus, and added the version-bump rule to `AGENT_RULES.md`.
+  - **v31–v32:** Added a browser-local global header pill (`● Ms. Lin (Signed In) [Sign Out]`, visible ONLY on browsers where Ms. Lin signed in) and defined `--basis-blue` and `--chinese-red` in `:root` for crisp dark-navy contrast on the Sign Out button.
+  - **v33–v34:** Added per-student persistent Flashcard & Grammar Pyramid progress (`go3monkeys_study_progress_v1`), green/gold color highlights + **`✅ ⭐` / `📘 3/6 ·` / `⬜`** completion badges across Deck, Pyramid, and Quiz dropdowns, a live deck progress pill, a **🎉 Deck Complete** bar (`Next Unfinished Deck →` + `🎯 Take Matching Quiz`), and varied non-repeating praise phrases on flashcard flips.
+- **Why:** Make it effortless to confirm which live build is loaded, see when Ms. Lin is signed in on a browser, and track which flashcard decks and grammar pyramids a student has already completed.
+- **Verified:** All JS passed `node --check`; Docker Desktop rebuilt (`http://localhost:8080`) and pushed to GitHub (`dd516e2`).
 
 ### 2026-12-29 — Automated Excel Extractor (131 Decks / 125 Quizzes), Library Search & 2-Chance Varied Quiz Feedback (v28–v29)
 - **What changed:**

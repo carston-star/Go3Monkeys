@@ -33,18 +33,19 @@ Check these off whenever you have 5 minutes — none of them block Classroom Stu
 
 ---
 
-## 2. Completed & Live (`v29` — 2026-12-29)
+## 2. Completed & Live (`v34 · Dec 29` — End-of-Night Snapshot)
 
-- **Deployments:** Live on GitHub Pages (`https://carston-star.github.io/Go3Monkeys/`), Docker Desktop (`http://localhost:8080`), and GHCR (`ghcr.io/carston-star/go3monkeys:latest`).
+- **Live Build:** **`v34 · Dec 29`** (`dd516e2` + end-of-night docs), live on GitHub Pages (`https://carston-star.github.io/Go3Monkeys/`), Docker Desktop (`http://localhost:8080`), and GHCR (`ghcr.io/carston-star/go3monkeys:latest`). Always-visible version pill in bottom-right corner.
 - **Landing & Student Experience:**
   - Animated Chinese Schoolhouse Entrance Gate (`林老师中文学校`) with 6 rotating learning proverbs (with audio) & animated door-open zoom transition.
   - Animated Ms. Lin (glasses, red/gold bow barrette, subtle purple hair highlight) + 3 Monkeys (Momo, Bobo, Kiki) with distinct Mandarin-only voices (Cantonese voices blocked on phones).
   - 4-way Language/Script toggle (`EN + 简体`, `EN + 繁體`, `简体`, `繁體`) with Chrome auto-translate protection (`translate="no"`) and zero English in pure Chinese modes.
-  - Privacy-first Check-In: **🎒 Class Student** (private typed Class Code verified via RPC + 30-day device pass, shows ONLY your own previous login) & **🌍 Public Learner** (Email + 6-digit OTP verification).
-  - **My Classroom Library** wooden bookshelf with ⭐ Gold Stars (100%) synced across PC/iPad/phone, read-only learner lock.
-  - **Word Flashcards (131 Decks / 2,716 Cards)**, **Montessori Grammar Pyramids (`语法金字塔`, 17 Pyramids)**, and **Randomized Monkey Quizzes (125 Quizzes / 933 Questions)** spanning **Year 1–Year 4 + AP Chinese** and all 4 Character Shelves (`Momo`, `Bobo`, `Kiki`, `Ms. Lin`), extracted directly from Ms. Lin's real `materials/` workbooks (`中文真棒` Books 1–4 all 48 lessons, `M10 口語初級` 22 lessons, `M8` 26 units, `M3` 9 sets, plus Montessori Radicals/Measure Words/Riddles/AP decks) with **Study Year + All Years + Search** filtering and **45 varied non-repeating quiz coaching phrases + 2-chance Montessori retries**.
+  - Privacy-first Check-In: **🎒 Class Student** (private typed Class Code verified via `verify_class_code()` RPC + 30-day device pass, shows ONLY your own previous login) & **🌍 Public Learner** (Email + 6-digit OTP verification).
+  - **My Classroom Library** wooden bookshelf with ⭐ Gold Stars (100%) synced across PC/iPad/phone, read-only learner lock, **Study Year + All Years** filter pills, and instant **Search** bar.
+  - **Word Flashcards (131 Decks / 2,716 Cards)**, **Montessori Grammar Pyramids (`语法金字塔`, 17 Pyramids)**, and **Randomized Monkey Quizzes (125 Quizzes / 933 Questions)** spanning **Year 1–Year 4 + AP Chinese** and all 4 Character Shelves (`Momo`, `Bobo`, `Kiki`, `Ms. Lin`), extracted directly from Ms. Lin's real `materials/` workbooks (`中文真棒` Books 1–4 all 48 lessons, `M10 口語初級` 22 lessons, `M8` 26 units, `M3` 9 sets, plus Montessori Radicals/Measure Words/Riddles/AP decks).
+  - **Completion Tracking & Montessori Quiz Flow:** Persistent per-student Deck & Pyramid progress with green/gold color highlights + **`✅ ⭐` / `📘 3/6 ·` / `⬜`** badges in every dropdown, **🎉 Deck Complete** bar (`Next Unfinished Deck →` + `🎯 Take Matching Quiz`), **45 varied non-repeating spoken/text phrases**, and **2-chance Montessori self-correction retries** (preserving first-try answers for honest teacher analytics).
 - **Ms. Lin's Protected Teacher Dashboard:**
-  - Entire Dashboard locked behind Ms. Lin's Supabase sign-in + header `🔒 Sign Out` button (stays unlocked offline on her personal laptop).
+  - Entire Dashboard locked behind Ms. Lin's Supabase sign-in + browser-local **`● Ms. Lin (Signed In) [Sign Out]`** header pill (visible ONLY on browsers where Ms. Lin signed in; stays unlocked offline on her personal laptop).
   - **☁️ Cloud Roster & Sync:** Synced Class Student Roster (with per-class filter & 1-click **Move Class** transferring both roster + Gold Stars/grades), **Verified Public Users** (Email ✅ + Last Checked In + Assign to Class), and **Manage Class Join Codes** (`BASIS-2026`, `WEEKEND-2026`, `ADULT-2027`, `TRAD-2026`, `AP-2026`) with **30-day expiry / +30 Days / Pause** controls.
   - **✏️ Quiz Builder:** 100% offline `.xlsx` multi-sheet Excel importer (`Import ALL Sheets With Vocab`), custom Grammar Pyramid Builder, and Quiz CRUD.
   - **📈 Grades & Analytics:** College Board **AP 1–5** gradebook, CSV export, Quick Paper Grade Entry, and **Too Easy (100%) / Too Hard (<50%)** Question Difficulty Analyzer.
