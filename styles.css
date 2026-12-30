@@ -2849,6 +2849,19 @@ select,
   }
 }
 
+/* Color-Coded Progress Highlights inside Deck, Pyramid & Quiz Dropdowns */
+option.opt-status-done {
+  background-color: #e6f8ee;
+  color: #0e6642;
+  font-weight: 700;
+}
+
+option.opt-status-progress {
+  background-color: #fff7df;
+  color: #8a5600;
+  font-weight: 600;
+}
+
 /* Flashcard Deck Progress Pill & Deck Complete Bar */
 .deck-selector-row {
   display: flex;

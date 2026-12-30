@@ -270,7 +270,7 @@
 
   const PACE_KEY = "go3monkeys_learner_pace";
   const YEAR_KEY = "go3monkeys_study_year";
-  const APP_VERSION = "v33 · Dec 29";
+  const APP_VERSION = "v34 · Dec 29";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -1361,6 +1361,16 @@
       return `${prefix}${I18n.scriptText(d.title)} (${total})`;
     };
 
+    const applyDeckOptStyle = (opt, d) => {
+      const p = prog[d.id];
+      const total = (d.cards || []).length;
+      const seenCount = p && Array.isArray(p.seen) ? Math.min(total, p.seen.length) : 0;
+      const isDone = Boolean((p && p.completed) || (total > 0 && seenCount >= total));
+      opt.textContent = formatDeckOption(d);
+      if (isDone) opt.className = "opt-status-done";
+      else if (seenCount > 0) opt.className = "opt-status-progress";
+    };
+
     if (selectedShelf === "all") {
       Store.SHELVES.forEach((shelf) => {
         const groupDecks = decks.filter((d) => (d.shelf || Store.inferShelf(d.series, d.studyYear)) === shelf.id);
@@ -1370,7 +1380,7 @@
         groupDecks.forEach((d) => {
           const opt = document.createElement("option");
           opt.value = d.id;
-          opt.textContent = formatDeckOption(d);
+          applyDeckOptStyle(opt, d);
           optgroup.appendChild(opt);
         });
         select.appendChild(optgroup);
@@ -1379,7 +1389,7 @@
       decks.forEach((d) => {
         const opt = document.createElement("option");
         opt.value = d.id;
-        opt.textContent = formatDeckOption(d);
+        applyDeckOptStyle(opt, d);
         select.appendChild(opt);
       });
     }
@@ -1469,6 +1479,12 @@
       return `${done ? "✅ " : "⬜ "}${I18n.scriptText(p.title)}`;
     };
 
+    const applyPyrOptStyle = (opt, p) => {
+      const done = Boolean(pyrProg[p.id] && pyrProg[p.id].completed);
+      opt.textContent = formatPyrOption(p);
+      if (done) opt.className = "opt-status-done";
+    };
+
     if (selectedShelf === "all") {
       Store.SHELVES.forEach((shelf) => {
         const groupPyrs = pyrs.filter((p) => (p.shelf || Store.inferShelf(p.series, p.studyYear)) === shelf.id);
@@ -1478,7 +1494,7 @@
         groupPyrs.forEach((p) => {
           const opt = document.createElement("option");
           opt.value = p.id;
-          opt.textContent = formatPyrOption(p);
+          applyPyrOptStyle(opt, p);
           optgroup.appendChild(opt);
         });
         select.appendChild(optgroup);
@@ -1487,7 +1503,7 @@
       pyrs.forEach((p) => {
         const opt = document.createElement("option");
         opt.value = p.id;
-        opt.textContent = formatPyrOption(p);
+        applyPyrOptStyle(opt, p);
         select.appendChild(opt);
       });
     }
@@ -1935,6 +1951,13 @@
       return `${prefix}${I18n.scriptText(quiz.title)} (${quiz.questions.length} Qs)`;
     };
 
+    const applyQuizOptStyle = (opt, quiz) => {
+      const b = libMap[quiz.id];
+      opt.textContent = formatQuizLabel(quiz);
+      if (b && b.goldStar) opt.className = "opt-status-done";
+      else if (b && b.taken) opt.className = "opt-status-progress";
+    };
+
     if (selectedShelf === "all") {
       Store.SHELVES.forEach((shelf) => {
         const groupQuizzes = quizzes.filter((q) => (q.shelf || Store.inferShelf(q.series, q.studyYear)) === shelf.id);
@@ -1944,7 +1967,7 @@
         groupQuizzes.forEach((quiz) => {
           const opt = document.createElement("option");
           opt.value = quiz.id;
-          opt.textContent = formatQuizLabel(quiz);
+          applyQuizOptStyle(opt, quiz);
           optgroup.appendChild(opt);
         });
         select.appendChild(optgroup);
@@ -1953,7 +1976,7 @@
       quizzes.forEach((quiz) => {
         const opt = document.createElement("option");
         opt.value = quiz.id;
-        opt.textContent = formatQuizLabel(quiz);
+        applyQuizOptStyle(opt, quiz);
         select.appendChild(opt);
       });
     }
