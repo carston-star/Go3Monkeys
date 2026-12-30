@@ -270,7 +270,7 @@
 
   const PACE_KEY = "go3monkeys_learner_pace";
   const YEAR_KEY = "go3monkeys_study_year";
-  const APP_VERSION = "v35 · Dec 30";
+  const APP_VERSION = "v36 · Dec 30";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -932,6 +932,11 @@
       el.textContent = I18n.t(key);
     });
 
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const key = el.dataset.i18nPlaceholder;
+      el.placeholder = I18n.t(key);
+    });
+
     // Pure Chinese brand badge vs Go3Monkeys
     const brandBadge = document.querySelector(".brand-badge");
     if (brandBadge) {
@@ -1020,8 +1025,16 @@
     }
 
     updateSoundButtonLabel();
+    updateDashboardAuthGate();
     renderSpeechBanner(lastLineObj);
     renderStudentCheckInUI();
+    renderPublicAuthPanel();
+    renderClassroomLibrary();
+    renderDeckSelector();
+    renderCard();
+    renderPyramidSelector();
+    renderPyramid();
+    renderStudentQuizSelector();
     updateCompanionUI();
     updateLearningPathUI(false);
     renderDeckSelector();
@@ -1264,7 +1277,9 @@
     if (shellEl) shellEl.classList.add("hidden");
     if (transEl) transEl.classList.remove("hidden");
     if (titleEl) {
-      titleEl.textContent = `Welcome, ${firstName} (${displayZh})! Let's go to the classroom!`;
+      titleEl.textContent = I18n.isPureChinese()
+        ? I18n.scriptText(`欢迎，${displayZh}！我们一起去教室吧！`, `歡迎，${displayZh}！我們一起去教室吧！`)
+        : `Welcome, ${firstName} (${displayZh})! Let's go to the classroom!`;
     }
     if (subEl) {
       subEl.textContent = I18n.scriptText(welcomeLine.hans, welcomeLine.hant);
@@ -1627,9 +1642,13 @@
       if (activeClassCode) {
         classBadgeEl.textContent = `☁️ ${activeClassCode}`;
       } else if (Cloud && Cloud.isPublicSignedIn()) {
-        classBadgeEl.textContent = "✅ Verified Public";
+        classBadgeEl.textContent = I18n.isPureChinese()
+          ? I18n.scriptText("✅ 邮箱已验证", "✅ 信箱已驗證")
+          : "✅ Verified Public";
       } else {
-        classBadgeEl.textContent = "Public";
+        classBadgeEl.textContent = I18n.isPureChinese()
+          ? I18n.scriptText("公开访客", "公開訪客")
+          : "Public";
       }
     }
 
@@ -1675,7 +1694,9 @@
         if (signedInMetaEl) {
           signedInMetaEl.textContent = activeClassCode
             ? `· ☁️ ${activeClassCode}`
-            : "· ✅ Verified Public Learner";
+            : (pureZh
+                ? I18n.scriptText("· ✅ 邮箱已验证学习者", "· ✅ 信箱已驗證學習者")
+                : "· ✅ Verified Public Learner");
         }
       }
     }
@@ -1971,12 +1992,12 @@
         ? "⭐ 100%"
         : book.taken
         ? `${book.bestPercent}%`
-        : "New";
+        : (pureZh ? I18n.scriptText("未开始", "未開始") : "New");
       const footerText = book.goldStar
-        ? "Gold Star!"
+        ? (pureZh ? I18n.scriptText("满分金星！", "滿分金星！") : "Gold Star!")
         : book.taken
-        ? `${book.bestScore}/${book.bestTotal} · Retry`
-        : `${shelfIcons[book.shelf] || "📚"} Start`;
+        ? (pureZh ? `${book.bestScore}/${book.bestTotal} · ${I18n.scriptText("再挑战", "再挑戰")}` : `${book.bestScore}/${book.bestTotal} · Retry`)
+        : `${shelfIcons[book.shelf] || "📚"} ${pureZh ? I18n.scriptText("开始", "開始") : "Start"}`;
 
       btn.innerHTML = `
         <span class="binder-top-badge">${escapeHtml(topBadge)}</span>

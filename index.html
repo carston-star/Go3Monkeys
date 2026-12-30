@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=35">
+  <link rel="stylesheet" href="styles.css?v=36">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -57,7 +57,7 @@
           <div id="global-teacher-pill" class="teacher-signedin-pill hidden" title="Ms. Lin is currently signed in on this browser">
             <span class="teacher-dot" aria-hidden="true"></span>
             <span id="global-teacher-label">Ms. Lin</span>
-            <button type="button" id="global-teacher-signout-btn" class="teacher-pill-signout" title="Sign out and lock Dashboard">Sign Out</button>
+            <button type="button" id="global-teacher-signout-btn" class="teacher-pill-signout" data-i18n="btnHeaderSignOut" title="Sign out and lock Dashboard">Sign Out</button>
           </div>
         </nav>
       </div>
@@ -778,15 +778,15 @@
             <!-- Collapsed Signed-In Bar (Shown when already signed in on this device; hides the form below!) -->
             <div id="landing-signedin-bar" class="landing-signedin-bar hidden">
               <div class="landing-signedin-info">
-                <span class="signedin-status-pill">✅ Signed In</span>
+                <span class="signedin-status-pill" data-i18n="signedInPill">✅ Signed In</span>
                 <strong id="landing-signedin-name">Carston</strong>
                 <span id="landing-signedin-meta" class="muted"></span>
               </div>
               <div class="toolbar-actions">
-                <button type="button" id="landing-go-classroom-btn" class="btn btn-coral btn-sm">
+                <button type="button" id="landing-go-classroom-btn" class="btn btn-coral btn-sm" data-i18n="btnGoClassroom">
                   🚪 Go to Classroom →
                 </button>
-                <button type="button" id="landing-student-signout-btn" class="btn btn-white btn-sm" title="Sign out on shared school tablets or computers">
+                <button type="button" id="landing-student-signout-btn" class="btn btn-white btn-sm" data-i18n="btnSignOutSwitch" title="Sign out on shared school tablets or computers">
                   🔒 Sign Out / Switch Student
                 </button>
               </div>
@@ -799,10 +799,10 @@
 
             <!-- 2-Mode Check-In Toggle: Class Student vs. Verified Public Learner -->
             <div class="checkin-mode-tabs" role="tablist" aria-label="Choose Student or Public Learner Sign-In">
-              <button type="button" class="checkin-mode-tab active" data-checkin-mode="class" role="tab" aria-selected="true">
+              <button type="button" class="checkin-mode-tab active" data-checkin-mode="class" data-i18n="modeTabClass" role="tab" aria-selected="true">
                 🎒 Class Student (Class Code)
               </button>
-              <button type="button" class="checkin-mode-tab" data-checkin-mode="public" role="tab" aria-selected="false">
+              <button type="button" class="checkin-mode-tab" data-checkin-mode="public" data-i18n="modeTabPublic" role="tab" aria-selected="false">
                 🌍 Public Learner (Email Verification)
               </button>
             </div>
@@ -817,6 +817,7 @@
                   type="text"
                   id="hero-student-name"
                   placeholder="Type your name (e.g. Maya, Leo)"
+                  data-i18n-placeholder="checkinPlaceholderEn"
                   autocomplete="off"
                   required
                 >
@@ -824,12 +825,14 @@
                   type="text"
                   id="hero-chinese-name"
                   placeholder="Optional: your Chinese name (中文名字)"
+                  data-i18n-placeholder="checkinPlaceholderZh"
                   autocomplete="off"
                 >
                 <input
                   type="text"
                   id="hero-class-code"
                   placeholder="Class Code (ask Ms. Lin)"
+                  data-i18n-placeholder="checkinPlaceholderCode"
                   autocomplete="off"
                   style="text-transform:uppercase;"
                   required
@@ -846,19 +849,19 @@
               <!-- Already Verified on This Device -->
               <div id="public-verified-box" class="public-verified-box hidden">
                 <div class="public-verified-info">
-                  <span class="verified-email-pill">✅ Email Verified</span>
+                  <span class="verified-email-pill" data-i18n="pubVerifiedPill">✅ Email Verified</span>
                   <strong id="public-verified-summary"></strong>
                   <span id="public-verified-lastseen" class="muted" style="font-size:0.84rem;"></span>
                 </div>
                 <div class="toolbar-actions">
-                  <button type="button" id="public-continue-btn" class="btn btn-coral btn-sm">Enter Classroom 🚪✨</button>
-                  <button type="button" id="public-signout-btn" class="btn btn-white btn-sm">Sign Out</button>
+                  <button type="button" id="public-continue-btn" class="btn btn-coral btn-sm" data-i18n="pubEnterBtn">Enter Classroom 🚪✨</button>
+                  <button type="button" id="public-signout-btn" class="btn btn-white btn-sm" data-i18n="btnHeaderSignOut">Sign Out</button>
                 </div>
               </div>
 
               <!-- Step 1: Enter Name & Email -> Send 6-Digit Code -->
               <form id="public-otp-request-form" class="public-otp-form">
-                <label class="checkin-label" for="pub-email-input">
+                <label class="checkin-label" for="pub-email-input" data-i18n="pubPromptLabel">
                   ✉️ Public Learners: Verify your email with a quick 6-digit code to save your profile &amp; check-in date.
                 </label>
                 <div class="checkin-inputs checkin-inputs-4">
@@ -866,6 +869,7 @@
                     type="text"
                     id="pub-student-name"
                     placeholder="Your name"
+                    data-i18n-placeholder="pubPlaceholderName"
                     autocomplete="name"
                     required
                   >
@@ -873,16 +877,18 @@
                     type="text"
                     id="pub-chinese-name"
                     placeholder="Optional: Chinese name (中文名字)"
+                    data-i18n-placeholder="pubPlaceholderZh"
                     autocomplete="off"
                   >
                   <input
                     type="email"
                     id="pub-email-input"
                     placeholder="Your email (name@example.com)"
+                    data-i18n-placeholder="pubPlaceholderEmail"
                     autocomplete="email"
                     required
                   >
-                  <button type="submit" id="pub-send-otp-btn" class="btn btn-coral">
+                  <button type="submit" id="pub-send-otp-btn" class="btn btn-coral" data-i18n="pubSendOtpBtn">
                     Send 6-Digit Code ✉️
                   </button>
                 </div>
@@ -890,7 +896,7 @@
 
               <!-- Step 2: Enter 6-Digit Verification Code -->
               <form id="public-otp-verify-form" class="public-otp-form hidden">
-                <label class="checkin-label" for="pub-otp-input" id="pub-otp-sent-label">
+                <label class="checkin-label" for="pub-otp-input" id="pub-otp-sent-label" data-i18n="pubOtpPrompt">
                   🔑 Enter the 6-digit code we emailed you:
                 </label>
                 <div class="checkin-inputs public-otp-verify-row">
@@ -901,13 +907,14 @@
                     pattern="[0-9]{6,8}"
                     maxlength="8"
                     placeholder="Enter 6-digit code (e.g. 123456)"
+                    data-i18n-placeholder="pubPlaceholderOtp"
                     autocomplete="one-time-code"
                     required
                   >
-                  <button type="submit" id="pub-verify-otp-btn" class="btn btn-coral">
+                  <button type="submit" id="pub-verify-otp-btn" class="btn btn-coral" data-i18n="pubVerifyBtn">
                     Verify &amp; Enter Classroom ✨
                   </button>
-                  <button type="button" id="pub-back-email-btn" class="btn btn-white btn-sm">
+                  <button type="button" id="pub-back-email-btn" class="btn btn-white btn-sm" data-i18n="pubBackEmailBtn">
                     ← Change Email
                   </button>
                 </div>
@@ -921,14 +928,14 @@
           <!-- Transition State: Ms. Lin Welcomes Student by Name & Opens Classroom! -->
           <div id="landing-transition-card" class="landing-transition-card hidden" aria-live="polite">
             <div class="transition-text-group">
-              <span class="pill-tag">🚪 Opening the Classroom Door...</span>
+              <span class="pill-tag" data-i18n="transOpeningPill">🚪 Opening the Classroom Door...</span>
               <h2 id="transition-greeting-title">Welcome! Let's go to the classroom!</h2>
               <p id="transition-greeting-sub" class="muted"></p>
             </div>
             <div class="transition-progress-track">
               <div id="transition-progress-bar" class="transition-progress-bar"></div>
             </div>
-            <button type="button" id="enter-classroom-now-btn" class="btn btn-coral btn-sm">
+            <button type="button" id="enter-classroom-now-btn" class="btn btn-coral btn-sm" data-i18n="transEnterNowBtn">
               Enter Classroom Now →
             </button>
           </div>
@@ -958,7 +965,7 @@
             <div class="welcome-name-actions">
               <button type="button" id="hear-my-name-btn" class="btn btn-sunny btn-xs" data-i18n="hearMyNameBtn">🔊 Hear My Name</button>
               <button type="button" id="edit-student-name-btn" class="btn btn-white btn-xs" data-i18n="switchStudentBtn">← Welcome</button>
-              <button type="button" id="classroom-student-signout-btn" class="btn btn-white btn-xs btn-signout-student" title="Sign out on shared school devices">🔒 Sign Out</button>
+              <button type="button" id="classroom-student-signout-btn" class="btn btn-white btn-xs btn-signout-student" data-i18n="btnSignOutShort" title="Sign out on shared school devices">🔒 Sign Out</button>
             </div>
           </div>
 
@@ -1088,8 +1095,8 @@
           <div class="library-topbar">
             <div class="library-student-picker">
               <label class="inline-field">
-                <span>Learner:</span>
-                <input type="text" id="library-student-input" placeholder="Check in to view your shelf" autocomplete="off" readonly>
+                <span data-i18n="labelLearner">Learner:</span>
+                <input type="text" id="library-student-input" placeholder="Check in to view your shelf" data-i18n-placeholder="placeholderLearnerReadonly" autocomplete="off" readonly>
               </label>
               <div id="library-student-chips" class="library-student-chips"></div>
             </div>
@@ -1107,6 +1114,7 @@
               id="library-search-input"
               class="library-search-input"
               placeholder="🔎 Search 125+ lessons (e.g. 中文真棒, Spoken, M8, Food, Travel, AP)..."
+              data-i18n-placeholder="placeholderLibSearch"
               aria-label="Search lessons in your classroom library"
             >
           </div>
@@ -1129,12 +1137,12 @@
         <div class="pyramid-shell">
           <div class="pyramid-toolbar">
             <label class="inline-field">
-              <span>Pyramid Topic:</span>
+              <span data-i18n="labelPyrTopic">Pyramid Topic:</span>
               <select id="pyramid-select"></select>
             </label>
             <div class="pyramid-actions">
-              <button type="button" id="pyramid-reveal-next" class="btn btn-coral btn-sm">Next Step ▲</button>
-              <button type="button" id="pyramid-reveal-all" class="btn btn-white btn-sm">Show All</button>
+              <button type="button" id="pyramid-reveal-next" class="btn btn-coral btn-sm" data-i18n="btnPyrNext">Next Step ▲</button>
+              <button type="button" id="pyramid-reveal-all" class="btn btn-white btn-sm" data-i18n="btnPyrAll">Show All</button>
             </div>
           </div>
           <div id="pyramid-tiers" class="pyramid-tiers"></div>
@@ -1153,7 +1161,7 @@
         <div class="flashcard-wrapper">
           <div class="deck-selector-row">
             <label class="inline-field">
-              <span>Deck:</span>
+              <span data-i18n="labelDeck">Deck:</span>
               <select id="flashcard-deck-select"></select>
             </label>
             <span id="deck-progress-pill" class="deck-progress-pill">⬜ 0 / 6 studied</span>
@@ -1186,10 +1194,10 @@
           </div>
           <p id="card-counter" class="card-counter">Card 1 of 6</p>
           <div id="deck-complete-bar" class="deck-complete-bar hidden" aria-live="polite">
-            <span class="deck-complete-msg">🎉 Deck Complete! You studied every card!</span>
+            <span class="deck-complete-msg" data-i18n="deckCompleteMsg">🎉 Deck Complete! You studied every card!</span>
             <div class="deck-complete-actions">
-              <button type="button" id="next-unfinished-deck-btn" class="btn btn-coral btn-sm">Next Unfinished Deck →</button>
-              <button type="button" id="take-matching-quiz-btn" class="btn btn-jade btn-sm hidden">🎯 Take Matching Quiz</button>
+              <button type="button" id="next-unfinished-deck-btn" class="btn btn-coral btn-sm" data-i18n="btnNextUnfinishedDeck">Next Unfinished Deck →</button>
+              <button type="button" id="take-matching-quiz-btn" class="btn btn-jade btn-sm hidden" data-i18n="btnTakeMatchingQuiz">🎯 Take Matching Quiz</button>
             </div>
           </div>
         </div>
@@ -1991,15 +1999,15 @@
     </div>
   </footer>
 
-  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v35 · Dec 30</div>
+  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v36 · Dec 30</div>
 
-  <script src="i18n.js?v=35"></script>
-  <script src="names.js?v=35"></script>
-  <script src="xlsx-reader.js?v=35"></script>
-  <script src="supabase-client.js?v=35"></script>
-  <script src="curriculum-pack.js?v=35"></script>
-  <script src="curriculum-library.js?v=35"></script>
-  <script src="store.js?v=35"></script>
-  <script src="script.js?v=35"></script>
+  <script src="i18n.js?v=36"></script>
+  <script src="names.js?v=36"></script>
+  <script src="xlsx-reader.js?v=36"></script>
+  <script src="supabase-client.js?v=36"></script>
+  <script src="curriculum-pack.js?v=36"></script>
+  <script src="curriculum-library.js?v=36"></script>
+  <script src="store.js?v=36"></script>
+  <script src="script.js?v=36"></script>
 </body>
 </html>
