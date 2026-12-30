@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8">
+  <meta name="google" content="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Learn Chinese with Ms. Lin | Go3Monkeys</title>
   <meta name="description" content="Go3Monkeys - Learn Chinese with Ms. Lin: Elementary Mandarin classroom app, quizzes, gradebook, and offline teaching dashboard.">
@@ -12,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -27,18 +28,18 @@
       </a>
 
       <div class="header-controls">
-        <!-- 4-Way Language / Script Toggle (Default: EN + Simplified for BASIS & Developer) -->
-        <div class="lang-toggle" role="group" aria-label="Language and Chinese script toggle">
-          <button type="button" class="lang-btn active" data-lang="en-hans" title="English UI + Simplified Chinese (BASIS)">
+        <!-- 4-Way Language / Script Toggle (Protected with translate="no" so browser auto-translate never alters 简体/繁體) -->
+        <div class="lang-toggle notranslate" translate="no" role="group" aria-label="Language and Chinese script toggle">
+          <button type="button" class="lang-btn active" translate="no" data-lang="en-hans" title="English UI + Simplified Chinese (BASIS)">
             EN + 简体
           </button>
-          <button type="button" class="lang-btn" data-lang="en-hant" title="English UI + Traditional Chinese">
+          <button type="button" class="lang-btn" translate="no" data-lang="en-hant" title="English UI + Traditional Chinese">
             EN + 繁體
           </button>
-          <button type="button" class="lang-btn" data-lang="zh-hans" title="Simplified Chinese">
+          <button type="button" class="lang-btn" translate="no" data-lang="zh-hans" title="Simplified Chinese">
             简体
           </button>
-          <button type="button" class="lang-btn" data-lang="zh-hant" title="Traditional Chinese">
+          <button type="button" class="lang-btn" translate="no" data-lang="zh-hant" title="Traditional Chinese">
             繁體
           </button>
         </div>
@@ -1637,10 +1638,10 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=18"></script>
-  <script src="names.js?v=18"></script>
-  <script src="xlsx-reader.js?v=18"></script>
-  <script src="store.js?v=18"></script>
-  <script src="script.js?v=18"></script>
+  <script src="i18n.js?v=19"></script>
+  <script src="names.js?v=19"></script>
+  <script src="xlsx-reader.js?v=19"></script>
+  <script src="store.js?v=19"></script>
+  <script src="script.js?v=19"></script>
 </body>
 </html>
