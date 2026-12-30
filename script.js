@@ -1785,6 +1785,41 @@
   }
 
   let cloudLoading = false;
+  let lastCloudOverview = null;
+
+  function renderCloudRosterRows() {
+    const stBody = document.getElementById("cloud-students-tbody");
+    const filterEl = document.getElementById("cloud-roster-class-filter");
+    if (!stBody || !lastCloudOverview) return;
+
+    const filterCode = filterEl ? filterEl.value : "all";
+    const rows =
+      filterCode === "all"
+        ? lastCloudOverview.students
+        : lastCloudOverview.students.filter((st) => st.class_code === filterCode);
+
+    if (rows.length === 0) {
+      stBody.innerHTML = `<tr><td colspan="5" class="muted">No student check-ins for this classroom yet.</td></tr>`;
+      return;
+    }
+
+    stBody.innerHTML = rows
+      .slice(0, 100)
+      .map((st) => {
+        const dt = new Date(st.last_seen_at || st.created_at).toLocaleString();
+        return `
+          <tr>
+            <td><span class="mat-badge mat-badge-program">${escapeHtml(st.class_code)}</span></td>
+            <td><strong>${escapeHtml(st.english_name)}</strong></td>
+            <td>${escapeHtml(st.chinese_name || "—")}</td>
+            <td>${escapeHtml(st.study_year || "")}</td>
+            <td>${escapeHtml(dt)}</td>
+          </tr>
+        `;
+      })
+      .join("");
+  }
+
   async function loadCloudTeacherData() {
     if (!Cloud || !Cloud.isTeacherSignedIn() || cloudLoading) return;
     cloudLoading = true;
@@ -1792,6 +1827,7 @@
     try {
       if (statusEl) statusEl.textContent = "Syncing live data from Supabase...";
       const overview = await Cloud.fetchTeacherCloudOverview();
+      lastCloudOverview = overview;
 
       // Merge cloud quiz submissions into Ms. Lin's local Gradebook & Question Difficulty Analyzer!
       const mergedSubs = Store.mergeCloudSubmissions(overview.submissions);
@@ -1801,29 +1837,23 @@
       document.getElementById("cloud-kpi-visitors").textContent = String(overview.visitors.length);
       document.getElementById("cloud-kpi-classes").textContent = String(overview.classes.length);
 
-      // Render Synced Class Students Roster
-      const stBody = document.getElementById("cloud-students-tbody");
-      if (stBody) {
-        if (overview.students.length === 0) {
-          stBody.innerHTML = `<tr><td colspan="5" class="muted">No class check-ins yet. Have a student check in with a class code like BASIS-2026!</td></tr>`;
-        } else {
-          stBody.innerHTML = overview.students
-            .slice(0, 100)
-            .map((st) => {
-              const dt = new Date(st.last_seen_at || st.created_at).toLocaleString();
-              return `
-                <tr>
-                  <td><span class="mat-badge mat-badge-program">${escapeHtml(st.class_code)}</span></td>
-                  <td><strong>${escapeHtml(st.english_name)}</strong></td>
-                  <td>${escapeHtml(st.chinese_name || "—")}</td>
-                  <td>${escapeHtml(st.study_year || "")}</td>
-                  <td>${escapeHtml(dt)}</td>
-                </tr>
-              `;
-            })
-            .join("");
+      // Populate per-classroom roster filter dropdown
+      const rosterFilter = document.getElementById("cloud-roster-class-filter");
+      if (rosterFilter) {
+        const prev = rosterFilter.value || "all";
+        rosterFilter.innerHTML = `<option value="all">All Classrooms</option>`;
+        overview.classes.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.code;
+          opt.textContent = `${c.code} · ${c.name}`;
+          rosterFilter.appendChild(opt);
+        });
+        if (prev === "all" || overview.classes.some((c) => c.code === prev)) {
+          rosterFilter.value = prev;
         }
       }
+
+      renderCloudRosterRows();
 
       // Render Public Website Visitors Log
       const visBody = document.getElementById("cloud-visitors-tbody");
@@ -3061,6 +3091,11 @@
       await Cloud.signOutTeacher();
       renderCloudTab(false);
     });
+  }
+
+  const cloudRosterFilter = document.getElementById("cloud-roster-class-filter");
+  if (cloudRosterFilter) {
+    cloudRosterFilter.addEventListener("change", renderCloudRosterRows);
   }
 
   const cloudRefreshBtn = document.getElementById("cloud-refresh-btn");
