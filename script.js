@@ -390,7 +390,84 @@
   let lastSpeakerKey = "mslin";
   const lineIndexByChar = { mslin: 0, monkey1: 0, monkey2: 0, monkey3: 0 };
 
-  // Live Student Quiz Runner state (randomized question & option order each attempt!)
+  // Varied non-repeating Quiz Feedback Phrase Pools (Mandarin + English, pure Chinese in 简体/繁體!)
+  const QUIZ_CORRECT_PHRASES = [
+    { hans: "太棒了！", hant: "太棒了！", en: "Awesome!" },
+    { hans: "答对了！", hant: "答對了！", en: "You got it right!" },
+    { hans: "真厉害！", hant: "真厲害！", en: "Amazing!" },
+    { hans: "好聪明！", hant: "好聰明！", en: "So clever!" },
+    { hans: "做得好！", hant: "做得好！", en: "Well done!" },
+    { hans: "完全正确！", hant: "完全正確！", en: "Spot on!" },
+    { hans: "太出色了！", hant: "太出色了！", en: "Outstanding!" },
+    { hans: "很棒哦！", hant: "很棒哦！", en: "Nicely done!" },
+    { hans: "进步真大！", hant: "進步真大！", en: "Great progress!" },
+    { hans: "太赞了！", hant: "太讚了！", en: "Brilliant!" },
+    { hans: "学得真快！", hant: "學得真快！", en: "Fast learner!" },
+    { hans: "了不起！", hant: "了不起！", en: "Terrific!" },
+    { hans: "超级厉害！", hant: "超級厲害！", en: "Super impressive!" },
+    { hans: "满分表现！", hant: "滿分表現！", en: "Gold-star work!" },
+  ];
+
+  const QUIZ_RETRY_PHRASES = [
+    { hans: "差点儿就对了，再试一次！", hant: "差點兒就對了，再試一次！", en: "Almost! Try again!" },
+    { hans: "很接近了，再选一次吧！", hant: "很接近了，再選一次吧！", en: "So close — pick another one!" },
+    { hans: "没关系，再想想看！", hant: "沒關係，再想想看！", en: "No worries, think it over!" },
+    { hans: "快对了，你可以的！", hant: "快對了，你可以的！", en: "Nearly there — you've got this!" },
+    { hans: "别着急，再仔细看看！", hant: "別著急，再仔細看看！", en: "No rush — take another look!" },
+    { hans: "换一个试试，加油！", hant: "換一個試試，加油！", en: "Try a different choice — keep going!" },
+    { hans: "再听一次发音，再试试！", hant: "再聽一次發音，再試試！", en: "Tap Listen and give it another try!" },
+    { hans: "好接近哦，再来一次！", hant: "好接近哦，再來一次！", en: "Getting warmer — try once more!" },
+    { hans: "慢慢来，再想一想！", hant: "慢慢來，再想一想！", en: "Take your time and think again!" },
+    { hans: "再挑一个吧，加油！", hant: "再挑一個吧，加油！", en: "Try another answer — you can do it!" },
+    { hans: "不要放弃，再试一次！", hant: "不要放棄，再試一次！", en: "Don't give up — try again!" },
+    { hans: "仔细看看字形，再试试！", hant: "仔細看看字形，再試試！", en: "Check the character clues and try again!" },
+  ];
+
+  const QUIZ_RECOVERED_PHRASES = [
+    { hans: "对啦！这次答对了！", hant: "對啦！這次答對了！", en: "Yes! You got it on your retry!" },
+    { hans: "太好了，你改正过来了！", hant: "太好了，你改正過來了！", en: "Great recovery — you nailed it!" },
+    { hans: "你看，再试一次就对了！", hant: "你看，再試一次就對了！", en: "See? Trying again paid off!" },
+    { hans: "真棒，自己找到答案了！", hant: "真棒，自己找到答案了！", en: "Awesome self-correction!" },
+    { hans: "答对了，坚持真棒！", hant: "答對了，堅持真棒！", en: "Got it — great persistence!" },
+    { hans: "这次完全正确！", hant: "這次完全正確！", en: "Spot on this time!" },
+    { hans: "好厉害，立刻就改对了！", hant: "好厲害，立刻就改對了！", en: "Nice catch — right on!" },
+    { hans: "加油成功，答对了！", hant: "加油成功，答對了！", en: "Way to stick with it — correct!" },
+  ];
+
+  const QUIZ_MISS_FINAL_PHRASES = [
+    { hans: "没关系，记住正确答案哦！", hant: "沒關係，記住正確答案哦！", en: "No worries — remember the highlighted answer!" },
+    { hans: "下次一定能答对，加油！", hant: "下次一定能答對，加油！", en: "You'll nail it next time — keep going!" },
+    { hans: "现在学会了，我们看下一题！", hant: "現在學會了，我們看下一題！", en: "Now you know it — onward!" },
+    { hans: "多练习一次就会记住啦！", hant: "多練習一次就會記住啦！", en: "One more practice and it'll stick!" },
+    { hans: "记住它，下回拿金星！", hant: "記住它，下回拿金星！", en: "Remember this one for your Gold Star!" },
+    { hans: "好机会学习这个词，加油！", hant: "好機會學習這個詞，加油！", en: "Great chance to learn this word!" },
+  ];
+
+  const QUIZ_FINISH_PHRASES = [
+    { hans: "太棒了！你完成了这次测验！", hant: "太棒了！你完成了這次測驗！", en: "Awesome!" },
+    { hans: "真厉害！你的中文越来越好了！", hant: "真厲害！你的中文越來越好了！", en: "Amazing!" },
+    { hans: "做得真好！为你鼓掌！", hant: "做得真好！為你鼓掌！", en: "Well done!" },
+    { hans: "太出色了！继续加油哦！", hant: "太出色了！繼續加油哦！", en: "Outstanding!" },
+    { hans: "好样的！又多掌握了好多中文！", hant: "好樣的！又多掌握了好多中文！", en: "Terrific!" },
+  ];
+
+  const phraseBagState = {};
+  function pickVariedPhrase(pool, bagKey) {
+    if (!phraseBagState[bagKey] || phraseBagState[bagKey].length === 0) {
+      phraseBagState[bagKey] = shuffleIndices(pool.length);
+    }
+    const idx = phraseBagState[bagKey].pop();
+    return pool[idx] || pool[0];
+  }
+
+  function formatBuddyLine(buddyName, phraseObj, suffixEn = "") {
+    const zh = I18n.scriptText(phraseObj.hans, phraseObj.hant);
+    if (I18n.isPureChinese()) return `${buddyName}: ${zh}`;
+    const tail = suffixEn ? ` ${suffixEn}` : "";
+    return `${buddyName}: ${zh} ${phraseObj.en}${tail}`;
+  }
+
+  // Live Student Quiz Runner state (randomized question & option order + 2-chance Montessori retry!)
   let activeQuiz = null;
   let activeStudentName = "";
   let quizQIndex = 0;
@@ -398,6 +475,9 @@
   let quizOptionOrders = [];
   let quizAnswers = [];
   let quizOptionLocked = false;
+  let quizQAttempts = 0;
+  let quizRecoveredCount = 0;
+  const MAX_QUIZ_TRIES = 2;
 
   function shuffleIndices(length) {
     const arr = Array.from({ length }, (_, i) => i);
@@ -1737,6 +1817,8 @@
     quizOptionOrders = quiz.questions.map((q) => shuffleIndices(q.options.length));
     quizAnswers = new Array(quiz.questions.length);
     quizOptionLocked = false;
+    quizQAttempts = 0;
+    quizRecoveredCount = 0;
 
     document.getElementById("quiz-start-panel").classList.add("hidden");
     document.getElementById("quiz-result-panel").classList.add("hidden");
@@ -1748,6 +1830,7 @@
 
   function renderActiveQuizQuestion() {
     if (!activeQuiz) return;
+    quizQAttempts = 0;
     const origQIdx = quizQuestionOrder[quizQIndex];
     const q = activeQuiz.questions[origQIdx];
     const optOrder = quizOptionOrders[origQIdx] || q.options.map((_, i) => i);
@@ -1775,31 +1858,53 @@
   }
 
   function handleQuizAnswer(origQIdx, pickedOrigOptIdx, clickedBtn) {
-    if (quizOptionLocked || !activeQuiz) return;
-    quizOptionLocked = true;
+    if (quizOptionLocked || !activeQuiz || clickedBtn.disabled) return;
     const q = activeQuiz.questions[origQIdx];
-    quizAnswers[origQIdx] = pickedOrigOptIdx;
+    const buddyName = getCompanionName(selectedCompanion);
 
+    // Record the student's FIRST attempt for honest Gradebook & Too Easy/Too Hard analytics!
+    if (quizQAttempts === 0) {
+      quizAnswers[origQIdx] = pickedOrigOptIdx;
+    }
+    quizQAttempts += 1;
+
+    const isCorrect = pickedOrigOptIdx === q.correctIndex;
+
+    // Wrong on Try 1 -> Montessori Self-Correction! Give them another chance instead of all-or-nothing!
+    if (!isCorrect && quizQAttempts < MAX_QUIZ_TRIES) {
+      clickedBtn.classList.add("opt-wrong-try");
+      clickedBtn.disabled = true;
+      const retryPhrase = pickVariedPhrase(QUIZ_RETRY_PHRASES, "retry");
+      const leftHint = I18n.isPureChinese() ? "" : "(1 more try!)";
+      popBanner("quiz-buddy-banner", formatBuddyLine(buddyName, retryPhrase, leftHint));
+      speakMandarin(I18n.scriptText(retryPhrase.hans, retryPhrase.hant), true, selectedCompanion);
+      return;
+    }
+
+    // Question resolved (either Correct on Try 1, Recovered on Try 2, or final try missed)
+    quizOptionLocked = true;
     const allBtns = document.querySelectorAll("#quiz-options-grid .quiz-option-btn");
     allBtns.forEach((btn) => {
       if (Number(btn.dataset.origOpt) === q.correctIndex) btn.classList.add("opt-correct");
     });
 
-    const buddyName = getCompanionName(selectedCompanion);
-    const pInfo = paceProfiles[selectedPace] || paceProfiles.explorer;
-    if (pickedOrigOptIdx === q.correctIndex) {
-      const cheerText = selectedPace === "accelerated"
-        ? I18n.scriptText("很好，继续！", "很好，繼續！")
-        : I18n.scriptText("太棒了！", "太棒了！");
-      popBanner("quiz-buddy-banner", pInfo.correctMsg(buddyName));
-      speakMandarin(cheerText, false, selectedCompanion);
+    let advanceDelayMs = 1050;
+    if (isCorrect && quizQAttempts === 1) {
+      const praise = pickVariedPhrase(QUIZ_CORRECT_PHRASES, "correct");
+      popBanner("quiz-buddy-banner", formatBuddyLine(buddyName, praise, "⭐"));
+      speakMandarin(I18n.scriptText(praise.hans, praise.hant), true, selectedCompanion);
+    } else if (isCorrect) {
+      quizRecoveredCount += 1;
+      const rec = pickVariedPhrase(QUIZ_RECOVERED_PHRASES, "recovered");
+      popBanner("quiz-buddy-banner", formatBuddyLine(buddyName, rec, "💪"));
+      speakMandarin(I18n.scriptText(rec.hans, rec.hant), true, selectedCompanion);
+      advanceDelayMs = 1200;
     } else {
       clickedBtn.classList.add("opt-wrong");
-      const encText = selectedPace === "accelerated"
-        ? I18n.scriptText("再检查一下！", "再檢查一下！")
-        : I18n.scriptText("没关系，加油！", "沒關係，加油！");
-      popBanner("quiz-buddy-banner", pInfo.wrongMsg(buddyName));
-      speakMandarin(encText, false, selectedCompanion);
+      const miss = pickVariedPhrase(QUIZ_MISS_FINAL_PHRASES, "miss");
+      popBanner("quiz-buddy-banner", formatBuddyLine(buddyName, miss));
+      speakMandarin(I18n.scriptText(miss.hans, miss.hant), true, selectedCompanion);
+      advanceDelayMs = 1550;
     }
 
     setTimeout(() => {
@@ -1810,7 +1915,7 @@
       } else {
         finishStudentQuiz();
       }
-    }, 850);
+    }, advanceDelayMs);
   }
 
   function finishStudentQuiz() {
@@ -1855,15 +1960,22 @@
     document.getElementById("quiz-active-panel").classList.add("hidden");
     document.getElementById("quiz-result-panel").classList.remove("hidden");
 
+    const retryNote =
+      quizRecoveredCount > 0
+        ? ` (+${quizRecoveredCount} fixed on retry!)`
+        : "";
     const goldMsg =
       sub.percent === 100
-        ? "⭐ GOLD STAR EARNED! This book binder is now shining in your Classroom Library!"
+        ? "⭐ GOLD STAR EARNED! Every answer right on the first try — this binder is shining in your Classroom Library!"
+        : quizRecoveredCount > 0
+        ? `Great persistence fixing ${quizRecoveredCount} question${quizRecoveredCount === 1 ? "" : "s"} on retry! Try once more for a clean ⭐ Gold Star (100% first try)!`
         : "Book binder added to your Classroom Library! Retry anytime to earn a ⭐ Gold Star (100%)!";
 
     document.getElementById("quiz-result-heading").textContent = `${I18n.t("quizDoneTitle")} ${sub.studentName} & ${buddyName}!`;
-    document.getElementById("quiz-result-score").textContent = `${meta.icon} ${sub.score} / ${sub.total} (${sub.percent}%)`;
+    document.getElementById("quiz-result-score").textContent = `${meta.icon} ${sub.score} / ${sub.total} (${sub.percent}%)${retryNote}`;
     document.getElementById("quiz-result-note").textContent = goldMsg;
-    speakMandarin(I18n.scriptText("太棒了！你做得真好！", "太棒了！你做得真好！"), false, selectedCompanion);
+    const finishLine = pickVariedPhrase(QUIZ_FINISH_PHRASES, "finish");
+    speakMandarin(I18n.scriptText(finishLine.hans, finishLine.hant), true, selectedCompanion);
   }
 
   // =========================================================

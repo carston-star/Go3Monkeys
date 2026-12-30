@@ -2847,6 +2847,23 @@ select,
   }
 }
 
+/* Soft-red shake style for 1st-try wrong answer (keeps other choices open for 2nd chance!) */
+.quiz-option-btn.opt-wrong-try {
+  background: #fff4f3;
+  border-color: #ef9a94;
+  color: #a6342a;
+  text-decoration: line-through;
+  opacity: 0.7;
+  cursor: not-allowed;
+  animation: gentleShake 0.34s ease;
+}
+
+@keyframes gentleShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
 /* Check-In Mode Toggle & Public Learner Email OTP Authenticator */
 .checkin-mode-tabs {
   display: flex;
