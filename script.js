@@ -270,7 +270,7 @@
 
   const PACE_KEY = "go3monkeys_learner_pace";
   const YEAR_KEY = "go3monkeys_study_year";
-  const APP_VERSION = "v32 · Dec 29";
+  const APP_VERSION = "v33 · Dec 29";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -278,7 +278,89 @@
   const STUDENT_KEY = "go3monkeys_active_student";
   const CLASS_CODE_KEY = "go3monkeys_class_code";
   const LAST_PASS_KEY = "go3monkeys_last_pass_v1";
+  const STUDY_PROGRESS_KEY = "go3monkeys_study_progress_v1";
   const DEVICE_PASS_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30-day remembered student pass on their own device
+
+  function loadAllStudyProgress() {
+    try {
+      const raw = localStorage.getItem(STUDY_PROGRESS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveAllStudyProgress(map) {
+    try { localStorage.setItem(STUDY_PROGRESS_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+
+  function getProgressStudentKey() {
+    return (activeLibraryStudent || "guest").trim().toLowerCase() || "guest";
+  }
+
+  function getStudentStudyProgress() {
+    const all = loadAllStudyProgress();
+    const key = getProgressStudentKey();
+    if (!all[key]) all[key] = { decks: {}, pyramids: {} };
+    if (!all[key].decks) all[key].decks = {};
+    if (!all[key].pyramids) all[key].pyramids = {};
+    return all[key];
+  }
+
+  function markFlashcardSeen(deckId, cardIdx, totalCards) {
+    if (!deckId || totalCards <= 0) return false;
+    const all = loadAllStudyProgress();
+    const key = getProgressStudentKey();
+    if (!all[key]) all[key] = { decks: {}, pyramids: {} };
+    if (!all[key].decks) all[key].decks = {};
+    const entry = all[key].decks[deckId] || { seen: [], total: totalCards, completed: false };
+    entry.total = totalCards;
+    if (!Array.isArray(entry.seen)) entry.seen = [];
+    const wasDone = Boolean(entry.completed);
+    if (!entry.seen.includes(cardIdx)) entry.seen.push(cardIdx);
+    if (entry.seen.length >= totalCards) {
+      entry.completed = true;
+      entry.completedAt = entry.completedAt || new Date().toISOString();
+    }
+    all[key].decks[deckId] = entry;
+    saveAllStudyProgress(all);
+    return !wasDone && entry.completed;
+  }
+
+  function markPyramidCompleted(pyrId) {
+    if (!pyrId) return;
+    const all = loadAllStudyProgress();
+    const key = getProgressStudentKey();
+    if (!all[key]) all[key] = { decks: {}, pyramids: {} };
+    if (!all[key].pyramids) all[key].pyramids = {};
+    if (!all[key].pyramids[pyrId]) {
+      all[key].pyramids[pyrId] = { completed: true, completedAt: new Date().toISOString() };
+      saveAllStudyProgress(all);
+    }
+  }
+
+  function findMatchingQuizForDeck(deckId) {
+    if (!deckId) return null;
+    const aliasMap = {
+      "deck-y1-greetings": "quiz-greetings-1",
+      "deck-y1-numbers": "quiz-numbers-1",
+      "deck-y2-radicals": "quiz-bobo-radicals",
+      "deck-kiki-holidays": "quiz-kiki-festivals",
+      "deck-ap-culture": "quiz-ap-culture-1",
+      "deck-y1-weather-feelings": "quiz-y1-weather",
+      "deck-y1-sports-hobbies": "quiz-y1-sports",
+      "deck-y2-home-clothes": "quiz-y2-home",
+      "deck-y4-travel-arch": "quiz-y4-travel-future",
+      "deck-y4-future-career": "quiz-y4-travel-future",
+      "deck-y4-traditional-arts": "quiz-y4-arts-idioms",
+      "deck-y4-environment-idioms": "quiz-y4-arts-idioms",
+      "deck-ap-connectors": "quiz-ap-3ps-frq",
+      "deck-ap-3ps": "quiz-ap-3ps-frq",
+      "deck-ap-society": "quiz-ap-3ps-frq",
+    };
+    const directId = aliasMap[deckId] || `quiz-${deckId.replace(/^deck-/, "")}`;
+    return Store.getQuizById(directId);
+  }
 
   const paceProfiles = {
     explorer: {
@@ -1267,7 +1349,17 @@
     const select = document.getElementById("flashcard-deck-select");
     if (!select) return;
     const decks = getFilteredDecks();
+    const prog = getStudentStudyProgress().decks || {};
     select.innerHTML = "";
+
+    const formatDeckOption = (d) => {
+      const p = prog[d.id];
+      const total = (d.cards || []).length;
+      const seenCount = p && Array.isArray(p.seen) ? Math.min(total, p.seen.length) : 0;
+      const isDone = Boolean((p && p.completed) || (total > 0 && seenCount >= total));
+      const prefix = isDone ? "✅ ⭐ " : seenCount > 0 ? `📘 ${seenCount}/${total} · ` : "⬜ ";
+      return `${prefix}${I18n.scriptText(d.title)} (${total})`;
+    };
 
     if (selectedShelf === "all") {
       Store.SHELVES.forEach((shelf) => {
@@ -1278,7 +1370,7 @@
         groupDecks.forEach((d) => {
           const opt = document.createElement("option");
           opt.value = d.id;
-          opt.textContent = `${I18n.scriptText(d.title)} (${d.cards.length})`;
+          opt.textContent = formatDeckOption(d);
           optgroup.appendChild(opt);
         });
         select.appendChild(optgroup);
@@ -1287,7 +1379,7 @@
       decks.forEach((d) => {
         const opt = document.createElement("option");
         opt.value = d.id;
-        opt.textContent = `${I18n.scriptText(d.title)} (${d.cards.length})`;
+        opt.textContent = formatDeckOption(d);
         select.appendChild(opt);
       });
     }
@@ -1326,6 +1418,35 @@
       ? I18n.t("tapHide")
       : I18n.t("tapReveal");
     document.getElementById("card-counter").textContent = `${currentCardIndex + 1} / ${cards.length}`;
+
+    // Update persistent per-deck progress pill & Deck Complete action bar!
+    const prog = (getStudentStudyProgress().decks || {})[deck.id];
+    const seenCount = prog && Array.isArray(prog.seen) ? Math.min(cards.length, prog.seen.length) : 0;
+    const isDone = Boolean((prog && prog.completed) || (cards.length > 0 && seenCount >= cards.length));
+    const pillEl = document.getElementById("deck-progress-pill");
+    if (pillEl) {
+      pillEl.classList.toggle("is-done", isDone);
+      if (I18n.isPureChinese()) {
+        pillEl.textContent = isDone
+          ? `✅ ${I18n.scriptText("已完成", "已完成")} (${cards.length}/${cards.length})`
+          : `📘 ${seenCount} / ${cards.length}`;
+      } else {
+        pillEl.textContent = isDone
+          ? `✅ Completed (${cards.length}/${cards.length})`
+          : `📘 ${seenCount} / ${cards.length} studied`;
+      }
+    }
+
+    const completeBar = document.getElementById("deck-complete-bar");
+    const matchQuizBtn = document.getElementById("take-matching-quiz-btn");
+    if (completeBar) {
+      completeBar.classList.toggle("hidden", !isDone);
+      if (isDone && matchQuizBtn) {
+        const matchedQuiz = findMatchingQuizForDeck(deck.id);
+        matchQuizBtn.classList.toggle("hidden", !matchedQuiz);
+        matchQuizBtn.dataset.quizId = matchedQuiz ? matchedQuiz.id : "";
+      }
+    }
   }
 
   function getActivePyramid() {
@@ -1340,7 +1461,13 @@
     const select = document.getElementById("pyramid-select");
     if (!select) return;
     const pyrs = getFilteredPyramids();
+    const pyrProg = getStudentStudyProgress().pyramids || {};
     select.innerHTML = "";
+
+    const formatPyrOption = (p) => {
+      const done = Boolean(pyrProg[p.id] && pyrProg[p.id].completed);
+      return `${done ? "✅ " : "⬜ "}${I18n.scriptText(p.title)}`;
+    };
 
     if (selectedShelf === "all") {
       Store.SHELVES.forEach((shelf) => {
@@ -1351,7 +1478,7 @@
         groupPyrs.forEach((p) => {
           const opt = document.createElement("option");
           opt.value = p.id;
-          opt.textContent = I18n.scriptText(p.title);
+          opt.textContent = formatPyrOption(p);
           optgroup.appendChild(opt);
         });
         select.appendChild(optgroup);
@@ -1360,7 +1487,7 @@
       pyrs.forEach((p) => {
         const opt = document.createElement("option");
         opt.value = p.id;
-        opt.textContent = I18n.scriptText(p.title);
+        opt.textContent = formatPyrOption(p);
         select.appendChild(opt);
       });
     }
@@ -1406,6 +1533,11 @@
 
       container.appendChild(btn);
     });
+
+    if (pyr.steps && pyramidRevealedSteps >= pyr.steps.length) {
+      markPyramidCompleted(pyr.id);
+      renderPyramidSelector();
+    }
   }
 
   // =========================================================
@@ -1580,6 +1712,8 @@
     if (quizInput && document.activeElement !== quizInput) quizInput.value = activeLibraryStudent;
 
     renderStudentCheckInUI();
+    renderDeckSelector();
+    renderPyramidSelector();
     renderClassroomLibrary();
     renderStudentQuizSelector();
 
@@ -1627,6 +1761,8 @@
     }
 
     renderStudentCheckInUI();
+    renderDeckSelector();
+    renderPyramidSelector();
     renderClassroomLibrary();
     renderStudentQuizSelector();
   }
@@ -3223,17 +3359,55 @@
     });
   }
 
+  const nextUnfinishedDeckBtn = document.getElementById("next-unfinished-deck-btn");
+  if (nextUnfinishedDeckBtn) {
+    nextUnfinishedDeckBtn.addEventListener("click", () => {
+      const decks = getFilteredDecks();
+      const prog = getStudentStudyProgress().decks || {};
+      const nextDeck =
+        decks.find((d) => d.id !== activeDeckId && !(prog[d.id] && prog[d.id].completed)) ||
+        decks.find((d) => d.id !== activeDeckId) ||
+        decks[0];
+      if (!nextDeck) return;
+      activeDeckId = nextDeck.id;
+      currentCardIndex = 0;
+      isCardRevealed = false;
+      renderDeckSelector();
+      renderCard();
+    });
+  }
+
+  const takeMatchingQuizBtn = document.getElementById("take-matching-quiz-btn");
+  if (takeMatchingQuizBtn) {
+    takeMatchingQuizBtn.addEventListener("click", () => {
+      const qid = takeMatchingQuizBtn.dataset.quizId;
+      if (!qid) return;
+      setStation("quizzes");
+      renderStudentQuizSelector(qid);
+      startStudentQuiz(qid);
+    });
+  }
+
   document.getElementById("flashcard").addEventListener("click", () => {
     isCardRevealed = !isCardRevealed;
+    const deck = getActiveDeck();
+    const totalCards = deck && deck.cards ? deck.cards.length : vocabulary.length;
     const cardKey = `${activeDeckId}:${currentCardIndex}`;
     if (isCardRevealed && !revealedCards.has(cardKey)) {
       revealedCards.add(cardKey);
       starsEarned += 1;
       document.getElementById("stars-count").textContent = String(starsEarned);
+      const justFinishedDeck = markFlashcardSeen(activeDeckId, currentCardIndex, totalCards);
       const buddyName = getCompanionName(selectedCompanion);
-      const pInfo = paceProfiles[selectedPace] || paceProfiles.explorer;
-      popBanner("flashcard-buddy-banner", pInfo.correctMsg(buddyName));
-      speakMandarin(I18n.scriptText("太棒了", "太棒了"), false, selectedCompanion);
+      const praise = justFinishedDeck
+        ? pickVariedPhrase(QUIZ_FINISH_PHRASES, "finish")
+        : pickVariedPhrase(QUIZ_CORRECT_PHRASES, "flashcard");
+      popBanner("flashcard-buddy-banner", formatBuddyLine(buddyName, praise, "⭐"));
+      speakMandarin(I18n.scriptText(praise.hans, praise.hant), true, selectedCompanion);
+      renderDeckSelector();
+    } else if (isCardRevealed) {
+      markFlashcardSeen(activeDeckId, currentCardIndex, totalCards);
+      renderDeckSelector();
     }
     renderCard();
   });

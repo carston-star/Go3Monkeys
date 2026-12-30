@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=32">
+  <link rel="stylesheet" href="styles.css?v=33">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -1135,6 +1135,7 @@
               <span>Deck:</span>
               <select id="flashcard-deck-select"></select>
             </label>
+            <span id="deck-progress-pill" class="deck-progress-pill">⬜ 0 / 6 studied</span>
           </div>
 
           <div class="buddy-banner" id="flashcard-buddy-banner">
@@ -1163,6 +1164,13 @@
             <button type="button" id="next-btn" class="btn btn-coral" data-i18n="btnNext">Next ➡</button>
           </div>
           <p id="card-counter" class="card-counter">Card 1 of 6</p>
+          <div id="deck-complete-bar" class="deck-complete-bar hidden" aria-live="polite">
+            <span class="deck-complete-msg">🎉 Deck Complete! You studied every card!</span>
+            <div class="deck-complete-actions">
+              <button type="button" id="next-unfinished-deck-btn" class="btn btn-coral btn-sm">Next Unfinished Deck →</button>
+              <button type="button" id="take-matching-quiz-btn" class="btn btn-jade btn-sm hidden">🎯 Take Matching Quiz</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1962,15 +1970,15 @@
     </div>
   </footer>
 
-  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v32 · Dec 29</div>
+  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v33 · Dec 29</div>
 
-  <script src="i18n.js?v=32"></script>
-  <script src="names.js?v=32"></script>
-  <script src="xlsx-reader.js?v=32"></script>
-  <script src="supabase-client.js?v=32"></script>
-  <script src="curriculum-pack.js?v=32"></script>
-  <script src="curriculum-library.js?v=32"></script>
-  <script src="store.js?v=32"></script>
-  <script src="script.js?v=32"></script>
+  <script src="i18n.js?v=33"></script>
+  <script src="names.js?v=33"></script>
+  <script src="xlsx-reader.js?v=33"></script>
+  <script src="supabase-client.js?v=33"></script>
+  <script src="curriculum-pack.js?v=33"></script>
+  <script src="curriculum-library.js?v=33"></script>
+  <script src="store.js?v=33"></script>
+  <script src="script.js?v=33"></script>
 </body>
 </html>
