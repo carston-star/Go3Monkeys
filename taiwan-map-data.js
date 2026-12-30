@@ -3,8 +3,8 @@
 // Works 100% offline with Mandarin pronunciation (Ms. Lin TTS) + live Google Maps embed & directions!
 
 window.Go3TaiwanMap = (function () {
-  const MAP_ID = "17PLoSqXIGBNK0Tm4EUeN7L97A-8JyGk";
-  const EMBED_URL = "https://www.google.com/maps/d/u/0/embed?mid=" + MAP_ID;
+  const MAP_ID = "11bamb9ECejmFQJzQkDv2gJcGjsEVPMc";
+  const EMBED_URL = "https://www.google.com/maps/d/u/0/embed?mid=" + MAP_ID + "&ehbc=2E312F&noprof=1";
   const VIEWER_URL = "https://www.google.com/maps/d/u/0/viewer?mid=" + MAP_ID;
 
   const CATEGORIES = [

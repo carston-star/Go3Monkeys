@@ -273,7 +273,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v40 · Dec 30";
+  const APP_VERSION = "v41 · Dec 30";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 

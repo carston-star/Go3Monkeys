@@ -33,10 +33,10 @@ Check these off whenever you have 5 minutes — none of them block Classroom Stu
 
 ---
 
-## 2. Completed & Live (`v40 · Dec 30`)
+## 2. Completed & Live (`v41 · Dec 30`)
 
-- **Live Build:** **`v40 · Dec 30`**, live on GitHub Pages (`https://carston-star.github.io/Go3Monkeys/`), Docker Desktop (`http://localhost:8080`), and GHCR (`ghcr.io/carston-star/go3monkeys:latest`). Always-visible version pill in bottom-right corner.
-- **Bonus Feature — 🗺️ Explore Taiwan (`v40`):** 5th Classroom Station featuring Carston's live Taiwan Study Abroad Google My Map (`mid=17PLoSqXIGBNK0Tm4EUeN7L97A-8JyGk`, lazy-loaded) + an offline-capable **85-Spot Interactive Activity Guide** (strictly excluding private Layer 5 "Family Universities") with Simplified/Traditional Chinese names, Pinyin, Ms. Lin `🔊 Listen` pronunciation, category filters, search, `📍 Directions` links, and 4 spoken Taiwan travel survival phrases.
+- **Live Build:** **`v41 · Dec 30`**, live on GitHub Pages (`https://carston-star.github.io/Go3Monkeys/`), Docker Desktop (`http://localhost:8080`), and GHCR (`ghcr.io/carston-star/go3monkeys:latest`). Always-visible version pill in bottom-right corner.
+- **Bonus Feature — 🗺️ Explore Taiwan (`v40–v41`):** 5th Classroom Station featuring the clean public **Taiwan Public Guide** Google My Map (`mid=11bamb9ECejmFQJzQkDv2gJcGjsEVPMc`, 4 public layers only, owner header bar cleanly hidden via `&noprof=1` + CSS crop) + an offline-capable **85-Spot Interactive Activity Guide** with Simplified/Traditional Chinese names, Pinyin, Ms. Lin `🔊 Listen` pronunciation, category filters, search, `📍 Directions` links, and 4 spoken Taiwan travel survival phrases.
 - **Landing & Student Experience:**
   - Animated Chinese Schoolhouse Entrance Gate (`林老师中文学校`) with 6 rotating learning proverbs (with audio), door-open zoom transition, and a calm `1.1s` pause before Ms. Lin speaks.
   - Animated Ms. Lin (glasses, red/gold bow barrette, subtle purple hair highlight) + 3 Monkeys (Momo, Bobo, Kiki) with distinct Mandarin-only voices (Cantonese voices blocked on phones).
