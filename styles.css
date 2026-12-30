@@ -2847,6 +2847,47 @@ select,
   }
 }
 
+/* Global Header Teacher Signed-In Pill */
+.teacher-signedin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.4rem 0.28rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(20, 128, 86, 0.22);
+  border: 1.5px solid rgba(110, 231, 183, 0.72);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.teacher-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.9);
+  flex-shrink: 0;
+}
+
+.teacher-pill-signout {
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--basis-blue);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.2rem 0.52rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.teacher-pill-signout:hover {
+  background: #ffffff;
+}
+
 /* Fixed Bottom-Right Version Stamp (like Daedalus) */
 .app-version-badge {
   position: fixed;

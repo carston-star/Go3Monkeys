@@ -270,7 +270,7 @@
 
   const PACE_KEY = "go3monkeys_learner_pace";
   const YEAR_KEY = "go3monkeys_study_year";
-  const APP_VERSION = "v30 · Dec 29";
+  const APP_VERSION = "v31 · Dec 29";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -2017,9 +2017,25 @@
     const authGate = document.getElementById("dashboard-auth-gate");
     const protectedContent = document.getElementById("dashboard-protected-content");
     const headerSignOutBtn = document.getElementById("header-teacher-signout-btn");
+    const globalPill = document.getElementById("global-teacher-pill");
+    const globalLabel = document.getElementById("global-teacher-label");
+
     if (authGate) authGate.classList.toggle("hidden", signedIn);
     if (protectedContent) protectedContent.classList.toggle("hidden", !signedIn);
     if (headerSignOutBtn) headerSignOutBtn.classList.toggle("hidden", !signedIn);
+    if (globalPill) {
+      globalPill.classList.toggle("hidden", !signedIn);
+      if (signedIn && globalLabel) {
+        const sess = Cloud.getTeacherSession();
+        const email = sess && sess.user && sess.user.email ? sess.user.email : "";
+        globalPill.title = email
+          ? `Ms. Lin is signed in (${email}) on this browser`
+          : "Ms. Lin is signed in on this browser";
+        globalLabel.textContent = I18n.isPureChinese()
+          ? I18n.scriptText("林老师已登录", "林老師已登入")
+          : "Ms. Lin (Signed In)";
+      }
+    }
     return signedIn;
   }
 
@@ -3688,6 +3704,11 @@
     headerTeacherSignOutBtn.addEventListener("click", handleTeacherSignOut);
   }
 
+  const globalTeacherSignOutBtn = document.getElementById("global-teacher-signout-btn");
+  if (globalTeacherSignOutBtn && Cloud) {
+    globalTeacherSignOutBtn.addEventListener("click", handleTeacherSignOut);
+  }
+
   const dashBackToStudentBtn = document.getElementById("dash-back-to-student-btn");
   if (dashBackToStudentBtn) {
     dashBackToStudentBtn.addEventListener("click", () => {
@@ -3905,6 +3926,7 @@
 
   // Initial cloud bootstrap (non-blocking, works offline seamlessly!)
   if (Cloud) {
+    updateDashboardAuthGate();
     renderPublicAuthPanel();
     Cloud.flushOfflineQueue();
     Cloud.fetchPublishedQuizzes().then((rows) => {

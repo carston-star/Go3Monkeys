@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=30">
+  <link rel="stylesheet" href="styles.css?v=31">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -54,6 +54,11 @@
           <button type="button" id="dashboard-view-btn" class="btn btn-teacher btn-sm" data-i18n="btnDashboard">
             Ms. Lin's Dashboard
           </button>
+          <div id="global-teacher-pill" class="teacher-signedin-pill hidden" title="Ms. Lin is currently signed in on this browser">
+            <span class="teacher-dot" aria-hidden="true"></span>
+            <span id="global-teacher-label">Ms. Lin</span>
+            <button type="button" id="global-teacher-signout-btn" class="teacher-pill-signout" title="Sign out and lock Dashboard">Sign Out</button>
+          </div>
         </nav>
       </div>
     </div>
@@ -1957,15 +1962,15 @@
     </div>
   </footer>
 
-  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v30 · Dec 29</div>
+  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v31 · Dec 29</div>
 
-  <script src="i18n.js?v=30"></script>
-  <script src="names.js?v=30"></script>
-  <script src="xlsx-reader.js?v=30"></script>
-  <script src="supabase-client.js?v=30"></script>
-  <script src="curriculum-pack.js?v=30"></script>
-  <script src="curriculum-library.js?v=30"></script>
-  <script src="store.js?v=30"></script>
-  <script src="script.js?v=30"></script>
+  <script src="i18n.js?v=31"></script>
+  <script src="names.js?v=31"></script>
+  <script src="xlsx-reader.js?v=31"></script>
+  <script src="supabase-client.js?v=31"></script>
+  <script src="curriculum-pack.js?v=31"></script>
+  <script src="curriculum-library.js?v=31"></script>
+  <script src="store.js?v=31"></script>
+  <script src="script.js?v=31"></script>
 </body>
 </html>
