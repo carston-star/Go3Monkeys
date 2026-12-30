@@ -1,6 +1,7 @@
 (function () {
   const I18n = window.Go3I18n;
   const Names = window.Go3Names;
+  const Cloud = window.Go3Cloud;
   const Store = window.Go3Store;
   const Xlsx = window.Go3Xlsx;
 
@@ -271,6 +272,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const SHELF_KEY = "go3monkeys_active_shelf";
   const STUDENT_KEY = "go3monkeys_active_student";
+  const CLASS_CODE_KEY = "go3monkeys_class_code";
 
   const paceProfiles = {
     explorer: {
@@ -308,6 +310,8 @@
   let selectedStudyYear = loadSetting(YEAR_KEY, "Year 1 · Foundations");
   let selectedShelf = loadSetting(SHELF_KEY, "all");
   let activeLibraryStudent = loadSetting(STUDENT_KEY, "");
+  let activeClassCode = loadSetting(CLASS_CODE_KEY, "BASIS-2026");
+  let cloudLibraryMap = {}; // quizId -> { bestPercent, bestScore, bestTotal, attempts }
   let isEditingStudentName = !activeLibraryStudent;
   let selectedPace = paceProfiles[loadSetting(PACE_KEY, "explorer")] ? loadSetting(PACE_KEY, "explorer") : "explorer";
   let cachedVoices = [];
@@ -934,12 +938,31 @@
     }, 350);
   }
 
-  function welcomeAndEnterClassroom(nameVal, customZh) {
+  function welcomeAndEnterClassroom(nameVal, customZh, classCodeOverride) {
     if (introTimer) clearTimeout(introTimer);
+    if (classCodeOverride !== undefined) {
+      activeClassCode = (classCodeOverride || "").trim().toUpperCase();
+      try { localStorage.setItem(CLASS_CODE_KEY, activeClassCode); } catch (_) {}
+    }
     setActiveStudent(nameVal, { customChinese: customZh, greet: false, collapseForm: true });
 
     const cn = getStudentChineseInfo(activeLibraryStudent);
     const displayZh = cn.hanzi || activeLibraryStudent;
+
+    // Sync student check-in (or public visitor) to Supabase & pull cross-device Gold Star progress!
+    if (Cloud && activeLibraryStudent) {
+      Cloud.recordCheckIn({
+        classCode: activeClassCode,
+        englishName: activeLibraryStudent,
+        chineseName: cn.hanzi || "",
+        pinyin: cn.pinyin || "",
+        studyYear: selectedStudyYear,
+        learnerPace: selectedPace,
+        companion: selectedCompanion,
+        langMode: I18n.getMode(),
+      });
+      syncStudentLibraryFromCloud();
+    }
     const welcomeLine = {
       speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
       hans: `你好，${displayZh}！欢迎！我们一起去教室吧！`,
@@ -1246,9 +1269,20 @@
     const enEl = document.getElementById("welcome-en-name");
     const zhEl = document.getElementById("welcome-zh-name");
     const pyEl = document.getElementById("welcome-py-name");
+    const classBadgeEl = document.getElementById("welcome-class-badge");
     const heroNameInput = document.getElementById("hero-student-name");
     const heroZhInput = document.getElementById("hero-chinese-name");
+    const heroClassSelect = document.getElementById("hero-class-code");
     const retChipsEl = document.getElementById("landing-returning-chips");
+
+    if (heroClassSelect && document.activeElement !== heroClassSelect) {
+      if (Array.from(heroClassSelect.options).some((o) => o.value === activeClassCode)) {
+        heroClassSelect.value = activeClassCode;
+      }
+    }
+    if (classBadgeEl) {
+      classBadgeEl.textContent = activeClassCode ? `☁️ ${activeClassCode}` : "Guest";
+    }
 
     const hasName = Boolean(activeLibraryStudent && activeLibraryStudent.trim());
 
@@ -1355,6 +1389,60 @@
     }
   }
 
+  async function syncStudentLibraryFromCloud() {
+    cloudLibraryMap = {};
+    if (!Cloud || !activeClassCode || !activeLibraryStudent) return;
+    const rows = await Cloud.fetchStudentCloudLibrary(activeClassCode, activeLibraryStudent);
+    if (!Array.isArray(rows) || rows.length === 0) return;
+
+    let cloudChineseName = "";
+    rows.forEach((r) => {
+      cloudLibraryMap[r.quiz_id] = {
+        bestPercent: Number(r.best_percent) || 0,
+        bestScore: Number(r.best_score) || 0,
+        bestTotal: Number(r.best_total) || 1,
+        attempts: Number(r.attempts) || 1,
+      };
+      if (r.latest_chinese_name) cloudChineseName = r.latest_chinese_name;
+    });
+
+    // If the student saved a custom Chinese name on another device (e.g. Carston -> 畢海濤), sync it here too!
+    if (cloudChineseName && Names) {
+      const localCn = Names.resolveChineseName(activeLibraryStudent);
+      if (!localCn.isCustom && cloudChineseName !== localCn.hanzi) {
+        Names.saveCustomName(activeLibraryStudent, cloudChineseName, "");
+      }
+    }
+
+    renderStudentCheckInUI();
+    renderClassroomLibrary();
+    renderStudentQuizSelector();
+  }
+
+  function getMergedStudentLibrary(studentName) {
+    const localBooks = Store.getStudentLibrary(studentName);
+    const isCurrentStudent =
+      (studentName || "").trim().toLowerCase() === (activeLibraryStudent || "").trim().toLowerCase();
+    if (!isCurrentStudent) return localBooks;
+
+    return localBooks.map((book) => {
+      const cloud = cloudLibraryMap[book.quizId];
+      if (!cloud) return book;
+      const mergedPercent =
+        book.bestPercent === null ? cloud.bestPercent : Math.max(book.bestPercent, cloud.bestPercent);
+      const useCloud = book.bestPercent === null || cloud.bestPercent > book.bestPercent;
+      return {
+        ...book,
+        taken: true,
+        attempts: Math.max(book.attempts, cloud.attempts),
+        bestPercent: mergedPercent,
+        bestScore: useCloud ? cloud.bestScore : book.bestScore,
+        bestTotal: useCloud ? cloud.bestTotal : book.bestTotal,
+        goldStar: mergedPercent === 100,
+      };
+    });
+  }
+
   function renderClassroomLibrary() {
     const shelfEl = document.getElementById("library-bookshelf");
     const chipsEl = document.getElementById("library-student-chips");
@@ -1404,7 +1492,7 @@
       });
     }
 
-    const allBooks = Store.getStudentLibrary(activeLibraryStudent);
+    const allBooks = getMergedStudentLibrary(activeLibraryStudent);
     const books =
       selectedShelf === "all"
         ? allBooks
@@ -1479,7 +1567,7 @@
     if (!select) return;
     const quizzes = getFilteredQuizzes();
     const libMap = {};
-    Store.getStudentLibrary(activeLibraryStudent).forEach((b) => {
+    getMergedStudentLibrary(activeLibraryStudent).forEach((b) => {
       libMap[b.quizId] = b;
     });
 
@@ -1625,7 +1713,25 @@
       answers: quizAnswers,
     });
 
-    setActiveStudent(sub.studentName);
+    // Also sync this quiz score to Ms. Lin's Supabase cloud (or offline queue if on a plane!)
+    if (Cloud && sub) {
+      const cn = getStudentChineseInfo(sub.studentName);
+      Cloud.recordQuizSubmission({
+        classCode: activeClassCode,
+        quizId: sub.quizId,
+        studentName: sub.studentName,
+        chineseName: cn.hanzi || "",
+        companion: sub.companion,
+        answers: sub.answers,
+        score: sub.score,
+        total: sub.total,
+        percent: sub.percent,
+        apScore: sub.apScore || Store.getApScore(sub.percent).score,
+        langMode: I18n.getMode(),
+      });
+    }
+
+    setActiveStudent(sub.studentName, { collapseForm: true });
     const buddyName = getCompanionName(selectedCompanion);
     const meta = companionMeta[selectedCompanion] || companionMeta.monkey1;
 
@@ -1649,9 +1755,124 @@
   function renderDashboard() {
     if (activeView !== "dashboard") return;
     renderOverview();
+    renderCloudTab();
     renderQuizList();
     renderGradesAndAnalytics();
     renderMaterials();
+  }
+
+  // TAB 1B: SUPABASE CLOUD ROSTER, VISITOR LOG & TEACHER AUTH
+  async function renderCloudTab(forceFetch = false) {
+    if (!Cloud) return;
+    const loginCard = document.getElementById("cloud-login-card");
+    const signedPanel = document.getElementById("cloud-signedin-panel");
+    const emailEl = document.getElementById("cloud-teacher-email");
+    if (!loginCard || !signedPanel) return;
+
+    const signedIn = Cloud.isTeacherSignedIn();
+    loginCard.classList.toggle("hidden", signedIn);
+    signedPanel.classList.toggle("hidden", !signedIn);
+
+    if (!signedIn) return;
+    const sess = Cloud.getTeacherSession();
+    if (emailEl && sess && sess.user) {
+      emailEl.textContent = `Signed in as ${sess.user.email} · Synced with ${Cloud.SUPABASE_URL}`;
+    }
+
+    if (forceFetch || activeTab === "cloud") {
+      await loadCloudTeacherData();
+    }
+  }
+
+  let cloudLoading = false;
+  async function loadCloudTeacherData() {
+    if (!Cloud || !Cloud.isTeacherSignedIn() || cloudLoading) return;
+    cloudLoading = true;
+    const statusEl = document.getElementById("cloud-sync-status");
+    try {
+      if (statusEl) statusEl.textContent = "Syncing live data from Supabase...";
+      const overview = await Cloud.fetchTeacherCloudOverview();
+
+      // Merge cloud quiz submissions into Ms. Lin's local Gradebook & Question Difficulty Analyzer!
+      const mergedSubs = Store.mergeCloudSubmissions(overview.submissions);
+
+      document.getElementById("cloud-kpi-students").textContent = String(overview.students.length);
+      document.getElementById("cloud-kpi-submissions").textContent = String(overview.submissions.length);
+      document.getElementById("cloud-kpi-visitors").textContent = String(overview.visitors.length);
+      document.getElementById("cloud-kpi-classes").textContent = String(overview.classes.length);
+
+      // Render Synced Class Students Roster
+      const stBody = document.getElementById("cloud-students-tbody");
+      if (stBody) {
+        if (overview.students.length === 0) {
+          stBody.innerHTML = `<tr><td colspan="5" class="muted">No class check-ins yet. Have a student check in with a class code like BASIS-2026!</td></tr>`;
+        } else {
+          stBody.innerHTML = overview.students
+            .slice(0, 100)
+            .map((st) => {
+              const dt = new Date(st.last_seen_at || st.created_at).toLocaleString();
+              return `
+                <tr>
+                  <td><span class="mat-badge mat-badge-program">${escapeHtml(st.class_code)}</span></td>
+                  <td><strong>${escapeHtml(st.english_name)}</strong></td>
+                  <td>${escapeHtml(st.chinese_name || "—")}</td>
+                  <td>${escapeHtml(st.study_year || "")}</td>
+                  <td>${escapeHtml(dt)}</td>
+                </tr>
+              `;
+            })
+            .join("");
+        }
+      }
+
+      // Render Public Website Visitors Log
+      const visBody = document.getElementById("cloud-visitors-tbody");
+      if (visBody) {
+        if (overview.visitors.length === 0) {
+          visBody.innerHTML = `<tr><td colspan="4" class="muted">No public guest visits logged yet.</td></tr>`;
+        } else {
+          visBody.innerHTML = overview.visitors
+            .slice(0, 80)
+            .map((v) => {
+              const dt = new Date(v.created_at).toLocaleString();
+              return `
+                <tr>
+                  <td>${escapeHtml(dt)}</td>
+                  <td><strong>${escapeHtml(v.visitor_name)}</strong> ${v.chinese_name ? `(${escapeHtml(v.chinese_name)})` : ""}</td>
+                  <td>${escapeHtml(v.action || "check_in")}</td>
+                  <td>${escapeHtml(v.origin_host || "web")}</td>
+                </tr>
+              `;
+            })
+            .join("");
+        }
+      }
+
+      // Render Active Class Codes
+      const clsList = document.getElementById("cloud-classes-list");
+      if (clsList) {
+        clsList.innerHTML = overview.classes
+          .map(
+            (c) =>
+              `<span class="mat-badge mat-badge-program">🏷️ ${escapeHtml(c.code)} — ${escapeHtml(c.name)}</span>`
+          )
+          .join("");
+      }
+
+      if (statusEl) {
+        statusEl.textContent =
+          mergedSubs > 0
+            ? `Synced! Imported ${mergedSubs} new cloud quiz score(s) into your Gradebook & Difficulty Analyzer.`
+            : `Up to date (${overview.students.length} check-ins, ${overview.submissions.length} quiz scores, ${overview.visitors.length} public visitors).`;
+      }
+
+      renderOverview();
+      renderGradesAndAnalytics();
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Sync error: ${err.message}`;
+    } finally {
+      cloudLoading = false;
+    }
   }
 
   function escapeHtml(str) {
@@ -2249,11 +2470,13 @@
       e.preventDefault();
       const nameVal = (document.getElementById("hero-student-name").value || "").trim();
       const zhVal = (document.getElementById("hero-chinese-name").value || "").trim();
+      const classSelect = document.getElementById("hero-class-code");
+      const classCodeVal = classSelect ? classSelect.value : activeClassCode;
       if (!nameVal) {
         document.getElementById("hero-student-name").focus();
         return;
       }
-      welcomeAndEnterClassroom(nameVal, zhVal);
+      welcomeAndEnterClassroom(nameVal, zhVal, classCodeVal);
     });
   }
 
@@ -2810,6 +3033,116 @@
       deferredInstallPrompt = null;
       pwaInstallBtn.classList.add("hidden");
     });
+  }
+
+  // Supabase Teacher Auth & Cloud Controls
+  const teacherLoginForm = document.getElementById("teacher-login-form");
+  if (teacherLoginForm && Cloud) {
+    teacherLoginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("teacher-email-input").value.trim();
+      const pwd = document.getElementById("teacher-password-input").value;
+      const authStatus = document.getElementById("teacher-auth-status");
+      try {
+        if (authStatus) authStatus.textContent = "Signing in...";
+        await Cloud.signInTeacher(email, pwd);
+        document.getElementById("teacher-password-input").value = "";
+        if (authStatus) authStatus.textContent = "";
+        renderCloudTab(true);
+      } catch (err) {
+        if (authStatus) authStatus.textContent = `Sign-in failed: ${err.message}`;
+      }
+    });
+  }
+
+  const teacherSignOutBtn = document.getElementById("teacher-signout-btn");
+  if (teacherSignOutBtn && Cloud) {
+    teacherSignOutBtn.addEventListener("click", async () => {
+      await Cloud.signOutTeacher();
+      renderCloudTab(false);
+    });
+  }
+
+  const cloudRefreshBtn = document.getElementById("cloud-refresh-btn");
+  if (cloudRefreshBtn && Cloud) {
+    cloudRefreshBtn.addEventListener("click", () => loadCloudTeacherData());
+  }
+
+  const cloudPublishQuizzesBtn = document.getElementById("cloud-publish-quizzes-btn");
+  if (cloudPublishQuizzesBtn && Cloud) {
+    cloudPublishQuizzesBtn.addEventListener("click", async () => {
+      const statusEl = document.getElementById("cloud-sync-status");
+      try {
+        if (statusEl) statusEl.textContent = "Publishing quizzes to Supabase...";
+        const quizzes = Store.getQuizzes();
+        for (const q of quizzes) {
+          await Cloud.publishQuizToCloud(q);
+        }
+        if (statusEl) statusEl.textContent = `Published ${quizzes.length} quiz(zes) to the cloud — all student devices will receive them!`;
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Publish error: ${err.message}`;
+      }
+    });
+  }
+
+  const createClassForm = document.getElementById("create-class-form");
+  if (createClassForm && Cloud) {
+    createClassForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("cloud-sync-status");
+      try {
+        await Cloud.createClassCode({
+          code: document.getElementById("new-class-code").value,
+          name: document.getElementById("new-class-name").value,
+          program: document.getElementById("new-class-program").value,
+        });
+        createClassForm.reset();
+        await populateClassCodeDropdown();
+        await loadCloudTeacherData();
+        if (statusEl) statusEl.textContent = "New class code created and ready for students!";
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Could not add class: ${err.message}`;
+      }
+    });
+  }
+
+  async function populateClassCodeDropdown() {
+    if (!Cloud) return;
+    const classes = await Cloud.fetchActiveClasses();
+    const sel = document.getElementById("hero-class-code");
+    if (!sel) return;
+    sel.innerHTML = "";
+    classes.forEach((c) => {
+      const opt = document.createElement("option");
+      opt.value = c.code;
+      opt.textContent = `Class: ${c.code} (${c.name})`;
+      sel.appendChild(opt);
+    });
+    const guestOpt = document.createElement("option");
+    guestOpt.value = "";
+    guestOpt.textContent = I18n.isPureChinese()
+      ? I18n.scriptText("访客体验（无班级码）", "訪客體驗（無班級碼）")
+      : "Public Guest (No Class Code)";
+    sel.appendChild(guestOpt);
+    if (Array.from(sel.options).some((o) => o.value === activeClassCode)) {
+      sel.value = activeClassCode;
+    }
+  }
+
+  // Initial cloud bootstrap (non-blocking, works offline seamlessly!)
+  if (Cloud) {
+    populateClassCodeDropdown();
+    Cloud.flushOfflineQueue();
+    Cloud.fetchPublishedQuizzes().then((rows) => {
+      if (rows && rows.length > 0) {
+        Store.mergeCloudQuizzes(rows);
+        renderStudentQuizSelector();
+        renderClassroomLibrary();
+      }
+    });
+    if (activeLibraryStudent && activeClassCode) {
+      syncStudentLibraryFromCloud();
+    }
   }
 
   // Initial startup (Scene 0: Beautiful Chinese Library Entrance Gate with Learning Proverb!)

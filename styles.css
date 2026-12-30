@@ -2212,7 +2212,38 @@ body.lang-pure-zh .en-only {
   gap: 0.6rem;
 }
 
+.checkin-inputs-4 {
+  grid-template-columns: 1.05fr 1fr 1.1fr auto;
+}
+
+@media (max-width: 900px) {
+  .checkin-inputs-4 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .checkin-inputs-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.welcome-class-badge {
+  background: #fff4d6;
+  color: #7c4a00;
+  border: 1.5px solid #f0cb6c;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 0.16rem 0.58rem;
+  border-radius: 999px;
+}
+
+.welcome-class-badge:empty {
+  display: none;
+}
+
 input[type="text"],
+input[type="password"],
 input[type="search"],
 select,
 textarea {

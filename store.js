@@ -954,6 +954,56 @@ window.Go3Store = (function () {
     save();
   }
 
+  function mergeCloudSubmissions(cloudRows) {
+    if (!Array.isArray(cloudRows) || cloudRows.length === 0) return 0;
+    const existingIds = new Set((data.submissions || []).map((s) => s.id));
+    let added = 0;
+    cloudRows.forEach((row) => {
+      const subId = `sb-${row.id}`;
+      if (existingIds.has(subId)) return;
+      data.submissions.unshift({
+        id: subId,
+        quizId: row.quiz_id,
+        studentName: row.student_name || "Student",
+        classCode: row.class_code || "",
+        companion: row.companion || "monkey1",
+        date: row.created_at || new Date().toISOString(),
+        answers: Array.isArray(row.answers) ? row.answers : [],
+        score: Number(row.score) || 0,
+        total: Number(row.total) || 1,
+        percent: Number(row.percent) || 0,
+        apScore: Number(row.ap_score) || getApScore(row.percent).score,
+        syncedFromCloud: true,
+      });
+      existingIds.add(subId);
+      added += 1;
+    });
+    if (added > 0) save();
+    return added;
+  }
+
+  function mergeCloudQuizzes(cloudRows) {
+    if (!Array.isArray(cloudRows) || cloudRows.length === 0) return 0;
+    let updated = 0;
+    cloudRows.forEach((row) => {
+      if (!row.id || !Array.isArray(row.questions) || row.questions.length === 0) return;
+      upsertQuiz({
+        id: row.id,
+        title: row.title,
+        shelf: row.shelf,
+        program: row.program,
+        studyYear: row.study_year,
+        series: row.series,
+        grade: row.study_year,
+        unit: row.unit,
+        createdAt: row.created_at,
+        questions: row.questions,
+      });
+      updated += 1;
+    });
+    return updated;
+  }
+
   function getSubmissions(quizId) {
     if (!quizId || quizId === "all") return data.submissions;
     return data.submissions.filter((s) => s.quizId === quizId);
@@ -1186,6 +1236,8 @@ window.Go3Store = (function () {
     createQuizFromVocab,
     deleteQuiz,
     addSubmission,
+    mergeCloudSubmissions,
+    mergeCloudQuizzes,
     deleteSubmission,
     getSubmissions,
     getQuestionAnalytics,

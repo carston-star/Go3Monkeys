@@ -1,9 +1,12 @@
 .git
 .github
 .gitignore
+.env
+.env.*
 installer
 materials
 Materials
+supabase
 README.md
 docker-compose.yml
 Dockerfile

@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=20">
+  <link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -773,7 +773,7 @@
             <label class="checkin-label" for="hero-student-name">
               <span data-i18n="checkinPrompt">👋 Ms. Lin asks: What's your name? (你叫什么名字？)</span>
             </label>
-            <div class="checkin-inputs">
+            <div class="checkin-inputs checkin-inputs-4">
               <input
                 type="text"
                 id="hero-student-name"
@@ -787,6 +787,12 @@
                 placeholder="Optional: your Chinese name (中文名字)"
                 autocomplete="off"
               >
+              <select id="hero-class-code" aria-label="Choose Class Code or Public Guest">
+                <option value="BASIS-2026">Class: BASIS-2026 (Simplified)</option>
+                <option value="TRAD-2026">Class: TRAD-2026 (Traditional)</option>
+                <option value="AP-2026">Class: AP-2026 (AP Chinese)</option>
+                <option value="">Public Guest (No Class Code)</option>
+              </select>
               <button type="submit" class="btn btn-coral" data-i18n="checkinBtn">
                 Meet Ms. Lin &amp; Go to Class! 🚪✨
               </button>
@@ -829,6 +835,7 @@
               <span class="welcome-divider">·</span>
               <span id="welcome-zh-name" class="welcome-zh-name"></span>
               <span id="welcome-py-name" class="welcome-py-name"></span>
+              <span id="welcome-class-badge" class="welcome-class-badge"></span>
             </div>
             <div class="welcome-name-actions">
               <button type="button" id="hear-my-name-btn" class="btn btn-sunny btn-xs" data-i18n="hearMyNameBtn">🔊 Hear My Name</button>
@@ -1147,6 +1154,7 @@
       <!-- Dashboard Tabs -->
       <div class="dash-tabs" role="tablist">
         <button type="button" class="dash-tab active" data-tab="overview" role="tab" data-i18n="tabOverview">📊 Overview</button>
+        <button type="button" class="dash-tab" data-tab="cloud" role="tab">☁️ Cloud Roster &amp; Sync</button>
         <button type="button" class="dash-tab" data-tab="quizzes" role="tab" data-i18n="tabQuizzes">✏️ Quiz Builder</button>
         <button type="button" class="dash-tab" data-tab="grades" role="tab" data-i18n="tabGrades">📈 Grades &amp; Analytics</button>
         <button type="button" class="dash-tab" data-tab="materials" role="tab" data-i18n="tabMaterials">🗂️ Teaching Materials</button>
@@ -1185,6 +1193,142 @@
             <button type="button" class="btn btn-white btn-sm" id="goto-analytics-btn">View Full Report →</button>
           </div>
           <div id="overview-spotlight-list" class="spotlight-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB 1B: SUPABASE CLOUD ROSTER, VISITOR LOG & TEACHER AUTH -->
+      <div class="dash-panel hidden" id="tab-cloud">
+        <!-- Teacher Sign-In Gate (Protects Cloud Student Roster & Grades via Supabase Auth + RLS!) -->
+        <div id="cloud-login-card" class="dash-card">
+          <div class="dash-card-head">
+            <div>
+              <h2>🔐 Ms. Lin's Cloud Sign-In (Supabase)</h2>
+              <p class="muted">
+                Sign in with Ms. Lin's teacher account to view all synced students across devices (<code>localhost</code>, GitHub Pages, iPads, phones), pull cloud quiz grades, and see Public Visitor logs.
+              </p>
+            </div>
+          </div>
+          <form id="teacher-login-form" class="stack-form" style="max-width:460px;">
+            <label class="field">
+              <span>Teacher Email</span>
+              <input type="text" id="teacher-email-input" placeholder="mslin@example.com" autocomplete="username" required>
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input type="password" id="teacher-password-input" placeholder="••••••••" autocomplete="current-password" required>
+            </label>
+            <div class="toolbar-actions">
+              <button type="submit" class="btn btn-coral btn-sm">Sign In to Cloud</button>
+            </div>
+            <p id="teacher-auth-status" class="status-msg"></p>
+          </form>
+        </div>
+
+        <!-- Signed-In Cloud Control Center -->
+        <div id="cloud-signedin-panel" class="hidden">
+          <div class="dash-card">
+            <div class="dash-card-head">
+              <div>
+                <h2>☁️ Connected to Ms. Lin's Supabase Cloud</h2>
+                <p id="cloud-teacher-email" class="muted"></p>
+              </div>
+              <div class="toolbar-actions">
+                <button type="button" id="cloud-refresh-btn" class="btn btn-jade btn-sm">↻ Refresh &amp; Sync Grades</button>
+                <button type="button" id="cloud-publish-quizzes-btn" class="btn btn-sunny btn-sm">⬆ Publish Quizzes to Cloud</button>
+                <button type="button" id="teacher-signout-btn" class="btn btn-white btn-sm">Sign Out</button>
+              </div>
+            </div>
+            <p id="cloud-sync-status" class="status-msg"></p>
+
+            <div class="kpi-grid" style="margin-top:0.85rem;margin-bottom:0;">
+              <div class="kpi-card">
+                <span class="kpi-label">Class Check-Ins</span>
+                <strong class="kpi-value" id="cloud-kpi-students">0</strong>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Cloud Quiz Scores</span>
+                <strong class="kpi-value" id="cloud-kpi-submissions">0</strong>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Public Visitors</span>
+                <strong class="kpi-value" id="cloud-kpi-visitors">0</strong>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Active Class Codes</span>
+                <strong class="kpi-value" id="cloud-kpi-classes">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-two-col">
+            <!-- Class Student Roster -->
+            <div class="dash-card">
+              <div class="dash-card-head">
+                <h2>🎒 Synced Class Student Roster</h2>
+              </div>
+              <div class="table-scroll">
+                <table class="grade-table">
+                  <thead>
+                    <tr>
+                      <th>Class</th>
+                      <th>Student</th>
+                      <th>Chinese Name</th>
+                      <th>Level</th>
+                      <th>Last Seen</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cloud-students-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Public Visitors Log (Separate from Class Grades!) -->
+            <div class="dash-card">
+              <div class="dash-card-head">
+                <h2>🌍 Public Website Visitors</h2>
+              </div>
+              <div class="table-scroll">
+                <table class="grade-table">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Visitor</th>
+                      <th>Action</th>
+                      <th>Source</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cloud-visitors-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Manage Class Codes -->
+          <div class="dash-card">
+            <div class="dash-card-head">
+              <h2>🏷️ Manage Class Join Codes</h2>
+            </div>
+            <form id="create-class-form" class="form-row" style="align-items:end;">
+              <label class="field">
+                <span>New Class Code</span>
+                <input type="text" id="new-class-code" placeholder="e.g. BASIS-M3" required>
+              </label>
+              <label class="field">
+                <span>Class Name</span>
+                <input type="text" id="new-class-name" placeholder="e.g. Grade 3 Simplified" required>
+              </label>
+              <label class="field">
+                <span>Program</span>
+                <select id="new-class-program">
+                  <option value="BASIS · Simplified">BASIS · Simplified</option>
+                  <option value="Traditional Program">Traditional Program</option>
+                  <option value="Both Programs">Both Programs</option>
+                </select>
+              </label>
+              <button type="submit" class="btn btn-coral btn-sm">+ Add Class Code</button>
+            </form>
+            <div id="cloud-classes-list" class="material-badges" style="margin-top:0.85rem;"></div>
+          </div>
         </div>
       </div>
 
@@ -1644,10 +1788,11 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=20"></script>
-  <script src="names.js?v=20"></script>
-  <script src="xlsx-reader.js?v=20"></script>
-  <script src="store.js?v=20"></script>
-  <script src="script.js?v=20"></script>
+  <script src="i18n.js?v=21"></script>
+  <script src="names.js?v=21"></script>
+  <script src="xlsx-reader.js?v=21"></script>
+  <script src="supabase-client.js?v=21"></script>
+  <script src="store.js?v=21"></script>
+  <script src="script.js?v=21"></script>
 </body>
 </html>
