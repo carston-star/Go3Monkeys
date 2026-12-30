@@ -26,7 +26,7 @@ These rules apply to any AI agent working on **Go3Monkeys — Learn Chinese with
 
 - Keep Go3Monkeys **100% offline-capable with zero external CDN dependencies** so Ms. Lin can teach in class, while travelling, and on planes.
 - **Whenever editing CSS or JS files:**
-  1. Bump the `?v=N` query string in `index.html` and matching `CACHE_NAME = "go3monkeys-offline-vN"` + asset URLs in `sw.js`.
+  1. Bump the `?v=N` query string in `index.html`, the bottom-right version badge (`#app-version-badge` + `APP_VERSION` in `script.js`), and matching `CACHE_NAME = "go3monkeys-offline-vN"` + asset URLs in `sw.js`.
   2. Run `node --check` on every modified `.js` file.
   3. Commit and push to `origin main` (triggers GitHub Pages + GHCR Docker image automatically).
   4. Rebuild the local Docker Desktop container (`docker compose up -d --build`) so `http://localhost:8080` matches GitHub Pages.
