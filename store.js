@@ -43,10 +43,10 @@ window.Go3Store = (function () {
   ];
 
   const SHELVES = [
-    { id: "momo", label: "🐵 Momo · Everyday Basics", color: "#d92d20" },
-    { id: "bobo", label: "🐵 Bobo · Radicals & Grammar", color: "#1b56a8" },
-    { id: "kiki", label: "🐵 Kiki · Culture & Stories", color: "#1f9d8b" },
-    { id: "mslin", label: "👩‍🏫 Ms. Lin · Fluency & AP", color: "#173c73" },
+    { id: "momo", label: "💬 Everyday & Core", color: "#d92d20" },
+    { id: "bobo", label: "🧩 Radicals & Grammar", color: "#1b56a8" },
+    { id: "kiki", label: "🏮 Culture & Stories", color: "#1f9d8b" },
+    { id: "mslin", label: "🎓 Fluency & AP", color: "#173c73" },
   ];
 
   function inferShelf(series, studyYear) {

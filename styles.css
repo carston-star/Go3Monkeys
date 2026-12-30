@@ -2864,6 +2864,99 @@ select,
   }
 }
 
+/* CE Level-Up, Spiral Review & Year Quiz Pool Controls */
+.quiz-options-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 0.6rem;
+  border-top: 1.5px dashed #dce6f5;
+}
+
+.quiz-toggles-group,
+.quiz-pool-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.34rem 0.78rem;
+  border-radius: 999px;
+  border: 1.5px solid #cbd9ef;
+  background: #f5f9ff;
+  color: var(--navy);
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s ease;
+}
+
+.toggle-chip:has(input:checked) {
+  background: #e6f8ee;
+  border-color: #79d4a6;
+  color: #0e6642;
+}
+
+.toggle-chip.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.toggle-chip input[type="checkbox"] {
+  accent-color: #148056;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.quiz-start-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.quiz-question-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.55rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: #eaf2ff;
+  color: var(--basis-blue);
+}
+
+.quiz-question-tag.tag-ce {
+  background: #e6f8ee;
+  color: #0e6642;
+  border: 1px solid #9de0bd;
+}
+
+.quiz-question-tag.tag-spiral {
+  background: #fff5d6;
+  color: #8a5600;
+  border: 1px solid #f2cf72;
+}
+
+.quiz-question-tag.tag-pool {
+  background: #f0ebff;
+  color: #4f2c9e;
+  border: 1px solid #cfc0f7;
+}
+
 /* Collapsed Signed-In Bar on Landing Page + Shared-Device Student Sign Out */
 .landing-signedin-bar {
   display: flex;

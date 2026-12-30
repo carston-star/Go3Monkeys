@@ -29,7 +29,7 @@ Students can practice flashcards, Montessori Grammar Pyramids (`语法金字塔`
 | `xlsx-reader.js` | Zero-dependency offline `.xlsx` multi-sheet Excel parser for Ms. Lin's workbooks |
 | `store.js` | LocalStorage persistence, starter decks/pyramids/quizzes, AP 1–5 scoring, CSV & JSON backup export |
 | `supabase-client.js` | Offline-first Supabase REST + GoTrue Auth client (Teacher Auth, Public OTP Auth, offline sync queue) |
-| `sw.js`, `manifest.json`, `icon.svg` | Network-first Service Worker & PWA install assets (currently `v34 · Dec 29`) |
+| `sw.js`, `manifest.json`, `icon.svg` | Network-first Service Worker & PWA install assets (currently `v38 · Dec 30`) |
 | `curriculum-pack.js`, `curriculum-library.js` | Built-in Montessori/AP pack (26 decks, 17 pyramids, 20 quizzes) + extracted textbook library (105 decks, 105 quizzes) |
 | `tools/build-curriculum-pack.js` | Local Node extractor that regenerates `curriculum-library.js` from Ms. Lin's local `materials/` Excel workbooks |
 | `installer/` | Zero-admin Windows laptop installer (`Install-Go3Monkeys.bat` / `.ps1`) |
@@ -42,6 +42,15 @@ Students can practice flashcards, Montessori Grammar Pyramids (`语法金字塔`
 | `AGENT_RULES.md`, `PROJECT_CONTEXT.md` | AI agent rules and this decision journal |
 
 ## Decision Journal
+
+### 2026-12-30 — Classroom Declutter, CE Level-Up Mastery, Spiral Review & Year Quiz Pools (v35–v38)
+- **What changed:**
+  - **v35:** Added calm pause (`1.15s` door zoom + `1.1s` pause) between opening the Schoolhouse Gate and Ms. Lin's spoken greeting, switched student display names to first-name-only (keeping full names internally for Supabase/Gradebook), collapsed the Landing sign-in card once signed in, and added shared-device Student `🔒 Sign Out`.
+  - **v36:** Made `简体` and `繁體` pure Chinese modes 100% English-free (including all Check-In tabs, buttons, placeholders via `data-i18n-placeholder`, and teacher badge).
+  - **v37:** Expanded desktop/widescreen viewport utilization (`1680px` container, wider Landing stage, 6–8 column Classroom Library grid, and compact side-by-side Classroom controls).
+  - **v38:** Decluttered the Classroom (removed the duplicate top-right mini cast dock, renamed Course Shelf cards by Subject — `All Topics`, `Everyday & Core`, `Radicals & Grammar`, `Culture & Stories`, `Fluency & AP` — keeping **Study Buddy Voice** strictly for who speaks/coaches). Added **🌱 CE Level-Up** (`+1` new harder question per Gold Star up to 10 in Year 1 / 12 in Years 2–4 & AP, powered by curated `CE_RESERVE_QUESTIONS` + unused cards from each lesson's 20–28 card Flashcard Deck), **🔁 Spiral Review** (mixes 2–3 prior-year review questions into Year 2–4 & AP quizzes, disabled on Year 1), and two Year-aware randomized Quiz Pools (**`⭐ Quiz: Completed Topics`** and **`🎲 Quiz: Across ALL Topics`**), both honoring Spiral Review on Year 2+.
+- **Why:** Eliminate duplicate cast controls in the Classroom, let mastery students keep growing inside every topic without hitting a ceiling, reinforce earlier Years' vocabulary across Years 2–4 & AP, and offer instant mixed-topic quizzes.
+- **Verified:** Syntax checks (`node --check`) and Node runtime integrity check across `i18n.js`, `curriculum-pack.js`, `curriculum-library.js`, `store.js`, and `script.js`; rebuilt Docker (`localhost:8080`) and pushed to GitHub Pages.
 
 ### 2026-12-29 — Version Stamp, Global Teacher Signed-In Pill & Persistent Deck/Pyramid Progress (v30–v34)
 - **What changed:**

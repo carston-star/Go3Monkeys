@@ -270,9 +270,43 @@
 
   const PACE_KEY = "go3monkeys_learner_pace";
   const YEAR_KEY = "go3monkeys_study_year";
-  const APP_VERSION = "v37 · Dec 30";
+  const CE_MODE_KEY = "go3monkeys_ce_mode";
+  const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
+  const APP_VERSION = "v38 · Dec 30";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
+
+  const STUDY_YEAR_ORDER = [
+    "Year 1 · Foundations",
+    "Year 2 · Developing",
+    "Year 3 · Connecting",
+    "Year 4 · Intermediate",
+    "AP Chinese · Advanced",
+  ];
+
+  function getYearOrderIndex(studyYear) {
+    return STUDY_YEAR_ORDER.indexOf(studyYear || "");
+  }
+
+  function getCeMaxQuestions(studyYear) {
+    return getYearOrderIndex(studyYear) === 0 ? 10 : 12;
+  }
+
+  function getYearShortLabel(studyYear) {
+    const idx = getYearOrderIndex(studyYear);
+    if (I18n.isPureChinese()) {
+      const zh = [
+        I18n.scriptText("一年级", "一年級"),
+        I18n.scriptText("二年级", "二年級"),
+        I18n.scriptText("三年级", "三年級"),
+        I18n.scriptText("四年级", "四年級"),
+        I18n.scriptText("AP高级", "AP高級"),
+      ];
+      return idx >= 0 ? zh[idx] : I18n.scriptText("全部年级", "全部年級");
+    }
+    const en = ["Year 1", "Year 2", "Year 3", "Year 4", "AP"];
+    return idx >= 0 ? en[idx] : "All Years";
+  }
 
   const SHELF_KEY = "go3monkeys_active_shelf";
   const STUDENT_KEY = "go3monkeys_active_student";
@@ -307,10 +341,28 @@
   function getStudentStudyProgress() {
     const all = loadAllStudyProgress();
     const key = getProgressStudentKey();
-    if (!all[key]) all[key] = { decks: {}, pyramids: {} };
+    if (!all[key]) all[key] = { decks: {}, pyramids: {}, ceLevels: {} };
     if (!all[key].decks) all[key].decks = {};
     if (!all[key].pyramids) all[key].pyramids = {};
+    if (!all[key].ceLevels) all[key].ceLevels = {};
     return all[key];
+  }
+
+  function getQuizCeLevel(quizId) {
+    if (!quizId) return 0;
+    const levels = getStudentStudyProgress().ceLevels || {};
+    return Math.max(0, Number(levels[quizId]) || 0);
+  }
+
+  function setQuizCeLevel(quizId, level) {
+    if (!quizId) return 0;
+    const all = loadAllStudyProgress();
+    const key = getProgressStudentKey();
+    if (!all[key]) all[key] = { decks: {}, pyramids: {}, ceLevels: {} };
+    if (!all[key].ceLevels) all[key].ceLevels = {};
+    all[key].ceLevels[quizId] = Math.max(0, Number(level) || 0);
+    saveAllStudyProgress(all);
+    return all[key].ceLevels[quizId];
   }
 
   function markFlashcardSeen(deckId, cardIdx, totalCards) {
@@ -345,27 +397,42 @@
     }
   }
 
+  const DECK_QUIZ_ALIAS_MAP = {
+    "deck-y1-greetings": "quiz-greetings-1",
+    "deck-y1-numbers": "quiz-numbers-1",
+    "deck-y2-radicals": "quiz-bobo-radicals",
+    "deck-kiki-holidays": "quiz-kiki-festivals",
+    "deck-ap-culture": "quiz-ap-culture-1",
+    "deck-y1-weather-feelings": "quiz-y1-weather",
+    "deck-y1-sports-hobbies": "quiz-y1-sports",
+    "deck-y2-home-clothes": "quiz-y2-home",
+    "deck-y4-travel-arch": "quiz-y4-travel-future",
+    "deck-y4-future-career": "quiz-y4-travel-future",
+    "deck-y4-traditional-arts": "quiz-y4-arts-idioms",
+    "deck-y4-environment-idioms": "quiz-y4-arts-idioms",
+    "deck-ap-connectors": "quiz-ap-3ps-frq",
+    "deck-ap-3ps": "quiz-ap-3ps-frq",
+    "deck-ap-society": "quiz-ap-3ps-frq",
+  };
+
   function findMatchingQuizForDeck(deckId) {
     if (!deckId) return null;
-    const aliasMap = {
-      "deck-y1-greetings": "quiz-greetings-1",
-      "deck-y1-numbers": "quiz-numbers-1",
-      "deck-y2-radicals": "quiz-bobo-radicals",
-      "deck-kiki-holidays": "quiz-kiki-festivals",
-      "deck-ap-culture": "quiz-ap-culture-1",
-      "deck-y1-weather-feelings": "quiz-y1-weather",
-      "deck-y1-sports-hobbies": "quiz-y1-sports",
-      "deck-y2-home-clothes": "quiz-y2-home",
-      "deck-y4-travel-arch": "quiz-y4-travel-future",
-      "deck-y4-future-career": "quiz-y4-travel-future",
-      "deck-y4-traditional-arts": "quiz-y4-arts-idioms",
-      "deck-y4-environment-idioms": "quiz-y4-arts-idioms",
-      "deck-ap-connectors": "quiz-ap-3ps-frq",
-      "deck-ap-3ps": "quiz-ap-3ps-frq",
-      "deck-ap-society": "quiz-ap-3ps-frq",
-    };
-    const directId = aliasMap[deckId] || `quiz-${deckId.replace(/^deck-/, "")}`;
+    const directId = DECK_QUIZ_ALIAS_MAP[deckId] || `quiz-${deckId.replace(/^deck-/, "")}`;
     return Store.getQuizById(directId);
+  }
+
+  function findMatchingDeckForQuiz(quizId) {
+    if (!quizId) return null;
+    const decks = Store.getDecks();
+    const directDeckId = `deck-${quizId.replace(/^quiz-/, "")}`;
+    const direct = decks.find((d) => d.id === directDeckId);
+    if (direct) return direct;
+    const aliasDeckId = Object.keys(DECK_QUIZ_ALIAS_MAP).find((dk) => DECK_QUIZ_ALIAS_MAP[dk] === quizId);
+    if (aliasDeckId) {
+      const hit = decks.find((d) => d.id === aliasDeckId);
+      if (hit) return hit;
+    }
+    return null;
   }
 
   const paceProfiles = {
@@ -403,6 +470,8 @@
   let selectedCompanion = loadCompanion();
   let selectedStudyYear = loadSetting(YEAR_KEY, "Year 1 · Foundations");
   let selectedShelf = loadSetting(SHELF_KEY, "all");
+  let ceModeEnabled = loadSetting(CE_MODE_KEY, "false") === "true";
+  let spiralReviewEnabled = loadSetting(SPIRAL_MODE_KEY, "true") !== "false";
   let activeLibraryStudent = loadSetting(STUDENT_KEY, "");
   let activeClassCode = loadSetting(CLASS_CODE_KEY, "");
   let activeCheckInMode = "class"; // "class" | "public"
@@ -559,13 +628,18 @@
     return `${buddyName}: ${zh} ${phraseObj.en}${tail}`;
   }
 
-  // Live Student Quiz Runner state (randomized question & option order + 2-chance Montessori retry!)
+  // Live Student Quiz Runner state (randomized question & option order + 2-chance Montessori retry + CE/Spiral/Pools!)
   let activeQuiz = null;
+  let activeQuizMode = "standard"; // "standard" | "pool-completed" | "pool-all"
+  let activeQuizRunTitle = "";
+  let activeQuizCeBonusCount = 0;
+  let activeQuizCeMaxBonus = 0;
+  let activeQuizSpiralCount = 0;
+  let quizRunItems = []; // [{ question, coreOrigIdx, badgeType, badgeLabel, optOrder }]
   let activeStudentName = "";
   let quizQIndex = 0;
-  let quizQuestionOrder = [];
-  let quizOptionOrders = [];
   let quizAnswers = [];
+  let quizFirstTryCorrect = 0;
   let quizOptionLocked = false;
   let quizQAttempts = 0;
   let quizRecoveredCount = 0;
@@ -725,6 +799,24 @@
     }
   }
 
+  function updateCeSpiralControlsUI() {
+    const ceBox = document.getElementById("ce-mode-checkbox");
+    const spiralBox = document.getElementById("spiral-review-checkbox");
+    const spiralLbl = document.getElementById("spiral-review-label");
+    if (ceBox) ceBox.checked = ceModeEnabled;
+    if (spiralBox) spiralBox.checked = spiralReviewEnabled;
+
+    const yrIdx = getYearOrderIndex(selectedStudyYear);
+    const spiralApplicable = yrIdx > 0; // Active on Year 2, Year 3, Year 4, and AP!
+    if (spiralBox) spiralBox.disabled = !spiralApplicable;
+    if (spiralLbl) {
+      spiralLbl.classList.toggle("is-disabled", !spiralApplicable);
+      spiralLbl.title = spiralApplicable
+        ? "Mix 2–3 review questions from earlier Study Years into Year 2–4 & AP quizzes"
+        : "Spiral Review automatically activates on Year 2, Year 3, Year 4, and AP!";
+    }
+  }
+
   function updateLearningPathUI(syncContent = false) {
     document.querySelectorAll("#study-year-pills .path-pill").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.year === selectedStudyYear);
@@ -735,10 +827,18 @@
     document.querySelectorAll("#learner-pace-pills .path-pill").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.pace === selectedPace);
     });
+    updateCeSpiralControlsUI();
+
     const summaryEl = document.getElementById("path-summary-bar");
     const pInfo = paceProfiles[selectedPace] || paceProfiles.explorer;
-    const shelfObj = (Store.SHELVES || []).find((s) => s.id === selectedShelf);
-    const shelfName = shelfObj ? shelfObj.label : "All Courses";
+    const shelfEnMap = {
+      all: "All Topics",
+      momo: "Everyday & Core",
+      bobo: "Radicals & Grammar",
+      kiki: "Culture & Stories",
+      mslin: "Fluency & AP",
+    };
+    const shelfName = shelfEnMap[selectedShelf] || "All Topics";
     if (summaryEl) {
       if (I18n.isPureChinese()) {
         const yearZhMap = {
@@ -750,11 +850,11 @@
           all: I18n.scriptText("全部年级", "全部年級"),
         };
         const shelfZhMap = {
-          all: I18n.scriptText("全部课程", "全部課程"),
-          momo: I18n.scriptText("莫莫 · 日常生活", "莫莫 · 日常生活"),
-          bobo: I18n.scriptText("波波 · 部首语法", "波波 · 部首語法"),
-          kiki: I18n.scriptText("奇奇 · 文化故事", "奇奇 · 文化故事"),
-          mslin: I18n.scriptText("林老师 · 进阶课程", "林老師 · 進階課程"),
+          all: I18n.scriptText("全部主题", "全部主題"),
+          momo: I18n.scriptText("日常基础", "日常基礎"),
+          bobo: I18n.scriptText("部首与语法", "部首與語法"),
+          kiki: I18n.scriptText("文化与故事", "文化與故事"),
+          mslin: I18n.scriptText("流利与AP", "流利與AP"),
         };
         const paceZhMap = {
           explorer: I18n.scriptText("启蒙趣味", "啟蒙趣味"),
@@ -1043,7 +1143,7 @@
     renderPyramid();
     renderStudentQuizSelector();
     renderClassroomLibrary();
-    if (activeQuiz && !document.getElementById("quiz-active-panel").classList.contains("hidden")) {
+    if (quizRunItems.length > 0 && !document.getElementById("quiz-active-panel").classList.contains("hidden")) {
       renderActiveQuizQuestion();
     }
     renderDashboard();
@@ -1978,7 +2078,7 @@
       return;
     }
 
-    const shelfIcons = { momo: "🐵一", bobo: "🐵二", kiki: "🐵三", mslin: "👩‍🏫" };
+    const shelfIcons = { momo: "💬", bobo: "🧩", kiki: "🏮", mslin: "🎓" };
     books.forEach((book) => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -1989,13 +2089,16 @@
         : "binder-unstarted";
       btn.className = `book-binder ${stateCls}`;
 
+      const ceLv = getQuizCeLevel(book.quizId);
       const topBadge = book.goldStar
-        ? "⭐ 100%"
+        ? (ceLv > 0 ? `⭐ CE+${ceLv}` : "⭐ 100%")
         : book.taken
         ? `${book.bestPercent}%`
         : (pureZh ? I18n.scriptText("未开始", "未開始") : "New");
       const footerText = book.goldStar
-        ? (pureZh ? I18n.scriptText("满分金星！", "滿分金星！") : "Gold Star!")
+        ? (ceLv > 0
+            ? (pureZh ? `${I18n.scriptText("进阶", "進階")} Lv.${ceLv}` : `CE Level ${ceLv}`)
+            : (pureZh ? I18n.scriptText("满分金星！", "滿分金星！") : "Gold Star!"))
         : book.taken
         ? (pureZh ? `${book.bestScore}/${book.bestTotal} · ${I18n.scriptText("再挑战", "再挑戰")}` : `${book.bestScore}/${book.bestTotal} · Retry`)
         : `${shelfIcons[book.shelf] || "📚"} ${pureZh ? I18n.scriptText("开始", "開始") : "Start"}`;
@@ -2032,8 +2135,11 @@
 
     const formatQuizLabel = (quiz) => {
       const b = libMap[quiz.id];
+      const ceLv = ceModeEnabled ? getQuizCeLevel(quiz.id) : 0;
+      const effBonus = ceModeEnabled && b && b.goldStar ? Math.max(1, ceLv) : ceLv;
       const prefix = b && b.goldStar ? "⭐ 100% · " : b && b.taken ? `📘 ${b.bestPercent}% · ` : "⬜ ";
-      return `${prefix}${I18n.scriptText(quiz.title)} (${quiz.questions.length} Qs)`;
+      const ceNote = effBonus > 0 ? ` +${effBonus} CE` : "";
+      return `${prefix}${I18n.scriptText(quiz.title)} (${quiz.questions.length}${ceNote} Qs)`;
     };
 
     const applyQuizOptStyle = (opt, quiz) => {
@@ -2071,10 +2177,143 @@
     }
   }
 
+  function getReserveQuestionsForQuiz(quiz) {
+    if (!quiz) return [];
+    const pack = window.Go3CurriculumPack;
+    const curated = (pack && pack.CE_RESERVE_QUESTIONS && pack.CE_RESERVE_QUESTIONS[quiz.id]) || [];
+
+    const usedHanzi = new Set();
+    const registerUsed = (q) => {
+      if (q && q.hanzi) usedHanzi.add(String(q.hanzi).trim());
+      if (q && q.audioText) usedHanzi.add(String(q.audioText).trim());
+    };
+    (quiz.questions || []).forEach(registerUsed);
+    curated.forEach(registerUsed);
+
+    const results = curated.slice();
+    const deck = findMatchingDeckForQuiz(quiz.id);
+    if (!deck || !Array.isArray(deck.cards) || deck.cards.length < 4) return results;
+
+    const validCards = deck.cards.filter((c) => c && (c.hanzi || c.hans) && (c.meaning || c.english));
+    const unusedCards = validCards.filter((c) => {
+      const h = String(c.hanzi || c.hans).trim();
+      return h && !usedHanzi.has(h);
+    });
+    const pureZh = I18n.isPureChinese();
+
+    unusedCards.forEach((card, idx) => {
+      const h = String(card.hanzi || card.hans).trim();
+      const meaning = String(card.meaning || card.english).trim();
+      if (!h || !meaning) return;
+
+      const distractors = validCards
+        .filter((other) => {
+          const oh = String(other.hanzi || other.hans).trim();
+          const om = String(other.meaning || other.english).trim();
+          return oh !== h && om && om.toLowerCase() !== meaning.toLowerCase();
+        });
+      if (distractors.length < 3) return;
+
+      const pickedDist = shuffleIndices(distractors.length)
+        .slice(0, 3)
+        .map((di) => distractors[di]);
+
+      if (pureZh) {
+        const opts = [h, ...pickedDist.map((d) => String(d.hanzi || d.hans).trim())];
+        results.push({
+          id: `ce-${quiz.id}-${idx}`,
+          prompt: I18n.scriptText("听发音，选出正确的词语：", "聽發音，選出正確的詞語："),
+          hanzi: "",
+          pinyin: "",
+          audioText: h,
+          options: opts,
+          correctIndex: 0,
+        });
+      } else {
+        const opts = [meaning, ...pickedDist.map((d) => String(d.meaning || d.english).trim())];
+        results.push({
+          id: `ce-${quiz.id}-${idx}`,
+          prompt: "What does this Chinese word mean?",
+          hanzi: h,
+          pinyin: card.pinyin || "",
+          audioText: h,
+          options: opts,
+          correctIndex: 0,
+        });
+      }
+      usedHanzi.add(h);
+    });
+
+    return results;
+  }
+
+  function getStudentCompletedQuizIds() {
+    const completed = new Set();
+    getMergedStudentLibrary(activeLibraryStudent).forEach((b) => {
+      if (b.taken) completed.add(b.quizId);
+    });
+    const deckProg = getStudentStudyProgress().decks || {};
+    Object.keys(deckProg).forEach((deckId) => {
+      if (deckProg[deckId] && deckProg[deckId].completed) {
+        const mq = findMatchingQuizForDeck(deckId);
+        if (mq) completed.add(mq.id);
+      }
+    });
+    return completed;
+  }
+
+  function pickSpiralQuestionsForYear(targetYear, count, completedOnly = false, excludeKeys = new Set()) {
+    const targetIdx = getYearOrderIndex(targetYear);
+    if (!spiralReviewEnabled || targetIdx <= 0 || count <= 0) return [];
+
+    const completedIds = completedOnly ? getStudentCompletedQuizIds() : null;
+    const priorQuizzes = Store.getQuizzes().filter((q) => {
+      const qYr = q.studyYear || q.grade || "";
+      const qIdx = getYearOrderIndex(qYr);
+      if (qIdx < 0 || qIdx >= targetIdx) return false;
+      if (completedOnly && completedIds && !completedIds.has(q.id)) return false;
+      return Array.isArray(q.questions) && q.questions.length > 0;
+    });
+    if (priorQuizzes.length === 0) return [];
+
+    const candidates = [];
+    priorQuizzes.forEach((q) => {
+      const qYr = q.studyYear || q.grade || "";
+      const yrShort = getYearShortLabel(qYr);
+      const badgeLabel = I18n.isPureChinese()
+        ? `🔁 ${yrShort}${I18n.scriptText("复习", "複習")}`
+        : `🔁 ${yrShort} Review`;
+      q.questions.forEach((question) => {
+        const dedupKey = `${question.hanzi || ""}|${question.prompt || ""}`;
+        if (!excludeKeys.has(dedupKey)) {
+          candidates.push({ question, dedupKey, badgeLabel });
+        }
+      });
+    });
+
+    const picked = [];
+    const order = shuffleIndices(candidates.length);
+    for (let i = 0; i < order.length && picked.length < count; i++) {
+      const cand = candidates[order[i]];
+      if (excludeKeys.has(cand.dedupKey)) continue;
+      excludeKeys.add(cand.dedupKey);
+      picked.push({
+        question: cand.question,
+        coreOrigIdx: null,
+        badgeType: "spiral",
+        badgeLabel: cand.badgeLabel,
+        optOrder: shuffleIndices(cand.question.options.length),
+      });
+    }
+    return picked;
+  }
+
   function startStudentQuiz(quizIdOverride) {
     const select = document.getElementById("student-quiz-select");
     const chosenId = quizIdOverride || (select && select.value);
     const quiz = Store.getQuizById(chosenId);
+    const poolStatus = document.getElementById("quiz-pool-status");
+    if (poolStatus) poolStatus.textContent = "";
     if (!quiz || quiz.questions.length === 0) {
       alert("Please select a quiz with at least one question.");
       return;
@@ -2085,12 +2324,207 @@
     if (companionSelect && companionMeta[companionSelect.value]) {
       selectCompanion(companionSelect.value, false);
     }
-    activeStudentName = (nameInput.value || "").trim() || "Guest Student";
+    activeStudentName = (nameInput.value || "").trim() || activeLibraryStudent || "Guest Student";
     activeQuiz = quiz;
+    activeQuizMode = "standard";
+
+    const baseLen = quiz.questions.length;
+    const quizYear = quiz.studyYear || quiz.grade || selectedStudyYear;
+    const maxCap = getCeMaxQuestions(quizYear);
+    const reserveQs = getReserveQuestionsForQuiz(quiz);
+    const maxBonus = Math.max(0, Math.min(reserveQs.length, maxCap - baseLen));
+
+    // Check whether student already earned a Gold Star (100%) on this topic so CE immediately adds +1!
+    const libBook = getMergedStudentLibrary(activeStudentName).find((b) => b.quizId === quiz.id);
+    const hasGoldStar = Boolean(libBook && libBook.goldStar);
+    const storedCeLv = getQuizCeLevel(quiz.id);
+    let bonusCount = 0;
+    if (ceModeEnabled && maxBonus > 0) {
+      const effectiveLv = hasGoldStar ? Math.max(1, storedCeLv) : storedCeLv;
+      bonusCount = Math.min(maxBonus, effectiveLv);
+    }
+
+    activeQuizCeBonusCount = bonusCount;
+    activeQuizCeMaxBonus = maxBonus;
+
+    const excludeKeys = new Set();
+    const runItems = [];
+
+    // 1) Core questions (shuffled, preserving coreOrigIdx for honest Gradebook/Difficulty analytics!)
+    quiz.questions.forEach((q, idx) => {
+      excludeKeys.add(`${q.hanzi || ""}|${q.prompt || ""}`);
+      runItems.push({
+        question: q,
+        coreOrigIdx: idx,
+        badgeType: "",
+        badgeLabel: "",
+        optOrder: shuffleIndices(q.options.length),
+      });
+    });
+
+    // 2) CE Progressive Level-Up Bonus Questions (+1 per Gold Star up to 10 in Year 1 / 12 in Year 2-4 & AP)
+    if (bonusCount > 0) {
+      const ceLabel = I18n.isPureChinese()
+        ? I18n.scriptText(`🌱 进阶加题 (Lv.${bonusCount})`, `🌱 進階加題 (Lv.${bonusCount})`)
+        : `🌱 CE Level-Up Bonus (Lv.${bonusCount})`;
+      reserveQs.slice(0, bonusCount).forEach((q) => {
+        excludeKeys.add(`${q.hanzi || ""}|${q.prompt || ""}`);
+        runItems.push({
+          question: q,
+          coreOrigIdx: null,
+          badgeType: "ce",
+          badgeLabel: ceLabel,
+          optOrder: shuffleIndices(q.options.length),
+        });
+      });
+    }
+
+    // 3) Spiral Review Throwback Questions (2 prior-year Qs on Year 2–4 & AP when enabled!)
+    const spiralItems = pickSpiralQuestionsForYear(quizYear, 2, false, excludeKeys);
+    activeQuizSpiralCount = spiralItems.length;
+    spiralItems.forEach((item) => runItems.push(item));
+
+    // Randomize full question order!
+    const fullOrder = shuffleIndices(runItems.length);
+    quizRunItems = fullOrder.map((i) => runItems[i]);
+
+    const extrasTag = [];
+    if (bonusCount > 0) extrasTag.push(I18n.isPureChinese() ? `进阶+${bonusCount}` : `CE +${bonusCount}`);
+    if (spiralItems.length > 0) extrasTag.push(I18n.isPureChinese() ? `复习+${spiralItems.length}` : `Spiral +${spiralItems.length}`);
+    activeQuizRunTitle =
+      I18n.scriptText(quiz.title) + (extrasTag.length > 0 ? ` · ${extrasTag.join(" · ")}` : "");
+
     quizQIndex = 0;
-    quizQuestionOrder = shuffleIndices(quiz.questions.length);
-    quizOptionOrders = quiz.questions.map((q) => shuffleIndices(q.options.length));
     quizAnswers = new Array(quiz.questions.length);
+    quizFirstTryCorrect = 0;
+    quizOptionLocked = false;
+    quizQAttempts = 0;
+    quizRecoveredCount = 0;
+
+    document.getElementById("quiz-start-panel").classList.add("hidden");
+    document.getElementById("quiz-result-panel").classList.add("hidden");
+    document.getElementById("quiz-active-panel").classList.remove("hidden");
+
+    updateCompanionUI();
+    renderActiveQuizQuestion();
+  }
+
+  function startPoolQuiz(poolType) {
+    setStation("quizzes");
+    const statusEl = document.getElementById("quiz-pool-status");
+    if (statusEl) statusEl.textContent = "";
+
+    const pureZh = I18n.isPureChinese();
+    const yrShort = getYearShortLabel(selectedStudyYear);
+    const yrIdx = getYearOrderIndex(selectedStudyYear);
+    const targetTotal = yrIdx === 0 ? 10 : 12;
+
+    // Candidate quizzes in the active Study Year (all shelves for rich variety, or filtered shelf if plenty)
+    const yearQuizzes = Store.getQuizzes().filter((q) => matchesSelectedYear(q.studyYear || q.grade));
+    let sourceQuizzes = yearQuizzes;
+    if (poolType === "completed") {
+      const completedIds = getStudentCompletedQuizIds();
+      sourceQuizzes = yearQuizzes.filter((q) => completedIds.has(q.id));
+      if (sourceQuizzes.length === 0) {
+        document.getElementById("quiz-active-panel").classList.add("hidden");
+        document.getElementById("quiz-result-panel").classList.add("hidden");
+        document.getElementById("quiz-start-panel").classList.remove("hidden");
+        if (statusEl) {
+          statusEl.textContent = pureZh
+            ? I18n.scriptText(
+                `你在${yrShort}还没有已完成的主题哦！先完成任意一个测验或词卡，或者试试“全部主题综合测验”！`,
+                `你在${yrShort}還沒有已完成的主題哦！先完成任意一個測驗或詞卡，或者試試「全部主題綜合測驗」！`
+              )
+            : `You haven't completed any topics in ${yrShort} yet! Finish at least 1 quiz or flashcard deck first — or try "Across ALL Topics"!`;
+        }
+        return;
+      }
+    }
+
+    if (sourceQuizzes.length === 0) {
+      if (statusEl) statusEl.textContent = "No quizzes available for this Study Year yet.";
+      return;
+    }
+
+    const excludeKeys = new Set();
+    const spiralTarget = spiralReviewEnabled && yrIdx > 0 ? Math.min(3, Math.floor(targetTotal / 4)) : 0;
+    const spiralItems = pickSpiralQuestionsForYear(
+      selectedStudyYear,
+      spiralTarget,
+      poolType === "completed",
+      excludeKeys
+    );
+    const mainTarget = Math.max(1, targetTotal - spiralItems.length);
+
+    // Gather all questions from sourceQuizzes (round-robin shuffled across topics for balanced coverage!)
+    const buckets = shuffleIndices(sourceQuizzes.length).map((qi) => {
+      const qz = sourceQuizzes[qi];
+      const shortTitle = I18n.scriptText(qz.title).replace(/^Year \d+\s*·\s*/i, "").slice(0, 34);
+      const qOrder = shuffleIndices(qz.questions.length);
+      return { qz, shortTitle, qOrder, cursor: 0 };
+    });
+
+    const mainItems = [];
+    let madeProgress = true;
+    while (mainItems.length < mainTarget && madeProgress) {
+      madeProgress = false;
+      for (let bi = 0; bi < buckets.length && mainItems.length < mainTarget; bi++) {
+        const b = buckets[bi];
+        while (b.cursor < b.qOrder.length) {
+          const question = b.qz.questions[b.qOrder[b.cursor++]];
+          const dedupKey = `${question.hanzi || ""}|${question.prompt || ""}`;
+          if (excludeKeys.has(dedupKey)) continue;
+          excludeKeys.add(dedupKey);
+          mainItems.push({
+            question,
+            coreOrigIdx: null,
+            badgeType: "pool",
+            badgeLabel: `${poolType === "completed" ? "⭐" : "🎲"} ${b.shortTitle}`,
+            optOrder: shuffleIndices(question.options.length),
+          });
+          madeProgress = true;
+          break;
+        }
+      }
+    }
+
+    const combined = [...mainItems, ...spiralItems];
+    if (combined.length === 0) {
+      if (statusEl) statusEl.textContent = "Could not build a question pool right now.";
+      return;
+    }
+
+    const nameInput = document.getElementById("student-name-input");
+    const companionSelect = document.getElementById("student-companion-select");
+    if (companionSelect && companionMeta[companionSelect.value]) {
+      selectCompanion(companionSelect.value, false);
+    }
+    activeStudentName = (nameInput && nameInput.value.trim()) || activeLibraryStudent || "Guest Student";
+    activeQuiz = null;
+    activeQuizMode = poolType === "completed" ? "pool-completed" : "pool-all";
+    activeQuizCeBonusCount = 0;
+    activeQuizCeMaxBonus = 0;
+    activeQuizSpiralCount = spiralItems.length;
+
+    const fullOrder = shuffleIndices(combined.length);
+    quizRunItems = fullOrder.map((i) => combined[i]);
+
+    const spiralNote = spiralItems.length > 0
+      ? (pureZh ? ` · 含${spiralItems.length}道复习题` : ` · +${spiralItems.length} Spiral`)
+      : "";
+    if (poolType === "completed") {
+      activeQuizRunTitle = pureZh
+        ? `${yrShort} · ${I18n.scriptText("已完成主题综合测验", "已完成主題綜合測驗")}${spiralNote}`
+        : `⭐ ${yrShort} · Completed Topics Mix (${sourceQuizzes.length} Topics)${spiralNote}`;
+    } else {
+      activeQuizRunTitle = pureZh
+        ? `${yrShort} · ${I18n.scriptText("全部主题综合测验", "全部主題綜合測驗")}${spiralNote}`
+        : `🎲 ${yrShort} · Across ALL Topics Mix${spiralNote}`;
+    }
+
+    quizQIndex = 0;
+    quizAnswers = [];
+    quizFirstTryCorrect = 0;
     quizOptionLocked = false;
     quizQAttempts = 0;
     quizRecoveredCount = 0;
@@ -2104,14 +2538,26 @@
   }
 
   function renderActiveQuizQuestion() {
-    if (!activeQuiz) return;
+    const item = quizRunItems[quizQIndex];
+    if (!item || !item.question) return;
     quizQAttempts = 0;
-    const origQIdx = quizQuestionOrder[quizQIndex];
-    const q = activeQuiz.questions[origQIdx];
-    const optOrder = quizOptionOrders[origQIdx] || q.options.map((_, i) => i);
+    const q = item.question;
+    const optOrder = item.optOrder || q.options.map((_, i) => i);
 
-    document.getElementById("quiz-active-title").textContent = I18n.scriptText(activeQuiz.title);
-    document.getElementById("quiz-progress-text").textContent = `${quizQIndex + 1} / ${activeQuiz.questions.length}`;
+    document.getElementById("quiz-active-title").textContent = activeQuizRunTitle;
+    document.getElementById("quiz-progress-text").textContent = `${quizQIndex + 1} / ${quizRunItems.length}`;
+
+    const tagEl = document.getElementById("quiz-question-tag");
+    if (tagEl) {
+      if (item.badgeLabel) {
+        tagEl.textContent = item.badgeLabel;
+        tagEl.className = `quiz-question-tag ${item.badgeType ? `tag-${item.badgeType}` : ""}`;
+      } else {
+        tagEl.className = "quiz-question-tag hidden";
+        tagEl.textContent = "";
+      }
+    }
+
     document.getElementById("quiz-question-prompt").textContent = I18n.scriptText(q.prompt);
     document.getElementById("quiz-question-hanzi").textContent = I18n.scriptText(q.hanzi || "");
     document.getElementById("quiz-question-pinyin").textContent = q.pinyin || "";
@@ -2127,23 +2573,25 @@
       btn.className = "quiz-option-btn";
       btn.dataset.origOpt = String(origOptIdx);
       btn.textContent = I18n.scriptText(q.options[origOptIdx]);
-      btn.addEventListener("click", () => handleQuizAnswer(origQIdx, origOptIdx, btn));
+      btn.addEventListener("click", () => handleQuizAnswer(item, origOptIdx, btn));
       grid.appendChild(btn);
     });
   }
 
-  function handleQuizAnswer(origQIdx, pickedOrigOptIdx, clickedBtn) {
-    if (quizOptionLocked || !activeQuiz || clickedBtn.disabled) return;
-    const q = activeQuiz.questions[origQIdx];
+  function handleQuizAnswer(runItem, pickedOrigOptIdx, clickedBtn) {
+    if (quizOptionLocked || !runItem || !runItem.question || clickedBtn.disabled) return;
+    const q = runItem.question;
     const buddyName = getCompanionName(selectedCompanion);
+    const isCorrect = pickedOrigOptIdx === q.correctIndex;
 
     // Record the student's FIRST attempt for honest Gradebook & Too Easy/Too Hard analytics!
     if (quizQAttempts === 0) {
-      quizAnswers[origQIdx] = pickedOrigOptIdx;
+      if (runItem.coreOrigIdx !== null && runItem.coreOrigIdx !== undefined) {
+        quizAnswers[runItem.coreOrigIdx] = pickedOrigOptIdx;
+      }
+      if (isCorrect) quizFirstTryCorrect += 1;
     }
     quizQAttempts += 1;
-
-    const isCorrect = pickedOrigOptIdx === q.correctIndex;
 
     // Wrong on Try 1 -> Montessori Self-Correction! Give them another chance instead of all-or-nothing!
     if (!isCorrect && quizQAttempts < MAX_QUIZ_TRIES) {
@@ -2185,7 +2633,7 @@
     setTimeout(() => {
       quizQIndex += 1;
       quizOptionLocked = false;
-      if (quizQIndex < quizQuestionOrder.length) {
+      if (quizQIndex < quizRunItems.length) {
         renderActiveQuizQuestion();
       } else {
         finishStudentQuiz();
@@ -2194,6 +2642,56 @@
   }
 
   function finishStudentQuiz() {
+    const pureZh = I18n.isPureChinese();
+    const buddyName = getCompanionName(selectedCompanion);
+    const meta = companionMeta[selectedCompanion] || companionMeta.monkey1;
+    const runTotal = quizRunItems.length || 1;
+    const runPercent = Math.round((quizFirstTryCorrect / runTotal) * 100);
+    const studentFirst = getStudentFirstName(activeStudentName);
+
+    // POOL QUIZ RESULTS (Completed Topics Mix / Across ALL Topics Mix)
+    if (activeQuizMode !== "standard" || !activeQuiz) {
+      if (Cloud && Cloud.isPublicSignedIn()) {
+        const cn = getStudentChineseInfo(activeStudentName);
+        Cloud.upsertPublicUserProfile({
+          displayName: activeStudentName,
+          chineseName: cn.hanzi || "",
+          action: `${activeQuizMode} (${runPercent}%)`,
+          incrementQuiz: true,
+        });
+      }
+
+      document.getElementById("quiz-active-panel").classList.add("hidden");
+      document.getElementById("quiz-result-panel").classList.remove("hidden");
+
+      const retryNote =
+        quizRecoveredCount > 0
+          ? (pureZh ? `（重试答对 +${quizRecoveredCount}）` : ` (+${quizRecoveredCount} fixed on retry!)`)
+          : "";
+      const spiralTag =
+        activeQuizSpiralCount > 0
+          ? (pureZh
+              ? I18n.scriptText(`包含 ${activeQuizSpiralCount} 道跨年级复习题！`, `包含 ${activeQuizSpiralCount} 道跨年級複習題！`)
+              : `Included ${activeQuizSpiralCount} Spiral Review questions from earlier Study Years!`)
+          : "";
+      const poolNote =
+        runPercent === 100
+          ? (pureZh
+              ? I18n.scriptText(`⭐ 满分通关！${spiralTag}`, `⭐ 滿分通關！${spiralTag}`)
+              : `⭐ PERFECT MIX! Every single question right on the first try! ${spiralTag}`)
+          : (pureZh
+              ? I18n.scriptText(`很棒的综合练习！随时可以再来一轮随机出题！${spiralTag}`, `很棒的綜合練習！隨時可以再來一輪隨機出題！${spiralTag}`)
+              : `Awesome mixed-topic workout! Take another random mix anytime to keep sharpening your skills! ${spiralTag}`);
+
+      document.getElementById("quiz-result-heading").textContent = `${I18n.t("quizDoneTitle")} ${studentFirst} & ${buddyName}!`;
+      document.getElementById("quiz-result-score").textContent = `${meta.icon} ${quizFirstTryCorrect} / ${runTotal} (${runPercent}%)${retryNote}`;
+      document.getElementById("quiz-result-note").textContent = poolNote;
+      const finishLine = pickVariedPhrase(QUIZ_FINISH_PHRASES, "finish");
+      speakMandarin(I18n.scriptText(finishLine.hans, finishLine.hant), true, selectedCompanion);
+      return;
+    }
+
+    // STANDARD TOPIC QUIZ RESULTS (Saves core answers to Gradebook/Supabase + handles CE Level-Up!)
     const sub = Store.addSubmission({
       quizId: activeQuiz.id,
       studentName: activeStudentName,
@@ -2228,27 +2726,49 @@
       }
     }
 
+    // CE Progressive Level-Up: if student aced 100% of this run with CE enabled, unlock +1 more question next time!
+    let ceUnlockMsg = "";
+    if (ceModeEnabled && runPercent === 100 && activeQuizCeMaxBonus > 0) {
+      const nextLv = Math.min(activeQuizCeMaxBonus, activeQuizCeBonusCount + 1);
+      if (nextLv > getQuizCeLevel(activeQuiz.id)) {
+        setQuizCeLevel(activeQuiz.id, nextLv);
+      }
+      const baseLen = activeQuiz.questions.length;
+      if (activeQuizCeBonusCount >= activeQuizCeMaxBonus) {
+        ceUnlockMsg = pureZh
+          ? I18n.scriptText(` 🏆 进阶满级达成（共 ${baseLen + activeQuizCeMaxBonus} 题）！`, ` 🏆 進階滿級達成（共 ${baseLen + activeQuizCeMaxBonus} 題）！`)
+          : ` 🏆 CE MASTERED! You aced all ${baseLen + activeQuizCeMaxBonus} questions in this topic!`;
+      } else {
+        ceUnlockMsg = pureZh
+          ? I18n.scriptText(` 🌱 进阶升级！下次挑战将增加1道新题（共 ${baseLen + nextLv} 题）！`, ` 🌱 進階升級！下次挑戰將增加1道新題（共 ${baseLen + nextLv} 題）！`)
+          : ` 🌱 CE LEVEL UP! Next time you play this topic, +1 new question will be added (${baseLen + nextLv} Qs total)!`;
+      }
+    }
+
     setActiveStudent(sub.studentName, { collapseForm: true });
-    const buddyName = getCompanionName(selectedCompanion);
-    const meta = companionMeta[selectedCompanion] || companionMeta.monkey1;
 
     document.getElementById("quiz-active-panel").classList.add("hidden");
     document.getElementById("quiz-result-panel").classList.remove("hidden");
 
     const retryNote =
       quizRecoveredCount > 0
-        ? ` (+${quizRecoveredCount} fixed on retry!)`
+        ? (pureZh ? `（重试答对 +${quizRecoveredCount}）` : ` (+${quizRecoveredCount} fixed on retry!)`)
         : "";
     const goldMsg =
-      sub.percent === 100
-        ? "⭐ GOLD STAR EARNED! Every answer right on the first try — this binder is shining in your Classroom Library!"
+      runPercent === 100
+        ? (pureZh
+            ? I18n.scriptText("⭐ 获得满分金星！书架上的这本练习册闪闪发光！", "⭐ 獲得滿分金星！書架上的這本練習冊閃閃發光！")
+            : "⭐ GOLD STAR EARNED! Every answer right on the first try — this binder is shining in your Classroom Library!") + ceUnlockMsg
         : quizRecoveredCount > 0
-        ? `Great persistence fixing ${quizRecoveredCount} question${quizRecoveredCount === 1 ? "" : "s"} on retry! Try once more for a clean ⭐ Gold Star (100% first try)!`
-        : "Book binder added to your Classroom Library! Retry anytime to earn a ⭐ Gold Star (100%)!";
+        ? (pureZh
+            ? I18n.scriptText(`真棒！你通过重试改正了 ${quizRecoveredCount} 道题！再试一次就能拿满分金星！`, `真棒！你透過重試改正了 ${quizRecoveredCount} 道題！再試一次就能拿滿分金星！`)
+            : `Great persistence fixing ${quizRecoveredCount} question${quizRecoveredCount === 1 ? "" : "s"} on retry! Try once more for a clean ⭐ Gold Star (100% first try)!`)
+        : (pureZh
+            ? I18n.scriptText("已加入你的中文书架！随时可以再挑战满分金星！", "已加入你的中文書架！隨時可以再挑戰滿分金星！")
+            : "Book binder added to your Classroom Library! Retry anytime to earn a ⭐ Gold Star (100%)!");
 
-    const studentFirst = getStudentFirstName(sub.studentName);
     document.getElementById("quiz-result-heading").textContent = `${I18n.t("quizDoneTitle")} ${studentFirst} & ${buddyName}!`;
-    document.getElementById("quiz-result-score").textContent = `${meta.icon} ${sub.score} / ${sub.total} (${sub.percent}%)${retryNote}`;
+    document.getElementById("quiz-result-score").textContent = `${meta.icon} ${quizFirstTryCorrect} / ${runTotal} (${runPercent}%)${retryNote}`;
     document.getElementById("quiz-result-note").textContent = goldMsg;
     const finishLine = pickVariedPhrase(QUIZ_FINISH_PHRASES, "finish");
     speakMandarin(I18n.scriptText(finishLine.hans, finishLine.hant), true, selectedCompanion);
@@ -3784,12 +4304,42 @@
     });
   }
 
+  // CE Progressive Level-Up & Spiral Review Toggles + Year Quiz Pool Buttons
+  const ceCheckbox = document.getElementById("ce-mode-checkbox");
+  if (ceCheckbox) {
+    ceCheckbox.checked = ceModeEnabled;
+    ceCheckbox.addEventListener("change", () => {
+      ceModeEnabled = ceCheckbox.checked;
+      try { localStorage.setItem(CE_MODE_KEY, String(ceModeEnabled)); } catch (_) {}
+      renderClassroomLibrary();
+      renderStudentQuizSelector();
+    });
+  }
+
+  const spiralCheckbox = document.getElementById("spiral-review-checkbox");
+  if (spiralCheckbox) {
+    spiralCheckbox.checked = spiralReviewEnabled;
+    spiralCheckbox.addEventListener("change", () => {
+      spiralReviewEnabled = spiralCheckbox.checked;
+      try { localStorage.setItem(SPIRAL_MODE_KEY, String(spiralReviewEnabled)); } catch (_) {}
+    });
+  }
+
+  ["hub-pool-completed-btn", "quiz-pool-completed-btn"].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener("click", () => startPoolQuiz("completed"));
+  });
+
+  ["hub-pool-all-btn", "quiz-pool-all-btn"].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener("click", () => startPoolQuiz("all"));
+  });
+
   // Student Quiz Runner
   document.getElementById("start-quiz-btn").addEventListener("click", () => startStudentQuiz());
   document.getElementById("quiz-audio-btn").addEventListener("click", () => {
-    if (!activeQuiz) return;
-    const origQIdx = quizQuestionOrder[quizQIndex];
-    const q = activeQuiz.questions[origQIdx];
+    const item = quizRunItems[quizQIndex];
+    const q = item && item.question;
     if (q) speakMandarin(I18n.scriptText(q.audioText || q.hanzi), true, "mslin");
   });
   document.getElementById("restart-quiz-btn").addEventListener("click", () => {

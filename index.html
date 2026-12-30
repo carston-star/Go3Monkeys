@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=37">
+  <link rel="stylesheet" href="styles.css?v=38">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -968,53 +968,42 @@
               <button type="button" id="classroom-student-signout-btn" class="btn btn-white btn-xs btn-signout-student" data-i18n="btnSignOutShort" title="Sign out on shared school devices">🔒 Sign Out</button>
             </div>
           </div>
-
-          <!-- Mini Ms. Lin & 3 Monkeys Reappearing in the Classroom! -->
-          <div class="mini-cast-dock" aria-label="Ms. Lin and the 3 Monkeys in class">
-            <span class="mini-cast-label" id="classroom-cast-bubble">👩‍🏫 Ready to learn!</span>
-            <div class="mini-cast-buttons">
-              <button type="button" class="mini-cast-btn" data-mini-char="mslin" data-i18n="chipMsLin">👩‍🏫 Ms. Lin</button>
-              <button type="button" class="mini-cast-btn" data-mini-char="monkey1" data-i18n="chipMomo">🐵 Momo (一)</button>
-              <button type="button" class="mini-cast-btn" data-mini-char="monkey2" data-i18n="chipBobo">🐵 Bobo (二)</button>
-              <button type="button" class="mini-cast-btn" data-mini-char="monkey3" data-i18n="chipKiki">🐵 Kiki (三)</button>
-            </div>
-          </div>
         </div>
 
-        <!-- Primary Classroom Focus: Course Buttons (4 Character Shelves) -->
+        <!-- Primary Classroom Focus: Subject Course Shelves (Distinct from Study Buddy Voice!) -->
         <div class="course-hub-card">
           <div class="course-hub-head">
             <div>
               <h2 data-i18n="chooseCourseTitle">Choose Your Study Course</h2>
-              <p class="muted" data-i18n="chooseCourseSub">Pick a course shelf below, set your level &amp; pace, and tap a classroom station to begin!</p>
+              <p class="muted" data-i18n="chooseCourseSub">Pick a subject shelf below, set your level, pace &amp; buddy voice, and tap a station to begin!</p>
             </div>
           </div>
 
           <div class="course-button-grid" id="shelf-filter-pills" role="group" aria-label="Choose Study Course">
             <button type="button" class="course-btn course-all active" data-shelf="all">
               <span class="course-btn-icon">📚</span>
-              <span class="course-btn-title" data-i18n="courseAllTitle">All Courses</span>
+              <span class="course-btn-title" data-i18n="courseAllTitle">All Topics</span>
               <span class="course-btn-sub" data-i18n="courseAllSub">Browse every module</span>
             </button>
             <button type="button" class="course-btn course-momo" data-shelf="momo">
-              <span class="course-btn-icon">🐵一</span>
-              <span class="course-btn-title" data-i18n="courseMomoTitle">Momo · Everyday</span>
+              <span class="course-btn-icon">💬</span>
+              <span class="course-btn-title" data-i18n="courseMomoTitle">Everyday &amp; Core</span>
               <span class="course-btn-sub" data-i18n="courseMomoSub">Greetings, Numbers, Family</span>
             </button>
             <button type="button" class="course-btn course-bobo" data-shelf="bobo">
-              <span class="course-btn-icon">🐵二</span>
-              <span class="course-btn-title" data-i18n="courseBoboTitle">Bobo · Radicals</span>
-              <span class="course-btn-sub" data-i18n="courseBoboSub">Montessori &amp; Grammar</span>
+              <span class="course-btn-icon">🧩</span>
+              <span class="course-btn-title" data-i18n="courseBoboTitle">Radicals &amp; Grammar</span>
+              <span class="course-btn-sub" data-i18n="courseBoboSub">Montessori &amp; Pyramids</span>
             </button>
             <button type="button" class="course-btn course-kiki" data-shelf="kiki">
-              <span class="course-btn-icon">🐵三</span>
-              <span class="course-btn-title" data-i18n="courseKikiTitle">Kiki · Culture</span>
-              <span class="course-btn-sub" data-i18n="courseKikiSub">Festivals, Stories &amp; Tea</span>
+              <span class="course-btn-icon">🏮</span>
+              <span class="course-btn-title" data-i18n="courseKikiTitle">Culture &amp; Stories</span>
+              <span class="course-btn-sub" data-i18n="courseKikiSub">Festivals, Riddles &amp; Arts</span>
             </button>
             <button type="button" class="course-btn course-mslin" data-shelf="mslin">
-              <span class="course-btn-icon">👩‍🏫</span>
-              <span class="course-btn-title" data-i18n="courseMsLinTitle">Ms. Lin · Fluency</span>
-              <span class="course-btn-sub" data-i18n="courseMsLinSub">Intermediate &amp; AP Chinese</span>
+              <span class="course-btn-icon">🎓</span>
+              <span class="course-btn-title" data-i18n="courseMsLinTitle">Fluency &amp; AP</span>
+              <span class="course-btn-sub" data-i18n="courseMsLinSub">Spoken, Intermediate &amp; AP</span>
             </button>
           </div>
 
@@ -1053,7 +1042,25 @@
           </div>
 
           <div class="path-summary-bar" id="path-summary-bar">
-            <strong>Active Path:</strong> Year 1 · Foundations · All Courses
+            <strong>Active Path:</strong> Year 1 · Foundations · All Topics
+          </div>
+
+          <!-- CE Progressive Mastery + Spiral Review + Year Quiz Pools -->
+          <div class="quiz-options-strip">
+            <div class="quiz-toggles-group">
+              <label class="toggle-chip" title="Each time you earn a Gold Star (100%), add +1 new harder question to that topic (up to 10 in Year 1, 12 in Years 2–4 &amp; AP)!">
+                <input type="checkbox" id="ce-mode-checkbox">
+                <span data-i18n="toggleCeLabel">🌱 CE Level-Up (+1 Q per Gold Star)</span>
+              </label>
+              <label class="toggle-chip" id="spiral-review-label" title="Mix 2 review questions from previous Study Years into Year 2–4 &amp; AP quizzes">
+                <input type="checkbox" id="spiral-review-checkbox" checked>
+                <span data-i18n="toggleSpiralLabel">🔁 Spiral Review (Include Prior Years)</span>
+              </label>
+            </div>
+            <div class="quiz-pool-actions">
+              <button type="button" id="hub-pool-completed-btn" class="btn btn-sunny btn-xs" data-i18n="btnPoolCompleted">⭐ Quiz: Completed Topics</button>
+              <button type="button" id="hub-pool-all-btn" class="btn btn-jade btn-xs" data-i18n="btnPoolAll">🎲 Quiz: Across ALL Topics</button>
+            </div>
           </div>
         </div>
 
@@ -1238,7 +1245,14 @@
               <button type="button" id="start-quiz-btn" class="btn btn-coral" data-i18n="btnStartQuiz">
                 Start Quiz! 🚀
               </button>
+              <button type="button" id="quiz-pool-completed-btn" class="btn btn-sunny btn-sm" data-i18n="btnPoolCompleted">
+                ⭐ Quiz: Completed Topics
+              </button>
+              <button type="button" id="quiz-pool-all-btn" class="btn btn-jade btn-sm" data-i18n="btnPoolAll">
+                🎲 Quiz: Across ALL Topics
+              </button>
             </div>
+            <p id="quiz-pool-status" class="status-msg"></p>
           </div>
 
           <!-- Step 2: Active Quiz Question -->
@@ -1254,6 +1268,7 @@
             </div>
 
             <div class="quiz-question-card">
+              <div id="quiz-question-tag" class="quiz-question-tag hidden"></div>
               <p id="quiz-question-prompt" class="quiz-question-prompt"></p>
               <div class="quiz-question-chinese">
                 <span id="quiz-question-hanzi" class="quiz-hanzi"></span>
@@ -1999,15 +2014,15 @@
     </div>
   </footer>
 
-  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v37 · Dec 30</div>
+  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v38 · Dec 30</div>
 
-  <script src="i18n.js?v=37"></script>
-  <script src="names.js?v=37"></script>
-  <script src="xlsx-reader.js?v=37"></script>
-  <script src="supabase-client.js?v=37"></script>
-  <script src="curriculum-pack.js?v=37"></script>
-  <script src="curriculum-library.js?v=37"></script>
-  <script src="store.js?v=37"></script>
-  <script src="script.js?v=37"></script>
+  <script src="i18n.js?v=38"></script>
+  <script src="names.js?v=38"></script>
+  <script src="xlsx-reader.js?v=38"></script>
+  <script src="supabase-client.js?v=38"></script>
+  <script src="curriculum-pack.js?v=38"></script>
+  <script src="curriculum-library.js?v=38"></script>
+  <script src="store.js?v=38"></script>
+  <script src="script.js?v=38"></script>
 </body>
 </html>

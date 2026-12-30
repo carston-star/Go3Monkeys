@@ -815,9 +815,41 @@ window.Go3CurriculumPack = (function () {
     },
   ];
 
+  // ===========================================================================
+  // CE (CONTINUING EDUCATION) RESERVE QUESTIONS FOR STARTER QUIZZES
+  // Unlocked +1 per Gold Star (100%) when CE Level-Up Mode is enabled!
+  // (All 105 textbook quizzes also pull extra CE questions directly from their 20-28 card decks!)
+  // ===========================================================================
+  const CE_RESERVE_QUESTIONS = {
+    "quiz-greetings-1": [
+      { id: "q-g5", prompt: "How do you say 'Good morning' in Chinese?", hanzi: "", pinyin: "", audioText: "早上好", options: ["晚上好 (Wǎnshàng hǎo)", "早上好 (Zǎoshàng hǎo)", "再见 (Zàijiàn)", "谢谢 (Xièxie)"], correctIndex: 1 },
+      { id: "q-g6", prompt: "What does 晚上好 mean?", hanzi: "晚上好", pinyin: "wǎn shàng hǎo", audioText: "晚上好", options: ["Good morning", "Good evening", "Excuse me", "See you tomorrow"], correctIndex: 1 },
+      { id: "q-g7", prompt: "How do you say 'I'm sorry' in Chinese?", hanzi: "", pinyin: "", audioText: "对不起", options: ["不客气 (Bú kèqi)", "对不起 (Duìbuqǐ)", "没关系 (Méi guānxi)", "请进 (Qǐng jìn)"], correctIndex: 1 },
+      { id: "q-g8", prompt: "What does 没关系 mean (replying to 'Sorry')?", hanzi: "没关系", pinyin: "méi guān xi", audioText: "没关系", options: ["Thank you", "It's okay / No problem", "Goodbye", "Good night"], correctIndex: 1 },
+      { id: "q-g9", prompt: "Which polite phrase means 'Excuse me / May I ask...'?", hanzi: "", pinyin: "", audioText: "请问", options: ["请问 (Qǐngwèn)", "请坐 (Qǐng zuò)", "再见 (Zàijiàn)", "晚安 (Wǎn'ān)"], correctIndex: 0 },
+      { id: "q-g10", prompt: "What does 好久不见 mean?", hanzi: "好久不见", pinyin: "hǎo jiǔ bú jiàn", audioText: "好久不见", options: ["See you tomorrow", "Long time no see", "Nice to meet you", "Have a nice day"], correctIndex: 1 },
+    ],
+    "quiz-kiki-festivals": [
+      { id: "q-kf4", prompt: "What pastry is traditionally shared during Mid-Autumn Festival?", hanzi: "", pinyin: "", audioText: "月饼", options: ["月饼 (Mooncake)", "面条 (Noodles)", "包子 (Steamed bun)", "米饭 (Rice)"], correctIndex: 0 },
+      { id: "q-kf5", prompt: "What lucky gift do children receive during Chinese New Year?", hanzi: "", pinyin: "", audioText: "红包", options: ["红包 (Red envelope)", "书包 (Backpack)", "护照 (Passport)", "机票 (Ticket)"], correctIndex: 0 },
+      { id: "q-kf6", prompt: "What does 中国龙 symbolize in Chinese culture?", hanzi: "中国龙", pinyin: "zhōng guó lóng", audioText: "中国龙", options: ["Winter snow", "Wisdom, rain & good fortune", "Quiet sleep", "Fast cars"], correctIndex: 1 },
+    ],
+    "quiz-bobo-radicals": [
+      { id: "q-br4", prompt: "Which insect word uses 虫 + 马 + 义 ('ant')?", hanzi: "", pinyin: "", audioText: "蚂蚁", options: ["青蛙 (qīngwā)", "蚂蚁 (mǎyǐ)", "龙虾 (lóngxiā)", "蜜蜂 (mìfēng)"], correctIndex: 1 },
+      { id: "q-br5", prompt: "What does 蜗牛 literally combine (虫 + 牛)?", hanzi: "蜗牛", pinyin: "wō niú", audioText: "蜗牛", options: ["Butterfly", "Snail", "Frog", "Lobster"], correctIndex: 1 },
+      { id: "q-br6", prompt: "Which word means 'frog'?", hanzi: "", pinyin: "", audioText: "青蛙", options: ["青蛙 (qīngwā)", "蝴蝶 (húdié)", "蜗牛 (wōniú)", "蚂蚁 (mǎyǐ)"], correctIndex: 0 },
+    ],
+    "quiz-ap-culture-1": [
+      { id: "q-ap4", prompt: "Which AP Science & Tech term means 'Artificial Intelligence'?", hanzi: "", pinyin: "", audioText: "人工智能", options: ["人工智能", "行动支付", "书法", "低碳生活"], correctIndex: 0 },
+      { id: "q-ap5", prompt: "What does 行动支付 refer to in modern Chinese daily life?", hanzi: "行动支付", pinyin: "xíng dòng zhī fù", audioText: "行动支付", options: ["Public transit", "Mobile payment (WeChat Pay / Alipay)", "Calligraphy brush", "Green recycling"], correctIndex: 1 },
+      { id: "q-ap6", prompt: "Which art form is 书法 (AP Influences of Beauty & Art)?", hanzi: "书法", pinyin: "shū fǎ", audioText: "书法", options: ["Peking Opera", "Calligraphy", "Shadow puppetry", "Wood carving"], correctIndex: 1 },
+    ],
+  };
+
   return {
     EXTRA_DECKS,
     EXTRA_PYRAMIDS,
     EXTRA_QUIZZES,
+    CE_RESERVE_QUESTIONS,
   };
 })();
