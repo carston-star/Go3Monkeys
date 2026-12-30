@@ -2092,7 +2092,28 @@
     });
   });
 
-  // Scene 0 Schoolhouse Gate: Next Proverb Button & Cinematic Door-Open + Zoom-In Transition!
+  // Scene 0 Schoolhouse Gate: Proverb Audio, Next Proverb, Enter Audio & Door-Open Zoom!
+  function speakCurrentProverb() {
+    const p = learningProverbs[currentProverbIndex] || learningProverbs[0];
+    speakMandarin(I18n.scriptText(p.hans, p.hant), true, "mslin");
+  }
+
+  const speakProverbBtn = document.getElementById("speak-proverb-btn");
+  if (speakProverbBtn) {
+    speakProverbBtn.addEventListener("click", speakCurrentProverb);
+  }
+  const proverbZhEl = document.getElementById("gate-proverb-zh");
+  if (proverbZhEl) {
+    proverbZhEl.addEventListener("click", speakCurrentProverb);
+  }
+
+  const speakEnterBtn = document.getElementById("speak-enter-btn");
+  if (speakEnterBtn) {
+    speakEnterBtn.addEventListener("click", () => {
+      speakMandarin(I18n.scriptText("请进！", "請進！"), true, "mslin");
+    });
+  }
+
   const nextProverbBtn = document.getElementById("next-proverb-btn");
   if (nextProverbBtn) {
     nextProverbBtn.addEventListener("click", () => {

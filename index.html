@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=19">
+  <link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -276,18 +276,24 @@
         <div class="proverb-scroll gate-proverb-float">
           <div class="proverb-top-row">
             <span class="proverb-eyebrow" data-i18n="gateEyebrow">Chinese Proverb on Learning · 格言</span>
-            <button type="button" id="next-proverb-btn" class="proverb-next-btn" title="Next proverb">↻</button>
+            <button type="button" id="speak-proverb-btn" class="proverb-icon-btn" title="Listen to proverb" aria-label="Listen to Chinese proverb">🔊</button>
+            <button type="button" id="next-proverb-btn" class="proverb-icon-btn proverb-next-btn" title="Next proverb" aria-label="Next Chinese proverb">↻</button>
           </div>
-          <p id="gate-proverb-zh" class="proverb-zh">千里之行，始于足下</p>
+          <p id="gate-proverb-zh" class="proverb-zh proverb-clickable" title="Click to listen">千里之行，始于足下</p>
           <p id="gate-proverb-py" class="proverb-py">Qiānlǐ zhī xíng, shǐ yú zúxià</p>
           <p id="gate-proverb-en" class="proverb-en en-only">“A journey of a thousand miles begins with a single step.”</p>
           <p id="gate-proverb-author" class="proverb-sub"></p>
         </div>
 
         <div class="gate-cta-area">
-          <button type="button" id="enter-library-gate-btn" class="btn btn-coral btn-gate-enter" data-i18n="gateEnterBtn">
-            🚪 Enter · 请进 (Qǐng jìn)
-          </button>
+          <div class="gate-enter-row">
+            <button type="button" id="enter-library-gate-btn" class="btn btn-coral btn-gate-enter" data-i18n="gateEnterBtn">
+              🚪 Enter · 请进 (Qǐng jìn)
+            </button>
+            <button type="button" id="speak-enter-btn" class="btn btn-sunny btn-gate-speak" title="Hear 请进 (Qǐng jìn)" aria-label="Listen to Enter in Chinese">
+              🔊
+            </button>
+          </div>
           <p class="gate-audio-note" data-i18n="gateAudioNote">
             Tap Enter to open the school doors and meet Ms. Lin &amp; the 3 Monkeys with sound!
           </p>
@@ -1638,10 +1644,10 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=19"></script>
-  <script src="names.js?v=19"></script>
-  <script src="xlsx-reader.js?v=19"></script>
-  <script src="store.js?v=19"></script>
-  <script src="script.js?v=19"></script>
+  <script src="i18n.js?v=20"></script>
+  <script src="names.js?v=20"></script>
+  <script src="xlsx-reader.js?v=20"></script>
+  <script src="store.js?v=20"></script>
+  <script src="script.js?v=20"></script>
 </body>
 </html>
