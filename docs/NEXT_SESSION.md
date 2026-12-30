@@ -11,15 +11,15 @@ Check these off whenever you have 5 minutes — none of them block Classroom Stu
 - [x] **Supabase Project & Teacher Account:** Created under `go3monkeys@gmail.com` (`whjevkbfazfggfohhmqe`), linked to `public.teacher_profiles`, and verified signing into Ms. Lin's Dashboard.
 - [x] **SQL Migrations `001`–`003`:** All three applied live and verified with RLS ENABLED (see [MIGRATIONS_RUN.md](MIGRATIONS_RUN.md)).
 - [x] **`.env` File — NO ACTION NEEDED:** Go3Monkeys is a 100% static frontend app (no Node backend server). It only uses Supabase's public Project URL and Publishable Key (`sb_publishable_...`), which are safe in [supabase-client.js](../supabase-client.js) and protected by Postgres RLS. `.env` is already listed in `.gitignore` just in case we ever add a backend script later.
-- [ ] **Supabase Email Template (`{{ .Token }}`) — Needed for Public Learner 6-Digit Codes:**
-  1. Open Supabase → **Authentication → Email Templates → Magic Link**.
-  2. Put `{{ .Token }}` in the body so public users see their 6-digit code clearly:
+- [ ] **Supabase Email Templates (`{{ .Token }}`) — Needed for Public Learner 6-Digit Codes *(unlocks right after enabling Custom SMTP below)*:**
+  1. Open Supabase → **Authentication → Email Templates** → edit **both `Confirm sign up`** (first-time users) **and `Magic link`** (returning users).
+  2. Switch to **Source**, paste this snippet into both, and click **Save changes**:
      ```html
      <h2>Learn Chinese with Ms. Lin (Go3Monkeys)</h2>
      <p>Your 6-digit verification code is:</p>
      <p style="font-size:28px;font-weight:bold;letter-spacing:4px;">{{ .Token }}</p>
+     <p>Enter this code on the Go3Monkeys page to verify your email and enter the classroom.</p>
      ```
-  3. Click **Save**.
 - [ ] **Supabase Free Custom SMTP — Needed Before Public Users Can Verify Emails:**
   - *Why:* Supabase's default built-in mailer blocks non-team emails (`email_address_not_authorized`) and caps at 2/hr.
   - *Easiest free setup (Gmail App Password for `go3monkeys@gmail.com`):*
