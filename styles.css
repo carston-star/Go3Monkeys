@@ -2849,6 +2849,47 @@ select,
   }
 }
 
+/* Collapsed Signed-In Bar on Landing Page + Shared-Device Student Sign Out */
+.landing-signedin-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.landing-signedin-info {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  font-size: 1rem;
+}
+
+.signedin-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: #e6f8ee;
+  color: #0e6642;
+  border: 1.5px solid #9de0bd;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.btn-signout-student {
+  color: #b01e14;
+  border-color: #f3c4c0;
+}
+
+.btn-signout-student:hover {
+  background: #fdeceb;
+  border-color: #d92d20;
+  color: #90150d;
+}
+
 /* Color-Coded Progress Highlights inside Deck, Pyramid & Quiz Dropdowns */
 option.opt-status-done {
   background-color: #e6f8ee;

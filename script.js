@@ -270,7 +270,7 @@
 
   const PACE_KEY = "go3monkeys_learner_pace";
   const YEAR_KEY = "go3monkeys_study_year";
-  const APP_VERSION = "v34 · Dec 29";
+  const APP_VERSION = "v35 · Dec 30";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -292,6 +292,12 @@
 
   function saveAllStudyProgress(map) {
     try { localStorage.setItem(STUDY_PROGRESS_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+
+  function getStudentFirstName(fullName) {
+    const clean = (fullName || "").trim();
+    if (!clean) return "";
+    return clean.split(/\s+/)[0];
   }
 
   function getProgressStudentKey() {
@@ -987,8 +993,9 @@
       if (pureZh) {
         boardClub.textContent = I18n.scriptText("林老师中文学校", "林老師中文學校");
       } else {
-        boardClub.textContent = activeLibraryStudent
-          ? `Welcome, ${activeLibraryStudent}!`
+        const firstName = getStudentFirstName(activeLibraryStudent);
+        boardClub.textContent = firstName
+          ? `Welcome, ${firstName}!`
           : I18n.t("boardClub");
       }
     }
@@ -1113,6 +1120,34 @@
     if (introTimer) clearTimeout(introTimer);
     const promptEl = document.getElementById("intro-audio-prompt");
 
+    // If student is ALREADY signed in on this device, greet them warmly by name instead of asking who they are!
+    const hasSignedIn = Boolean(activeLibraryStudent && activeLibraryStudent.trim());
+    if (hasSignedIn) {
+      const firstName = getStudentFirstName(activeLibraryStudent);
+      const cn = getStudentChineseInfo(activeLibraryStudent);
+      const displayZh = cn.hanzi || firstName;
+      const welcomeBackLine = {
+        speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
+        hans: `你好，${displayZh}！欢迎回到林老师的中文教室！`,
+        hant: `你好，${displayZh}！歡迎回到林老師的中文教室！`,
+        pinyin: `Nǐ hǎo, ${cn.pinyin || firstName}! Huānyíng huídào Lín lǎoshī de Zhōngwén jiàoshì!`,
+        english: `Hello, ${firstName}! Welcome back to Ms. Lin's Chinese classroom!`,
+      };
+      lastSpeakerKey = "mslin";
+      renderSpeechBanner(welcomeBackLine);
+      popCharacter("mslin");
+      speakMandarin(I18n.scriptText(welcomeBackLine.hans, welcomeBackLine.hant), forceAudio, "mslin", {
+        onStart: () => {
+          introSpokenOnce = true;
+          if (promptEl) promptEl.classList.add("hidden");
+        },
+        onBlocked: () => {
+          if (promptEl && soundEnabled) promptEl.classList.remove("hidden");
+        },
+      });
+      return;
+    }
+
     const introLine = {
       speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
       hans: "你好！我是林老师！",
@@ -1142,19 +1177,19 @@
       }
     };
 
-    // Try speaking Beat 1 ("Hello! I'm Ms. Lin!"), then Beat 2 ("What is your name?")
+    // Try speaking Beat 1 ("Hello! I'm Ms. Lin!"), then calm pause before Beat 2 ("What is your name?")
     speakMandarin(I18n.scriptText(introLine.hans, introLine.hant), forceAudio, "mslin", {
       onStart: () => {
         introSpokenOnce = true;
         if (promptEl) promptEl.classList.add("hidden");
       },
       onEnd: () => {
-        introTimer = setTimeout(() => showAskLine(true), 450);
+        introTimer = setTimeout(() => showAskLine(true), 650);
       },
       onBlocked: () => {
         // Browser blocked autoplay before first tap — show friendly tap button & still advance text gently
         if (promptEl && soundEnabled) promptEl.classList.remove("hidden");
-        introTimer = setTimeout(() => showAskLine(false), 1400);
+        introTimer = setTimeout(() => showAskLine(false), 1600);
       },
     });
   }
@@ -1175,8 +1210,9 @@
     }
     setActiveStudent(nameVal, { customChinese: customZh, greet: false, collapseForm: true });
 
+    const firstName = getStudentFirstName(activeLibraryStudent);
     const cn = getStudentChineseInfo(activeLibraryStudent);
-    const displayZh = cn.hanzi || activeLibraryStudent;
+    const displayZh = cn.hanzi || firstName;
 
     // Sync student check-in (Class Code) OR verified Public Learner check-in (updates Last Checked In date!)
     if (Cloud && activeLibraryStudent) {
@@ -1205,8 +1241,8 @@
       speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
       hans: `你好，${displayZh}！欢迎！我们一起去教室吧！`,
       hant: `你好，${displayZh}！歡迎！我們一起去教室吧！`,
-      pinyin: `Nǐ hǎo, ${cn.pinyin || activeLibraryStudent}! Huānyíng! Wǒmen yìqǐ qù jiàoshì ba!`,
-      english: `Welcome, ${activeLibraryStudent} (${displayZh})! Let's go to the classroom!`,
+      pinyin: `Nǐ hǎo, ${cn.pinyin || firstName}! Huānyíng! Wǒmen yìqǐ qù jiàoshì ba!`,
+      english: `Welcome, ${firstName} (${displayZh})! Let's go to the classroom!`,
     };
     lastSpeakerKey = "mslin";
     renderSpeechBanner(welcomeLine);
@@ -1228,7 +1264,7 @@
     if (shellEl) shellEl.classList.add("hidden");
     if (transEl) transEl.classList.remove("hidden");
     if (titleEl) {
-      titleEl.textContent = `Welcome, ${activeLibraryStudent} (${displayZh})! Let's go to the classroom!`;
+      titleEl.textContent = `Welcome, ${firstName} (${displayZh})! Let's go to the classroom!`;
     }
     if (subEl) {
       subEl.textContent = I18n.scriptText(welcomeLine.hans, welcomeLine.hant);
@@ -1598,12 +1634,13 @@
     }
 
     const hasName = Boolean(activeLibraryStudent && activeLibraryStudent.trim());
+    const firstName = getStudentFirstName(activeLibraryStudent);
 
     const pureZh = I18n.isPureChinese();
     if (hasName) {
       const cn = getStudentChineseInfo(activeLibraryStudent);
       if (enEl) {
-        enEl.textContent = pureZh ? (cn.hanzi || activeLibraryStudent) : activeLibraryStudent;
+        enEl.textContent = pureZh ? (cn.hanzi || firstName) : firstName;
       }
       if (zhEl) zhEl.textContent = pureZh ? "" : cn.hanzi;
       if (pyEl) pyEl.textContent = cn.pinyin ? `(${cn.pinyin})` : "";
@@ -1617,6 +1654,30 @@
       if (enEl) enEl.textContent = pureZh ? I18n.scriptText("新同学", "新同學") : "Guest Student";
       if (zhEl) zhEl.textContent = "";
       if (pyEl) pyEl.textContent = "";
+    }
+
+    // Collapse the Check-In form when the student is ALREADY signed in on this device!
+    const signedInBar = document.getElementById("landing-signedin-bar");
+    const checkinForms = document.getElementById("landing-checkin-forms");
+    const signedInNameEl = document.getElementById("landing-signedin-name");
+    const signedInMetaEl = document.getElementById("landing-signedin-meta");
+    const isAlreadySignedIn = hasName && (Boolean(activeClassCode) || Boolean(Cloud && Cloud.isPublicSignedIn()));
+    if (signedInBar && checkinForms) {
+      signedInBar.classList.toggle("hidden", !isAlreadySignedIn);
+      checkinForms.classList.toggle("hidden", isAlreadySignedIn);
+      if (isAlreadySignedIn) {
+        const cn = getStudentChineseInfo(activeLibraryStudent);
+        if (signedInNameEl) {
+          signedInNameEl.textContent = pureZh
+            ? (cn.hanzi || firstName)
+            : `${firstName}${cn.hanzi ? ` (${cn.hanzi})` : ""}`;
+        }
+        if (signedInMetaEl) {
+          signedInMetaEl.textContent = activeClassCode
+            ? `· ☁️ ${activeClassCode}`
+            : "· ✅ Verified Public Learner";
+        }
+      }
     }
 
     // Privacy-first returning login bar: shows ONLY this device's own last login (never other students!)
@@ -1634,12 +1695,13 @@
 
       if (pass) {
         const cn = getStudentChineseInfo(pass.name);
+        const passFirst = getStudentFirstName(pass.name);
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = "student-chip-btn active";
         chip.textContent = pureZh
-          ? `${cn.hanzi || pass.name} · ${pass.classCode}`
-          : `${pass.name}${cn.hanzi ? ` (${cn.hanzi})` : ""} · ${pass.classCode}`;
+          ? `${cn.hanzi || passFirst} · ${pass.classCode}`
+          : `${passFirst}${cn.hanzi ? ` (${cn.hanzi})` : ""} · ${pass.classCode}`;
         chip.addEventListener("click", async () => {
           const statusEl = document.getElementById("class-checkin-status");
           if (Cloud) {
@@ -1705,7 +1767,7 @@
         boardClub.textContent = I18n.scriptText("林老师中文学校", "林老師中文學校");
       } else {
         boardClub.textContent = hasName
-          ? `Welcome, ${activeLibraryStudent}!`
+          ? `Welcome, ${firstName}!`
           : I18n.t("boardClub");
       }
     }
@@ -1816,8 +1878,9 @@
     const headingEl = document.getElementById("library-heading");
     if (!shelfEl) return;
 
+    const firstName = getStudentFirstName(activeLibraryStudent);
     if (libInput && document.activeElement !== libInput) {
-      libInput.value = activeLibraryStudent;
+      libInput.value = firstName;
     }
 
     // Personalize the Classroom Library Title (Pure Chinese in 简体/繁體, Bilingual in EN+x!)
@@ -1831,8 +1894,8 @@
           headingEl.textContent = zhPart || I18n.t("libraryTitle");
         } else {
           headingEl.textContent = zhPart
-            ? `${activeLibraryStudent}'s Classroom Library · ${zhPart}${cn.pinyin ? ` (${cn.pinyin})` : ""}`
-            : `${activeLibraryStudent}'s Classroom Library`;
+            ? `${firstName}'s Classroom Library · ${zhPart}${cn.pinyin ? ` (${cn.pinyin})` : ""}`
+            : `${firstName}'s Classroom Library`;
         }
       } else {
         headingEl.textContent = pureZh
@@ -1841,7 +1904,7 @@
       }
     }
 
-    // Privacy-first chip bar: shows ONLY the active checked-in learner (never lists other students!)
+    // Privacy-first chip bar: shows ONLY the active checked-in learner (first name only!)
     if (chipsEl) {
       chipsEl.innerHTML = "";
       if (activeLibraryStudent) {
@@ -1850,8 +1913,8 @@
         const cn = getStudentChineseInfo(activeLibraryStudent);
         const tag = activeClassCode ? ` · ${activeClassCode}` : (Cloud && Cloud.isPublicSignedIn() ? " · ✅ Verified" : "");
         chip.textContent = pureZh
-          ? `${cn.hanzi || activeLibraryStudent}${tag}`
-          : `${activeLibraryStudent}${cn.hanzi ? ` (${cn.hanzi})` : ""}${tag}`;
+          ? `${cn.hanzi || firstName}${tag}`
+          : `${firstName}${cn.hanzi ? ` (${cn.hanzi})` : ""}${tag}`;
         chipsEl.appendChild(chip);
       }
     }
@@ -1880,7 +1943,7 @@
         summaryEl.textContent = `${whoZh}⭐ ${goldCount} / ${totalCount} ${I18n.scriptText("满分金星", "滿分金星")}`;
       } else {
         const who = activeLibraryStudent
-          ? `${activeLibraryStudent}${cn && cn.hanzi ? ` (${cn.hanzi})` : ""}: `
+          ? `${firstName}${cn && cn.hanzi ? ` (${cn.hanzi})` : ""}: `
           : "";
         summaryEl.textContent = `${who}⭐ ${goldCount} / ${totalCount} Gold Stars (100%)`;
       }
@@ -2161,7 +2224,8 @@
         ? `Great persistence fixing ${quizRecoveredCount} question${quizRecoveredCount === 1 ? "" : "s"} on retry! Try once more for a clean ⭐ Gold Star (100% first try)!`
         : "Book binder added to your Classroom Library! Retry anytime to earn a ⭐ Gold Star (100%)!";
 
-    document.getElementById("quiz-result-heading").textContent = `${I18n.t("quizDoneTitle")} ${sub.studentName} & ${buddyName}!`;
+    const studentFirst = getStudentFirstName(sub.studentName);
+    document.getElementById("quiz-result-heading").textContent = `${I18n.t("quizDoneTitle")} ${studentFirst} & ${buddyName}!`;
     document.getElementById("quiz-result-score").textContent = `${meta.icon} ${sub.score} / ${sub.total} (${sub.percent}%)${retryNote}`;
     document.getElementById("quiz-result-note").textContent = goldMsg;
     const finishLine = pickVariedPhrase(QUIZ_FINISH_PHRASES, "finish");
@@ -2961,12 +3025,68 @@
       // 2. Swing open the schoolhouse double doors and zoom smoothly into the glowing classroom!
       if (stageEl) stageEl.classList.add("is-entering");
 
-      // 3. Reveal Ms. Lin & the 3 Monkeys right as the zoom completes, then play her full 2-beat greeting!
+      // 3. Reveal Ms. Lin & the 3 Monkeys calmly as the doors finish zooming, then pause so "请进!" finishes before Ms. Lin speaks!
       setTimeout(() => {
         setView("landing");
-        playFullMsLinIntro(true);
-      }, 1050);
+        if (introTimer) clearTimeout(introTimer);
+        introTimer = setTimeout(() => {
+          if (activeView === "landing") playFullMsLinIntro(true);
+        }, 1100);
+      }, 1150);
     });
+  }
+
+  // Student Sign Out (For shared school tablets & computers — clears saved student/public login completely!)
+  async function handleStudentSignOut() {
+    if (introTimer) clearTimeout(introTimer);
+    clearDevicePass();
+    activeLibraryStudent = "";
+    activeClassCode = "";
+    cloudLibraryMap = {};
+    pendingPublicEmail = "";
+    try {
+      localStorage.removeItem(STUDENT_KEY);
+      localStorage.removeItem(CLASS_CODE_KEY);
+    } catch (_) {}
+    if (Cloud && Cloud.isPublicSignedIn()) {
+      await Cloud.signOutPublic();
+    }
+    const heroNameInput = document.getElementById("hero-student-name");
+    const heroZhInput = document.getElementById("hero-chinese-name");
+    const heroClassInput = document.getElementById("hero-class-code");
+    const classStatus = document.getElementById("class-checkin-status");
+    if (heroNameInput) heroNameInput.value = "";
+    if (heroZhInput) heroZhInput.value = "";
+    if (heroClassInput) heroClassInput.value = "";
+    if (classStatus) classStatus.textContent = "";
+
+    setView("landing");
+    renderStudentCheckInUI();
+    renderPublicAuthPanel();
+    renderClassroomLibrary();
+    renderDeckSelector();
+    renderPyramidSelector();
+    renderStudentQuizSelector();
+    if (heroNameInput) heroNameInput.focus();
+  }
+
+  const landingGoClassBtn = document.getElementById("landing-go-classroom-btn");
+  if (landingGoClassBtn) {
+    landingGoClassBtn.addEventListener("click", () => {
+      if (!activeLibraryStudent) return;
+      const cn = getStudentChineseInfo(activeLibraryStudent);
+      welcomeAndEnterClassroom(activeLibraryStudent, cn.isCustom ? cn.hanzi : undefined, activeClassCode);
+    });
+  }
+
+  const landingStudentSignOutBtn = document.getElementById("landing-student-signout-btn");
+  if (landingStudentSignOutBtn) {
+    landingStudentSignOutBtn.addEventListener("click", handleStudentSignOut);
+  }
+
+  const classroomStudentSignOutBtn = document.getElementById("classroom-student-signout-btn");
+  if (classroomStudentSignOutBtn) {
+    classroomStudentSignOutBtn.addEventListener("click", handleStudentSignOut);
   }
 
   // View navigation (Gate <-> Landing <-> Classroom <-> Dashboard)
