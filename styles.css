@@ -2847,6 +2847,52 @@ select,
   }
 }
 
+/* Inline Move Student / Assign Visitor Controls in Cloud Roster */
+.roster-move-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.roster-move-select {
+  width: auto;
+  min-width: 122px;
+  padding: 0.32rem 0.55rem;
+  font-size: 0.82rem;
+  border-radius: 10px;
+  border: 1.5px solid #cbd7e8;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: inherit;
+  font-weight: 700;
+}
+
+.btn-xs {
+  padding: 0.32rem 0.65rem;
+  font-size: 0.8rem;
+  border-radius: 10px;
+  min-height: auto;
+}
+
+.btn-xs:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.checkin-count-pill {
+  display: inline-block;
+  margin-left: 0.3rem;
+  padding: 0.06rem 0.42rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--basis-blue);
+  background: #eaf1fb;
+  border-radius: 999px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sun-rays,
   .cloud-1,

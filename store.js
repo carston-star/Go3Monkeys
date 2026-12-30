@@ -956,12 +956,20 @@ window.Go3Store = (function () {
 
   function mergeCloudSubmissions(cloudRows) {
     if (!Array.isArray(cloudRows) || cloudRows.length === 0) return 0;
-    const existingIds = new Set((data.submissions || []).map((s) => s.id));
+    const existingById = new Map((data.submissions || []).map((s) => [s.id, s]));
     let added = 0;
+    let updated = 0;
     cloudRows.forEach((row) => {
       const subId = `sb-${row.id}`;
-      if (existingIds.has(subId)) return;
-      data.submissions.unshift({
+      const existing = existingById.get(subId);
+      if (existing) {
+        if (row.class_code && existing.classCode !== row.class_code) {
+          existing.classCode = row.class_code;
+          updated += 1;
+        }
+        return;
+      }
+      const nextSub = {
         id: subId,
         quizId: row.quiz_id,
         studentName: row.student_name || "Student",
@@ -974,11 +982,12 @@ window.Go3Store = (function () {
         percent: Number(row.percent) || 0,
         apScore: Number(row.ap_score) || getApScore(row.percent).score,
         syncedFromCloud: true,
-      });
-      existingIds.add(subId);
+      };
+      data.submissions.unshift(nextSub);
+      existingById.set(subId, nextSub);
       added += 1;
     });
-    if (added > 0) save();
+    if (added > 0 || updated > 0) save();
     return added;
   }
 

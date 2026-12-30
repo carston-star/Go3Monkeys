@@ -416,6 +416,93 @@ window.Go3Cloud = (function () {
     });
   }
 
+  async function moveStudentClass({ studentName, fromClassCode, toClassCode }) {
+    await refreshSessionIfNeeded();
+    if (!isTeacherSignedIn()) throw new Error("Sign in as Ms. Lin to move students.");
+    const cleanName = (studentName || "").trim();
+    const fromCode = normalizeClassCode(fromClassCode);
+    const toCode = normalizeClassCode(toClassCode);
+    if (!cleanName || !fromCode || !toCode) {
+      throw new Error("Missing student name or class code.");
+    }
+    if (fromCode === toCode) {
+      return { movedStudents: 0, movedSubmissions: 0 };
+    }
+    const targetLower = cleanName.toLowerCase();
+
+    // 1. Move all check-in rows for this student in fromCode -> toCode
+    const stuRows = await apiRequest(
+      `/rest/v1/students?select=id,english_name&class_code=eq.${encodeURIComponent(fromCode)}`,
+      { useAuth: true }
+    );
+    const matchingStuIds = (stuRows || [])
+      .filter((r) => (r.english_name || "").trim().toLowerCase() === targetLower)
+      .map((r) => r.id);
+
+    if (matchingStuIds.length > 0) {
+      await apiRequest(`/rest/v1/students?id=in.(${matchingStuIds.join(",")})`, {
+        method: "PATCH",
+        useAuth: true,
+        prefer: "return=minimal",
+        body: { class_code: toCode },
+      });
+    }
+
+    // 2. Move all quiz submissions for this student so Gold Stars & grades travel with them
+    const subRows = await apiRequest(
+      `/rest/v1/quiz_submissions?select=id,student_name&class_code=eq.${encodeURIComponent(fromCode)}`,
+      { useAuth: true }
+    );
+    const matchingSubIds = (subRows || [])
+      .filter((r) => (r.student_name || "").trim().toLowerCase() === targetLower)
+      .map((r) => r.id);
+
+    if (matchingSubIds.length > 0) {
+      await apiRequest(`/rest/v1/quiz_submissions?id=in.(${matchingSubIds.join(",")})`, {
+        method: "PATCH",
+        useAuth: true,
+        prefer: "return=minimal",
+        body: { class_code: toCode },
+      });
+    }
+
+    return {
+      movedStudents: matchingStuIds.length,
+      movedSubmissions: matchingSubIds.length,
+    };
+  }
+
+  async function assignVisitorToClass({ visitorId, visitorName, chineseName, toClassCode, removeVisitor = true }) {
+    await refreshSessionIfNeeded();
+    if (!isTeacherSignedIn()) throw new Error("Sign in as Ms. Lin to assign visitors.");
+    const cleanName = (visitorName || "").trim();
+    const toCode = normalizeClassCode(toClassCode);
+    if (!cleanName || !toCode) {
+      throw new Error("Please choose a destination class.");
+    }
+
+    await apiRequest("/rest/v1/students", {
+      method: "POST",
+      useAuth: true,
+      prefer: "return=minimal",
+      body: {
+        class_code: toCode,
+        english_name: cleanName,
+        chinese_name: (chineseName || "").trim(),
+        origin_host: "teacher-assigned",
+        last_seen_at: new Date().toISOString(),
+      },
+    });
+
+    if (removeVisitor && visitorId) {
+      await apiRequest(`/rest/v1/public_visitors?id=eq.${encodeURIComponent(visitorId)}`, {
+        method: "DELETE",
+        useAuth: true,
+        prefer: "return=minimal",
+      });
+    }
+  }
+
   window.addEventListener("online", () => {
     flushOfflineQueue();
   });
@@ -439,5 +526,7 @@ window.Go3Cloud = (function () {
     fetchTeacherCloudOverview,
     createClassCode,
     publishQuizToCloud,
+    moveStudentClass,
+    assignVisitorToClass,
   };
 })();

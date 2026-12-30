@@ -1793,27 +1793,68 @@
     if (!stBody || !lastCloudOverview) return;
 
     const filterCode = filterEl ? filterEl.value : "all";
-    const rows =
+    const rawRows =
       filterCode === "all"
         ? lastCloudOverview.students
         : lastCloudOverview.students.filter((st) => st.class_code === filterCode);
 
+    // Group repeated check-ins by (class_code, student) so each student appears once per class
+    const groupedMap = new Map();
+    rawRows.forEach((st) => {
+      const cleanName = (st.english_name || "").trim();
+      const key = `${st.class_code}::${cleanName.toLowerCase()}`;
+      const existing = groupedMap.get(key);
+      if (!existing) {
+        groupedMap.set(key, { ...st, english_name: cleanName, checkInCount: 1 });
+      } else {
+        existing.checkInCount += 1;
+        if (!existing.chinese_name && st.chinese_name) existing.chinese_name = st.chinese_name;
+        if (!existing.study_year && st.study_year) existing.study_year = st.study_year;
+      }
+    });
+    const rows = Array.from(groupedMap.values());
+
     if (rows.length === 0) {
-      stBody.innerHTML = `<tr><td colspan="5" class="muted">No student check-ins for this classroom yet.</td></tr>`;
+      stBody.innerHTML = `<tr><td colspan="6" class="muted">No student check-ins for this classroom yet.</td></tr>`;
       return;
     }
 
+    const classes = lastCloudOverview.classes || [];
     stBody.innerHTML = rows
       .slice(0, 100)
       .map((st) => {
         const dt = new Date(st.last_seen_at || st.created_at).toLocaleString();
+        const countBadge =
+          st.checkInCount > 1
+            ? ` <span class="checkin-count-pill" title="${st.checkInCount} check-ins">×${st.checkInCount}</span>`
+            : "";
+        const classOpts = classes
+          .map(
+            (c) =>
+              `<option value="${escapeHtml(c.code)}"${c.code === st.class_code ? " selected" : ""}>${escapeHtml(c.code)}</option>`
+          )
+          .join("");
         return `
           <tr>
             <td><span class="mat-badge mat-badge-program">${escapeHtml(st.class_code)}</span></td>
-            <td><strong>${escapeHtml(st.english_name)}</strong></td>
+            <td><strong>${escapeHtml(st.english_name)}</strong>${countBadge}</td>
             <td>${escapeHtml(st.chinese_name || "—")}</td>
             <td>${escapeHtml(st.study_year || "")}</td>
             <td>${escapeHtml(dt)}</td>
+            <td>
+              <div class="roster-move-cell">
+                <select class="roster-move-select" data-from-class="${escapeHtml(st.class_code)}" aria-label="Move ${escapeHtml(st.english_name)} to another class">
+                  ${classOpts}
+                </select>
+                <button
+                  type="button"
+                  class="btn btn-coral btn-xs roster-move-btn"
+                  data-student-name="${escapeHtml(st.english_name)}"
+                  data-from-class="${escapeHtml(st.class_code)}"
+                  disabled
+                >Move</button>
+              </div>
+            </td>
           </tr>
         `;
       })
@@ -1859,8 +1900,14 @@
       const visBody = document.getElementById("cloud-visitors-tbody");
       if (visBody) {
         if (overview.visitors.length === 0) {
-          visBody.innerHTML = `<tr><td colspan="4" class="muted">No public guest visits logged yet.</td></tr>`;
+          visBody.innerHTML = `<tr><td colspan="5" class="muted">No public guest visits logged yet.</td></tr>`;
         } else {
+          const visitorClassOpts = [
+            `<option value="">Choose class...</option>`,
+            ...overview.classes.map(
+              (c) => `<option value="${escapeHtml(c.code)}">${escapeHtml(c.code)}</option>`
+            ),
+          ].join("");
           visBody.innerHTML = overview.visitors
             .slice(0, 80)
             .map((v) => {
@@ -1871,6 +1918,21 @@
                   <td><strong>${escapeHtml(v.visitor_name)}</strong> ${v.chinese_name ? `(${escapeHtml(v.chinese_name)})` : ""}</td>
                   <td>${escapeHtml(v.action || "check_in")}</td>
                   <td>${escapeHtml(v.origin_host || "web")}</td>
+                  <td>
+                    <div class="roster-move-cell">
+                      <select class="roster-move-select visitor-assign-select" aria-label="Assign ${escapeHtml(v.visitor_name)} to a class">
+                        ${visitorClassOpts}
+                      </select>
+                      <button
+                        type="button"
+                        class="btn btn-jade btn-xs visitor-assign-btn"
+                        data-visitor-id="${escapeHtml(v.id)}"
+                        data-visitor-name="${escapeHtml(v.visitor_name)}"
+                        data-chinese-name="${escapeHtml(v.chinese_name || "")}"
+                        disabled
+                      >Add</button>
+                    </div>
+                  </td>
                 </tr>
               `;
             })
@@ -3096,6 +3158,99 @@
   const cloudRosterFilter = document.getElementById("cloud-roster-class-filter");
   if (cloudRosterFilter) {
     cloudRosterFilter.addEventListener("change", renderCloudRosterRows);
+  }
+
+  // Move student from one classroom to another (transfers roster rows + quiz scores/Gold Stars)
+  const cloudStudentsTbody = document.getElementById("cloud-students-tbody");
+  if (cloudStudentsTbody && Cloud) {
+    cloudStudentsTbody.addEventListener("change", (e) => {
+      const sel = e.target.closest(".roster-move-select");
+      if (!sel) return;
+      const cell = sel.closest(".roster-move-cell");
+      const btn = cell ? cell.querySelector(".roster-move-btn") : null;
+      if (btn) {
+        btn.disabled = !sel.value || sel.value === sel.dataset.fromClass;
+      }
+    });
+
+    cloudStudentsTbody.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".roster-move-btn");
+      if (!btn || btn.disabled) return;
+      const cell = btn.closest(".roster-move-cell");
+      const sel = cell ? cell.querySelector(".roster-move-select") : null;
+      const toClass = sel ? sel.value : "";
+      const fromClass = btn.dataset.fromClass || "";
+      const studentName = btn.dataset.studentName || "";
+      if (!toClass || toClass === fromClass || !studentName) return;
+
+      const statusEl = document.getElementById("cloud-sync-status");
+      btn.disabled = true;
+      btn.textContent = "Moving...";
+      try {
+        const res = await Cloud.moveStudentClass({
+          studentName,
+          fromClassCode: fromClass,
+          toClassCode: toClass,
+        });
+        await loadCloudTeacherData();
+        if (statusEl) {
+          const subNote =
+            res.movedSubmissions > 0
+              ? ` (including ${res.movedSubmissions} quiz score${res.movedSubmissions === 1 ? "" : "s"})`
+              : "";
+          statusEl.textContent = `Moved ${studentName} from ${fromClass} → ${toClass}${subNote}!`;
+        }
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Move";
+        if (statusEl) statusEl.textContent = `Could not move ${studentName}: ${err.message}`;
+      }
+    });
+  }
+
+  // Assign a Public Website Visitor directly into a classroom
+  const cloudVisitorsTbody = document.getElementById("cloud-visitors-tbody");
+  if (cloudVisitorsTbody && Cloud) {
+    cloudVisitorsTbody.addEventListener("change", (e) => {
+      const sel = e.target.closest(".visitor-assign-select");
+      if (!sel) return;
+      const cell = sel.closest(".roster-move-cell");
+      const btn = cell ? cell.querySelector(".visitor-assign-btn") : null;
+      if (btn) btn.disabled = !sel.value;
+    });
+
+    cloudVisitorsTbody.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".visitor-assign-btn");
+      if (!btn || btn.disabled) return;
+      const cell = btn.closest(".roster-move-cell");
+      const sel = cell ? cell.querySelector(".visitor-assign-select") : null;
+      const toClass = sel ? sel.value : "";
+      const visitorId = btn.dataset.visitorId || "";
+      const visitorName = btn.dataset.visitorName || "";
+      const chineseName = btn.dataset.chineseName || "";
+      if (!toClass || !visitorName) return;
+
+      const statusEl = document.getElementById("cloud-sync-status");
+      btn.disabled = true;
+      btn.textContent = "Adding...";
+      try {
+        await Cloud.assignVisitorToClass({
+          visitorId,
+          visitorName,
+          chineseName,
+          toClassCode: toClass,
+          removeVisitor: true,
+        });
+        await loadCloudTeacherData();
+        if (statusEl) {
+          statusEl.textContent = `Assigned ${visitorName} to class ${toClass}!`;
+        }
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Add";
+        if (statusEl) statusEl.textContent = `Could not assign ${visitorName}: ${err.message}`;
+      }
+    });
   }
 
   const cloudRefreshBtn = document.getElementById("cloud-refresh-btn");
