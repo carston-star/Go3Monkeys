@@ -61,3 +61,4 @@ Check these off whenever you have 5 minutes — none of them block Classroom Stu
 3. **AP Chinese Practice Studio (Updated Rubric):** 3-minute prep / 3-minute Cultural Presentation timer (3 Ps: Products, Practices, Perspectives) + 4×40-second Q&A simulator based on Ms. Lin's `AP Prompt_1 AP classroom 表格2026.10.19.xlsx`.
 4. **Measure Words (`量词`), Comic-Strip Story Builder & Riddles Corner:** Interactive modules drawn from Ms. Lin's 177 Measure Word PPTs, 547 Comic-Strip images, and Chinese riddles/jokes.
 5. **K–12 Grade-Specific One-Time Class Codes (Optional):** Quick preset generator in Ms. Lin's Dashboard to spin up `K2027`, `G1-2027` … `G12-2027` with 30-day or semester expiry in one click.
+6. **Future Languages / Dialects Bucket (Cantonese & Taiwanese Hokkien):** Optional Cantonese (`粤语` / `zh-HK`, built into browser TTS) and Taiwanese Hokkien (`台语` / `nan-TW`, via recorded clips from Ms. Lin, MoEDict audio, or cloud TTS).

@@ -270,7 +270,7 @@
 
   const PACE_KEY = "go3monkeys_learner_pace";
   const YEAR_KEY = "go3monkeys_study_year";
-  const APP_VERSION = "v36 · Dec 30";
+  const APP_VERSION = "v37 · Dec 30";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -1139,11 +1139,12 @@
       const firstName = getStudentFirstName(activeLibraryStudent);
       const cn = getStudentChineseInfo(activeLibraryStudent);
       const displayZh = cn.hanzi || firstName;
+      const pyWho = cn.pinyin ? `, ${cn.pinyin}` : (I18n.isPureChinese() ? "" : `, ${firstName}`);
       const welcomeBackLine = {
         speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
         hans: `你好，${displayZh}！欢迎回到林老师的中文教室！`,
         hant: `你好，${displayZh}！歡迎回到林老師的中文教室！`,
-        pinyin: `Nǐ hǎo, ${cn.pinyin || firstName}! Huānyíng huídào Lín lǎoshī de Zhōngwén jiàoshì!`,
+        pinyin: `Nǐ hǎo${pyWho}! Huānyíng huídào Lín lǎoshī de Zhōngwén jiàoshì!`,
         english: `Hello, ${firstName}! Welcome back to Ms. Lin's Chinese classroom!`,
       };
       lastSpeakerKey = "mslin";
