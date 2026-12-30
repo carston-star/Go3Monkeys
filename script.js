@@ -273,6 +273,8 @@
   const SHELF_KEY = "go3monkeys_active_shelf";
   const STUDENT_KEY = "go3monkeys_active_student";
   const CLASS_CODE_KEY = "go3monkeys_class_code";
+  const LAST_PASS_KEY = "go3monkeys_last_pass_v1";
+  const DEVICE_PASS_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30-day remembered student pass on their own device
 
   const paceProfiles = {
     explorer: {
@@ -310,8 +312,48 @@
   let selectedStudyYear = loadSetting(YEAR_KEY, "Year 1 · Foundations");
   let selectedShelf = loadSetting(SHELF_KEY, "all");
   let activeLibraryStudent = loadSetting(STUDENT_KEY, "");
-  let activeClassCode = loadSetting(CLASS_CODE_KEY, "BASIS-2026");
+  let activeClassCode = loadSetting(CLASS_CODE_KEY, "");
+  let activeCheckInMode = "class"; // "class" | "public"
+  let pendingPublicEmail = "";
+  let pendingPublicName = "";
+  let pendingPublicZh = "";
   let cloudLibraryMap = {}; // quizId -> { bestPercent, bestScore, bestTotal, attempts }
+
+  function loadDevicePass() {
+    try {
+      const raw = localStorage.getItem(LAST_PASS_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.name || !parsed.classCode) return null;
+      if (parsed.expiresAt && Date.now() > parsed.expiresAt) {
+        localStorage.removeItem(LAST_PASS_KEY);
+        return null;
+      }
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveDevicePass({ name, chineseName, classCode }) {
+    if (!name || !classCode) return;
+    try {
+      localStorage.setItem(
+        LAST_PASS_KEY,
+        JSON.stringify({
+          name: name.trim(),
+          chineseName: (chineseName || "").trim(),
+          classCode: classCode.trim().toUpperCase(),
+          savedAt: Date.now(),
+          expiresAt: Date.now() + DEVICE_PASS_TTL_MS,
+        })
+      );
+    } catch (_) {}
+  }
+
+  function clearDevicePass() {
+    try { localStorage.removeItem(LAST_PASS_KEY); } catch (_) {}
+  }
   let isEditingStudentName = !activeLibraryStudent;
   let selectedPace = paceProfiles[loadSetting(PACE_KEY, "explorer")] ? loadSetting(PACE_KEY, "explorer") : "explorer";
   let cachedVoices = [];
@@ -845,11 +887,12 @@
       if (stageEl) stageEl.classList.remove("is-entering");
       renderGateProverb();
     } else if (isLanding) {
-      const formEl = document.getElementById("student-checkin-form");
+      const shellEl = document.getElementById("landing-checkin-shell");
       const transEl = document.getElementById("landing-transition-card");
-      if (formEl) formEl.classList.remove("hidden");
+      if (shellEl) shellEl.classList.remove("hidden");
       if (transEl) transEl.classList.add("hidden");
       renderStudentCheckInUI();
+      renderPublicAuthPanel();
     } else if (isClassroom) {
       renderStudentCheckInUI();
       renderClassroomLibrary();
@@ -949,19 +992,28 @@
     const cn = getStudentChineseInfo(activeLibraryStudent);
     const displayZh = cn.hanzi || activeLibraryStudent;
 
-    // Sync student check-in (or public visitor) to Supabase & pull cross-device Gold Star progress!
+    // Sync student check-in (Class Code) OR verified Public Learner check-in (updates Last Checked In date!)
     if (Cloud && activeLibraryStudent) {
-      Cloud.recordCheckIn({
-        classCode: activeClassCode,
-        englishName: activeLibraryStudent,
-        chineseName: cn.hanzi || "",
-        pinyin: cn.pinyin || "",
-        studyYear: selectedStudyYear,
-        learnerPace: selectedPace,
-        companion: selectedCompanion,
-        langMode: I18n.getMode(),
-      });
-      syncStudentLibraryFromCloud();
+      if (activeClassCode) {
+        Cloud.recordCheckIn({
+          classCode: activeClassCode,
+          englishName: activeLibraryStudent,
+          chineseName: cn.hanzi || "",
+          pinyin: cn.pinyin || "",
+          studyYear: selectedStudyYear,
+          learnerPace: selectedPace,
+          companion: selectedCompanion,
+          langMode: I18n.getMode(),
+        });
+        syncStudentLibraryFromCloud();
+      } else if (Cloud.isPublicSignedIn()) {
+        Cloud.upsertPublicUserProfile({
+          displayName: activeLibraryStudent,
+          chineseName: cn.hanzi || "",
+          action: "verified_check_in",
+          incrementCheckIn: true,
+        });
+      }
     }
     const welcomeLine = {
       speaker: { "en-hans": "Ms. Lin", "en-hant": "Ms. Lin", "zh-hans": "林老师", "zh-hant": "林老師" },
@@ -981,13 +1033,13 @@
     speakMandarin(I18n.scriptText(welcomeLine.hans, welcomeLine.hant), true, "mslin");
 
     // Show smooth Classroom Door transition card
-    const formEl = document.getElementById("student-checkin-form");
+    const shellEl = document.getElementById("landing-checkin-shell");
     const transEl = document.getElementById("landing-transition-card");
     const titleEl = document.getElementById("transition-greeting-title");
     const subEl = document.getElementById("transition-greeting-sub");
     const barEl = document.getElementById("transition-progress-bar");
 
-    if (formEl) formEl.classList.add("hidden");
+    if (shellEl) shellEl.classList.add("hidden");
     if (transEl) transEl.classList.remove("hidden");
     if (titleEl) {
       titleEl.textContent = `Welcome, ${activeLibraryStudent} (${displayZh})! Let's go to the classroom!`;
@@ -1276,12 +1328,21 @@
     const retChipsEl = document.getElementById("landing-returning-chips");
 
     if (heroClassSelect && document.activeElement !== heroClassSelect) {
-      if (Array.from(heroClassSelect.options).some((o) => o.value === activeClassCode)) {
+      const pass = loadDevicePass();
+      if (activeClassCode) {
         heroClassSelect.value = activeClassCode;
+      } else if (pass && pass.classCode) {
+        heroClassSelect.value = pass.classCode;
       }
     }
     if (classBadgeEl) {
-      classBadgeEl.textContent = activeClassCode ? `☁️ ${activeClassCode}` : "Guest";
+      if (activeClassCode) {
+        classBadgeEl.textContent = `☁️ ${activeClassCode}`;
+      } else if (Cloud && Cloud.isPublicSignedIn()) {
+        classBadgeEl.textContent = "✅ Verified Public";
+      } else {
+        classBadgeEl.textContent = "Public";
+      }
     }
 
     const hasName = Boolean(activeLibraryStudent && activeLibraryStudent.trim());
@@ -1306,26 +1367,73 @@
       if (pyEl) pyEl.textContent = "";
     }
 
-    // Returning student quick-pick chips on the Landing Page
+    // Privacy-first returning login bar: shows ONLY this device's own last login (never other students!)
     if (retChipsEl) {
-      const names = Store.getStudentNames();
       retChipsEl.innerHTML = "";
-      if (names.length > 0) {
+      const pass = loadDevicePass();
+      const pubSess = Cloud && Cloud.isPublicSignedIn() ? Cloud.getPublicSession() : null;
+
+      if (pass || pubSess) {
         const lbl = document.createElement("span");
         lbl.className = "returning-label";
-        lbl.textContent = I18n.t("returningLabel");
+        lbl.textContent = pureZh ? I18n.scriptText("上次登录：", "上次登入：") : "Your previous login:";
         retChipsEl.appendChild(lbl);
-        names.slice(0, 6).forEach((name) => {
-          const cn = getStudentChineseInfo(name);
-          const chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = "student-chip-btn";
-          chip.textContent = pureZh
-            ? (cn.hanzi || name)
-            : (cn.hanzi ? `${name} (${cn.hanzi})` : name);
-          chip.addEventListener("click", () => welcomeAndEnterClassroom(name));
-          retChipsEl.appendChild(chip);
+      }
+
+      if (pass) {
+        const cn = getStudentChineseInfo(pass.name);
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "student-chip-btn active";
+        chip.textContent = pureZh
+          ? `${cn.hanzi || pass.name} · ${pass.classCode}`
+          : `${pass.name}${cn.hanzi ? ` (${cn.hanzi})` : ""} · ${pass.classCode}`;
+        chip.addEventListener("click", async () => {
+          const statusEl = document.getElementById("class-checkin-status");
+          if (Cloud) {
+            const check = await Cloud.verifyClassCode(pass.classCode);
+            if (!check.valid) {
+              clearDevicePass();
+              if (statusEl) statusEl.textContent = check.reason;
+              renderStudentCheckInUI();
+              return;
+            }
+          }
+          welcomeAndEnterClassroom(pass.name, pass.chineseName || undefined, pass.classCode);
         });
+        retChipsEl.appendChild(chip);
+
+        const clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.className = "student-chip-btn";
+        clearBtn.textContent = "× Forget";
+        clearBtn.title = "Remove saved login from this browser";
+        clearBtn.addEventListener("click", () => {
+          clearDevicePass();
+          activeLibraryStudent = "";
+          activeClassCode = "";
+          try {
+            localStorage.removeItem(STUDENT_KEY);
+            localStorage.removeItem(CLASS_CODE_KEY);
+          } catch (_) {}
+          if (heroNameInput) heroNameInput.value = "";
+          if (heroZhInput) heroZhInput.value = "";
+          if (heroClassSelect) heroClassSelect.value = "";
+          renderStudentCheckInUI();
+        });
+        retChipsEl.appendChild(clearBtn);
+      }
+
+      if (pubSess) {
+        const pubName = pubSess.displayName || (pubSess.email ? pubSess.email.split("@")[0] : "Learner");
+        const pubChip = document.createElement("button");
+        pubChip.type = "button";
+        pubChip.className = "student-chip-btn";
+        pubChip.textContent = `✅ ${pubName} (${pubSess.email || "Verified"})`;
+        pubChip.addEventListener("click", () => {
+          welcomeAndEnterClassroom(pubName, pubSess.chineseName || undefined, "");
+        });
+        retChipsEl.appendChild(pubChip);
       }
     }
 
@@ -1477,19 +1585,19 @@
       }
     }
 
-    // Quick-switch student chips (shows students who have saved attempts)
+    // Privacy-first chip bar: shows ONLY the active checked-in learner (never lists other students!)
     if (chipsEl) {
-      const names = Store.getStudentNames();
       chipsEl.innerHTML = "";
-      names.slice(0, 8).forEach((name) => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = `student-chip-btn ${name.toLowerCase() === activeLibraryStudent.toLowerCase() ? "active" : ""}`;
-        const cn = getStudentChineseInfo(name);
-        chip.textContent = pureZh ? (cn.hanzi || name) : (cn.hanzi ? `${name} (${cn.hanzi})` : name);
-        chip.addEventListener("click", () => setActiveStudent(name, { collapseForm: true }));
+      if (activeLibraryStudent) {
+        const chip = document.createElement("span");
+        chip.className = "student-chip-btn active";
+        const cn = getStudentChineseInfo(activeLibraryStudent);
+        const tag = activeClassCode ? ` · ${activeClassCode}` : (Cloud && Cloud.isPublicSignedIn() ? " · ✅ Verified" : "");
+        chip.textContent = pureZh
+          ? `${cn.hanzi || activeLibraryStudent}${tag}`
+          : `${activeLibraryStudent}${cn.hanzi ? ` (${cn.hanzi})` : ""}${tag}`;
         chipsEl.appendChild(chip);
-      });
+      }
     }
 
     const allBooks = getMergedStudentLibrary(activeLibraryStudent);
@@ -1713,22 +1821,31 @@
       answers: quizAnswers,
     });
 
-    // Also sync this quiz score to Ms. Lin's Supabase cloud (or offline queue if on a plane!)
+    // Also sync this quiz score to Ms. Lin's Supabase cloud (or update verified public learner's Last Checked In!)
     if (Cloud && sub) {
       const cn = getStudentChineseInfo(sub.studentName);
-      Cloud.recordQuizSubmission({
-        classCode: activeClassCode,
-        quizId: sub.quizId,
-        studentName: sub.studentName,
-        chineseName: cn.hanzi || "",
-        companion: sub.companion,
-        answers: sub.answers,
-        score: sub.score,
-        total: sub.total,
-        percent: sub.percent,
-        apScore: sub.apScore || Store.getApScore(sub.percent).score,
-        langMode: I18n.getMode(),
-      });
+      if (activeClassCode) {
+        Cloud.recordQuizSubmission({
+          classCode: activeClassCode,
+          quizId: sub.quizId,
+          studentName: sub.studentName,
+          chineseName: cn.hanzi || "",
+          companion: sub.companion,
+          answers: sub.answers,
+          score: sub.score,
+          total: sub.total,
+          percent: sub.percent,
+          apScore: sub.apScore || Store.getApScore(sub.percent).score,
+          langMode: I18n.getMode(),
+        });
+      } else if (Cloud.isPublicSignedIn()) {
+        Cloud.upsertPublicUserProfile({
+          displayName: sub.studentName,
+          chineseName: cn.hanzi || "",
+          action: `quiz:${sub.quizId} (${sub.percent}%)`,
+          incrementQuiz: true,
+        });
+      }
     }
 
     setActiveStudent(sub.studentName, { collapseForm: true });
@@ -1881,7 +1998,7 @@
 
       document.getElementById("cloud-kpi-students").textContent = String(overview.students.length);
       document.getElementById("cloud-kpi-submissions").textContent = String(overview.submissions.length);
-      document.getElementById("cloud-kpi-visitors").textContent = String(overview.visitors.length);
+      document.getElementById("cloud-kpi-visitors").textContent = String((overview.publicUsers || []).length);
       document.getElementById("cloud-kpi-classes").textContent = String(overview.classes.length);
 
       // Populate per-classroom roster filter dropdown
@@ -1902,18 +2019,66 @@
 
       renderCloudRosterRows();
 
-      // Render Public Website Visitors Log
+      const assignClassOpts = [
+        `<option value="">Choose class...</option>`,
+        ...overview.classes.map(
+          (c) => `<option value="${escapeHtml(c.code)}">${escapeHtml(c.code)}</option>`
+        ),
+      ].join("");
+
+      // Render Verified Public Users (Email Authenticated + Last Checked In date!)
+      const pubUsersBody = document.getElementById("cloud-public-users-tbody");
+      if (pubUsersBody) {
+        const pubUsers = overview.publicUsers || [];
+        if (pubUsers.length === 0) {
+          pubUsersBody.innerHTML = `<tr><td colspan="6" class="muted">No email-verified public learners yet.</td></tr>`;
+        } else {
+          pubUsersBody.innerHTML = pubUsers
+            .slice(0, 100)
+            .map((u) => {
+              const lastChecked = new Date(u.last_checked_in_at || u.created_at).toLocaleString();
+              const zhPart = u.chinese_name ? ` (${escapeHtml(u.chinese_name)})` : "";
+              return `
+                <tr>
+                  <td>
+                    <span class="verified-email-pill">✅</span>
+                    <span>${escapeHtml(u.email)}</span>
+                  </td>
+                  <td><strong>${escapeHtml(u.display_name)}</strong>${zhPart}</td>
+                  <td><span class="checkin-count-pill">×${Number(u.check_in_count) || 1}</span></td>
+                  <td>${escapeHtml(lastChecked)}</td>
+                  <td>${escapeHtml(u.last_action || "verified_check_in")}</td>
+                  <td>
+                    <div class="roster-move-cell">
+                      <select class="roster-move-select pubuser-assign-select" aria-label="Assign ${escapeHtml(u.display_name)} to a class">
+                        ${assignClassOpts}
+                      </select>
+                      <button
+                        type="button"
+                        class="btn btn-jade btn-xs pubuser-assign-btn"
+                        data-display-name="${escapeHtml(u.display_name)}"
+                        data-chinese-name="${escapeHtml(u.chinese_name || "")}"
+                        disabled
+                      >Add</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            })
+            .join("");
+        }
+      }
+
+      // Render Legacy Public Website Visitors Log (hide card automatically when empty!)
+      const legacyCard = document.getElementById("cloud-legacy-visitors-card");
       const visBody = document.getElementById("cloud-visitors-tbody");
+      if (legacyCard) {
+        legacyCard.classList.toggle("hidden", overview.visitors.length === 0);
+      }
       if (visBody) {
         if (overview.visitors.length === 0) {
-          visBody.innerHTML = `<tr><td colspan="5" class="muted">No public guest visits logged yet.</td></tr>`;
+          visBody.innerHTML = `<tr><td colspan="5" class="muted">No unverified guest visits logged.</td></tr>`;
         } else {
-          const visitorClassOpts = [
-            `<option value="">Choose class...</option>`,
-            ...overview.classes.map(
-              (c) => `<option value="${escapeHtml(c.code)}">${escapeHtml(c.code)}</option>`
-            ),
-          ].join("");
           visBody.innerHTML = overview.visitors
             .slice(0, 80)
             .map((v) => {
@@ -1927,7 +2092,7 @@
                   <td>
                     <div class="roster-move-cell">
                       <select class="roster-move-select visitor-assign-select" aria-label="Assign ${escapeHtml(v.visitor_name)} to a class">
-                        ${visitorClassOpts}
+                        ${assignClassOpts}
                       </select>
                       <button
                         type="button"
@@ -1946,14 +2111,38 @@
         }
       }
 
-      // Render Active Class Codes
+      // Render Active Class Codes with Expiry & Quick +30d / Pause Controls
       const clsList = document.getElementById("cloud-classes-list");
       if (clsList) {
+        const nowMs = Date.now();
         clsList.innerHTML = overview.classes
-          .map(
-            (c) =>
-              `<span class="mat-badge mat-badge-program">🏷️ ${escapeHtml(c.code)} — ${escapeHtml(c.name)}</span>`
-          )
+          .map((c) => {
+            const expMs = c.expires_at ? new Date(c.expires_at).getTime() : null;
+            const isExpired = expMs !== null && expMs <= nowMs;
+            const isInactive = c.is_active === false;
+            let expLabel = "No Expiry";
+            if (isInactive) expLabel = "Paused";
+            else if (isExpired) expLabel = "Expired";
+            else if (expMs !== null) {
+              const daysLeft = Math.max(1, Math.ceil((expMs - nowMs) / 86400000));
+              expLabel = `Valid ${daysLeft}d (until ${new Date(expMs).toLocaleDateString()})`;
+            }
+            return `
+              <div class="class-code-row ${isExpired || isInactive ? "class-expired" : ""}">
+                <div class="class-code-meta">
+                  <span class="mat-badge mat-badge-program">🏷️ ${escapeHtml(c.code)}</span>
+                  <strong>${escapeHtml(c.name)}</strong>
+                  <span class="muted" style="font-size:0.82rem;">(${escapeHtml(c.program || "")})</span>
+                  <span class="class-expiry-pill ${isExpired || isInactive ? "expired" : ""}">${escapeHtml(expLabel)}</span>
+                </div>
+                <div class="toolbar-actions">
+                  <button type="button" class="btn btn-white btn-xs class-extend-btn" data-code="${escapeHtml(c.code)}" title="Set valid for 30 days from today">+30 Days</button>
+                  <button type="button" class="btn btn-white btn-xs class-noexpiry-btn" data-code="${escapeHtml(c.code)}" title="Remove expiration date">No Expiry</button>
+                  <button type="button" class="btn btn-white btn-xs class-toggle-btn" data-code="${escapeHtml(c.code)}" data-active="${isInactive ? "false" : "true"}">${isInactive ? "Activate" : "Pause"}</button>
+                </div>
+              </div>
+            `;
+          })
           .join("");
       }
 
@@ -1961,7 +2150,7 @@
         statusEl.textContent =
           mergedSubs > 0
             ? `Synced! Imported ${mergedSubs} new cloud quiz score(s) into your Gradebook & Difficulty Analyzer.`
-            : `Up to date (${overview.students.length} check-ins, ${overview.submissions.length} quiz scores, ${overview.visitors.length} public visitors).`;
+            : `Up to date (${overview.students.length} check-ins, ${overview.submissions.length} quiz scores, ${(overview.publicUsers || []).length} verified public users).`;
       }
 
       renderOverview();
@@ -2561,20 +2750,200 @@
     });
   });
 
-  // Immediate Landing Page Student Check-In -> Spoken Personal Welcome -> Transition to Classroom!
+  // Check-In Mode Toggle (Class Student vs. Public Learner Email OTP Authenticator)
+  function setCheckInMode(mode) {
+    activeCheckInMode = mode === "public" ? "public" : "class";
+    document.querySelectorAll(".checkin-mode-tab[data-checkin-mode]").forEach((btn) => {
+      const isAct = btn.dataset.checkinMode === activeCheckInMode;
+      btn.classList.toggle("active", isAct);
+      btn.setAttribute("aria-selected", String(isAct));
+    });
+    const classForm = document.getElementById("student-checkin-form");
+    const pubPanel = document.getElementById("public-auth-panel");
+    if (classForm) classForm.classList.toggle("hidden", activeCheckInMode !== "class");
+    if (pubPanel) pubPanel.classList.toggle("hidden", activeCheckInMode !== "public");
+    if (activeCheckInMode === "public") renderPublicAuthPanel();
+  }
+
+  function renderPublicAuthPanel() {
+    const verifiedBox = document.getElementById("public-verified-box");
+    const reqForm = document.getElementById("public-otp-request-form");
+    const verForm = document.getElementById("public-otp-verify-form");
+    const summaryEl = document.getElementById("public-verified-summary");
+    const lastSeenEl = document.getElementById("public-verified-lastseen");
+    if (!verifiedBox || !reqForm || !verForm) return;
+
+    const pubSess = Cloud && Cloud.isPublicSignedIn() ? Cloud.getPublicSession() : null;
+    if (pubSess) {
+      verifiedBox.classList.remove("hidden");
+      reqForm.classList.add("hidden");
+      verForm.classList.add("hidden");
+      if (summaryEl) {
+        const zh = pubSess.chineseName ? ` (${pubSess.chineseName})` : "";
+        summaryEl.textContent = `${pubSess.displayName || "Learner"}${zh} · ${pubSess.email || ""}`;
+      }
+      if (lastSeenEl) {
+        lastSeenEl.textContent = pubSess.lastCheckedInAt
+          ? `Last checked in: ${new Date(pubSess.lastCheckedInAt).toLocaleString()}`
+          : "Ready to enter classroom";
+      }
+    } else {
+      verifiedBox.classList.add("hidden");
+      const waitingForOtp = Boolean(pendingPublicEmail);
+      reqForm.classList.toggle("hidden", waitingForOtp);
+      verForm.classList.toggle("hidden", !waitingForOtp);
+    }
+  }
+
+  document.querySelectorAll(".checkin-mode-tab[data-checkin-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => setCheckInMode(btn.dataset.checkinMode));
+  });
+
+  // Immediate Landing Page Class Student Check-In (Verifies Typed Class Code + 30-Day Device Pass!)
   const checkinForm = document.getElementById("student-checkin-form");
   if (checkinForm) {
-    checkinForm.addEventListener("submit", (e) => {
+    checkinForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const nameVal = (document.getElementById("hero-student-name").value || "").trim();
       const zhVal = (document.getElementById("hero-chinese-name").value || "").trim();
-      const classSelect = document.getElementById("hero-class-code");
-      const classCodeVal = classSelect ? classSelect.value : activeClassCode;
+      const classInput = document.getElementById("hero-class-code");
+      const classCodeVal = (classInput ? classInput.value : "").trim().toUpperCase();
+      const statusEl = document.getElementById("class-checkin-status");
+      const submitBtn = document.getElementById("class-checkin-submit-btn");
+
       if (!nameVal) {
         document.getElementById("hero-student-name").focus();
         return;
       }
+      if (!classCodeVal) {
+        if (statusEl) statusEl.textContent = "Please type your Class Code (or switch to Public Learner to verify with email).";
+        if (classInput) classInput.focus();
+        return;
+      }
+
+      if (Cloud) {
+        if (submitBtn) submitBtn.disabled = true;
+        if (statusEl) statusEl.textContent = `Checking class code ${classCodeVal}...`;
+        try {
+          const check = await Cloud.verifyClassCode(classCodeVal);
+          if (!check.valid) {
+            if (statusEl) statusEl.textContent = check.reason;
+            if (submitBtn) submitBtn.disabled = false;
+            return;
+          }
+          if (statusEl) statusEl.textContent = "";
+          saveDevicePass({ name: nameVal, chineseName: zhVal, classCode: check.classInfo.code || classCodeVal });
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      } else {
+        saveDevicePass({ name: nameVal, chineseName: zhVal, classCode: classCodeVal });
+      }
+
       welcomeAndEnterClassroom(nameVal, zhVal, classCodeVal);
+    });
+  }
+
+  // Public Learner Step 1: Validate Email & Send 6-Digit OTP Code
+  const pubReqForm = document.getElementById("public-otp-request-form");
+  if (pubReqForm && Cloud) {
+    pubReqForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nameVal = (document.getElementById("pub-student-name").value || "").trim();
+      const zhVal = (document.getElementById("pub-chinese-name").value || "").trim();
+      const emailVal = (document.getElementById("pub-email-input").value || "").trim().toLowerCase();
+      const statusEl = document.getElementById("public-auth-status");
+      const sendBtn = document.getElementById("pub-send-otp-btn");
+
+      if (!nameVal) {
+        if (statusEl) statusEl.textContent = "Please enter your name.";
+        return;
+      }
+      if (!Cloud.isValidEmail(emailVal)) {
+        if (statusEl) statusEl.textContent = "Please enter a valid email address (e.g. name@example.com).";
+        return;
+      }
+
+      if (sendBtn) sendBtn.disabled = true;
+      if (statusEl) statusEl.textContent = `Sending 6-digit verification code to ${emailVal}...`;
+      try {
+        await Cloud.sendPublicOtp(emailVal);
+        pendingPublicEmail = emailVal;
+        pendingPublicName = nameVal;
+        pendingPublicZh = zhVal;
+        const sentLbl = document.getElementById("pub-otp-sent-label");
+        if (sentLbl) {
+          sentLbl.textContent = `🔑 Enter the 6-digit code sent to ${emailVal} (check Spam if needed):`;
+        }
+        if (statusEl) statusEl.textContent = `Code sent! Check ${emailVal} and enter your 6-digit code above.`;
+        renderPublicAuthPanel();
+        const otpInp = document.getElementById("pub-otp-input");
+        if (otpInp) otpInp.focus();
+      } catch (err) {
+        if (statusEl) statusEl.textContent = err.message;
+      } finally {
+        if (sendBtn) sendBtn.disabled = false;
+      }
+    });
+  }
+
+  // Public Learner Step 2: Verify 6-Digit OTP Code & Enter Classroom
+  const pubVerForm = document.getElementById("public-otp-verify-form");
+  if (pubVerForm && Cloud) {
+    pubVerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const tokenVal = (document.getElementById("pub-otp-input").value || "").trim();
+      const statusEl = document.getElementById("public-auth-status");
+      const verBtn = document.getElementById("pub-verify-otp-btn");
+      if (verBtn) verBtn.disabled = true;
+      if (statusEl) statusEl.textContent = "Verifying code...";
+      try {
+        const pubSess = await Cloud.verifyPublicOtp({
+          email: pendingPublicEmail,
+          token: tokenVal,
+          displayName: pendingPublicName,
+          chineseName: pendingPublicZh,
+        });
+        pendingPublicEmail = "";
+        document.getElementById("pub-otp-input").value = "";
+        if (statusEl) statusEl.textContent = "";
+        renderPublicAuthPanel();
+        welcomeAndEnterClassroom(pubSess.displayName, pubSess.chineseName || undefined, "");
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Verification failed: ${err.message}`;
+      } finally {
+        if (verBtn) verBtn.disabled = false;
+      }
+    });
+  }
+
+  const pubBackEmailBtn = document.getElementById("pub-back-email-btn");
+  if (pubBackEmailBtn) {
+    pubBackEmailBtn.addEventListener("click", () => {
+      pendingPublicEmail = "";
+      const statusEl = document.getElementById("public-auth-status");
+      if (statusEl) statusEl.textContent = "";
+      renderPublicAuthPanel();
+    });
+  }
+
+  const pubContinueBtn = document.getElementById("public-continue-btn");
+  if (pubContinueBtn && Cloud) {
+    pubContinueBtn.addEventListener("click", () => {
+      const pubSess = Cloud.getPublicSession();
+      if (!pubSess) return;
+      const nameVal = pubSess.displayName || (pubSess.email ? pubSess.email.split("@")[0] : "Learner");
+      welcomeAndEnterClassroom(nameVal, pubSess.chineseName || undefined, "");
+    });
+  }
+
+  const pubSignOutBtn = document.getElementById("public-signout-btn");
+  if (pubSignOutBtn && Cloud) {
+    pubSignOutBtn.addEventListener("click", async () => {
+      await Cloud.signOutPublic();
+      pendingPublicEmail = "";
+      renderPublicAuthPanel();
+      renderStudentCheckInUI();
     });
   }
 
@@ -3298,53 +3667,97 @@
     });
   }
 
+  // Assign a Verified Public User directly into a classroom
+  const cloudPubUsersTbody = document.getElementById("cloud-public-users-tbody");
+  if (cloudPubUsersTbody && Cloud) {
+    cloudPubUsersTbody.addEventListener("change", (e) => {
+      const sel = e.target.closest(".pubuser-assign-select");
+      if (!sel) return;
+      const cell = sel.closest(".roster-move-cell");
+      const btn = cell ? cell.querySelector(".pubuser-assign-btn") : null;
+      if (btn) btn.disabled = !sel.value;
+    });
+
+    cloudPubUsersTbody.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".pubuser-assign-btn");
+      if (!btn || btn.disabled) return;
+      const cell = btn.closest(".roster-move-cell");
+      const sel = cell ? cell.querySelector(".pubuser-assign-select") : null;
+      const toClass = sel ? sel.value : "";
+      const displayName = btn.dataset.displayName || "";
+      const chineseName = btn.dataset.chineseName || "";
+      if (!toClass || !displayName) return;
+
+      const statusEl = document.getElementById("cloud-sync-status");
+      btn.disabled = true;
+      btn.textContent = "Adding...";
+      try {
+        await Cloud.assignPublicUserToClass({ displayName, chineseName, toClassCode: toClass });
+        await loadCloudTeacherData();
+        if (statusEl) statusEl.textContent = `Added verified learner ${displayName} to class ${toClass}!`;
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Add";
+        if (statusEl) statusEl.textContent = `Could not assign ${displayName}: ${err.message}`;
+      }
+    });
+  }
+
+  // Class Join Code Quick Actions (+30 Days / No Expiry / Pause-Activate)
+  const cloudClassesListEl = document.getElementById("cloud-classes-list");
+  if (cloudClassesListEl && Cloud) {
+    cloudClassesListEl.addEventListener("click", async (e) => {
+      const statusEl = document.getElementById("cloud-sync-status");
+      const extBtn = e.target.closest(".class-extend-btn");
+      const noExpBtn = e.target.closest(".class-noexpiry-btn");
+      const togBtn = e.target.closest(".class-toggle-btn");
+      try {
+        if (extBtn) {
+          await Cloud.updateClassCodeStatus({ code: extBtn.dataset.code, expiresDays: 30 });
+          await loadCloudTeacherData();
+          if (statusEl) statusEl.textContent = `Class ${extBtn.dataset.code} is now valid for 30 days from today!`;
+        } else if (noExpBtn) {
+          await Cloud.updateClassCodeStatus({ code: noExpBtn.dataset.code, expiresDays: null, isActive: true });
+          await loadCloudTeacherData();
+          if (statusEl) statusEl.textContent = `Removed expiration date for class ${noExpBtn.dataset.code}.`;
+        } else if (togBtn) {
+          const currentlyActive = togBtn.dataset.active === "true";
+          await Cloud.updateClassCodeStatus({ code: togBtn.dataset.code, isActive: !currentlyActive });
+          await loadCloudTeacherData();
+          if (statusEl) statusEl.textContent = `${currentlyActive ? "Paused" : "Activated"} class ${togBtn.dataset.code}.`;
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Could not update class: ${err.message}`;
+      }
+    });
+  }
+
   const createClassForm = document.getElementById("create-class-form");
   if (createClassForm && Cloud) {
     createClassForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const statusEl = document.getElementById("cloud-sync-status");
       try {
+        const expEl = document.getElementById("new-class-expiry");
+        const expDays = expEl ? Number(expEl.value) || 0 : 0;
         await Cloud.createClassCode({
           code: document.getElementById("new-class-code").value,
           name: document.getElementById("new-class-name").value,
           program: document.getElementById("new-class-program").value,
+          expiresDays: expDays,
         });
         createClassForm.reset();
-        await populateClassCodeDropdown();
         await loadCloudTeacherData();
-        if (statusEl) statusEl.textContent = "New class code created and ready for students!";
+        if (statusEl) statusEl.textContent = "New private class code created and ready for students!";
       } catch (err) {
         if (statusEl) statusEl.textContent = `Could not add class: ${err.message}`;
       }
     });
   }
 
-  async function populateClassCodeDropdown() {
-    if (!Cloud) return;
-    const classes = await Cloud.fetchActiveClasses();
-    const sel = document.getElementById("hero-class-code");
-    if (!sel) return;
-    sel.innerHTML = "";
-    classes.forEach((c) => {
-      const opt = document.createElement("option");
-      opt.value = c.code;
-      opt.textContent = `Class: ${c.code} (${c.name})`;
-      sel.appendChild(opt);
-    });
-    const guestOpt = document.createElement("option");
-    guestOpt.value = "";
-    guestOpt.textContent = I18n.isPureChinese()
-      ? I18n.scriptText("访客体验（无班级码）", "訪客體驗（無班級碼）")
-      : "Public Guest (No Class Code)";
-    sel.appendChild(guestOpt);
-    if (Array.from(sel.options).some((o) => o.value === activeClassCode)) {
-      sel.value = activeClassCode;
-    }
-  }
-
   // Initial cloud bootstrap (non-blocking, works offline seamlessly!)
   if (Cloud) {
-    populateClassCodeDropdown();
+    renderPublicAuthPanel();
     Cloud.flushOfflineQueue();
     Cloud.fetchPublishedQuizzes().then((rows) => {
       if (rows && rows.length > 0) {

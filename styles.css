@@ -2847,6 +2847,116 @@ select,
   }
 }
 
+/* Check-In Mode Toggle & Public Learner Email OTP Authenticator */
+.checkin-mode-tabs {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1.5px solid #e4ecf8;
+}
+
+.checkin-mode-tab {
+  border: 1.5px solid #cdd9ec;
+  background: #f5f8fd;
+  color: var(--basis-blue);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  padding: 0.48rem 0.95rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.checkin-mode-tab.active {
+  background: var(--basis-blue);
+  color: #ffffff;
+  border-color: var(--basis-blue);
+  box-shadow: 0 4px 12px rgba(21, 66, 133, 0.22);
+}
+
+.public-verified-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1rem;
+  background: #eefaf4;
+  border: 1.5px solid #b2e2cb;
+  border-radius: 14px;
+}
+
+.public-verified-info {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.verified-email-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  background: #148056;
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.public-otp-verify-row {
+  grid-template-columns: minmax(210px, 1.4fr) auto auto;
+}
+
+/* Class Code Management Cards (with 30-day expiry & toggle) */
+.class-code-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.class-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.85rem;
+  background: #f8fbff;
+  border: 1.5px solid #dce6f5;
+  border-radius: 12px;
+}
+
+.class-code-row.class-expired {
+  background: #fff7f7;
+  border-color: #f4c7c3;
+}
+
+.class-code-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.class-expiry-pill {
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #eaf1fb;
+  color: var(--basis-blue);
+}
+
+.class-expiry-pill.expired {
+  background: #fdeceb;
+  color: var(--chinese-red);
+}
+
 /* Full-Dashboard Teacher Auth Gate */
 .dash-header-actions {
   display: flex;

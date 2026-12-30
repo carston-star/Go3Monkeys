@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=25">
+  <link rel="stylesheet" href="styles.css?v=26">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -769,38 +769,129 @@
 
         <!-- Gentle Staged Name Check-In Card (Appears after Ms. Lin introduces herself!) -->
         <div class="landing-checkin-card landing-fade-3" id="landing-checkin-card">
-          <form id="student-checkin-form" class="checkin-form">
-            <label class="checkin-label" for="hero-student-name">
-              <span data-i18n="checkinPrompt">👋 Ms. Lin asks: What's your name? (你叫什么名字？)</span>
-            </label>
-            <div class="checkin-inputs checkin-inputs-4">
-              <input
-                type="text"
-                id="hero-student-name"
-                placeholder="Type your name (e.g. Maya, Leo, Sofia)"
-                autocomplete="off"
-                required
-              >
-              <input
-                type="text"
-                id="hero-chinese-name"
-                placeholder="Optional: your Chinese name (中文名字)"
-                autocomplete="off"
-              >
-              <select id="hero-class-code" aria-label="Choose Class Code or Public Guest">
-                <option value="BASIS-2026">Class: BASIS-2026 (Simplified)</option>
-                <option value="WEEKEND-2026">Class: WEEKEND-2026 (Weekend Class)</option>
-                <option value="ADULT-2027">Class: ADULT-2027 (Adult Class)</option>
-                <option value="TRAD-2026">Class: TRAD-2026 (Traditional)</option>
-                <option value="AP-2026">Class: AP-2026 (AP Chinese)</option>
-                <option value="">Public Guest (No Class Code)</option>
-              </select>
-              <button type="submit" class="btn btn-coral" data-i18n="checkinBtn">
-                Meet Ms. Lin &amp; Go to Class! 🚪✨
+          <div id="landing-checkin-shell">
+            <!-- Returning Login Quick Chip (Shows ONLY this device's own last login — never other students!) -->
+            <div id="landing-returning-chips" class="landing-returning-row"></div>
+
+            <!-- 2-Mode Check-In Toggle: Class Student vs. Verified Public Learner -->
+            <div class="checkin-mode-tabs" role="tablist" aria-label="Choose Student or Public Learner Sign-In">
+              <button type="button" class="checkin-mode-tab active" data-checkin-mode="class" role="tab" aria-selected="true">
+                🎒 Class Student (Class Code)
+              </button>
+              <button type="button" class="checkin-mode-tab" data-checkin-mode="public" role="tab" aria-selected="false">
+                🌍 Public Learner (Email Verification)
               </button>
             </div>
-            <div id="landing-returning-chips" class="landing-returning-row"></div>
-          </form>
+
+            <!-- MODE A: Class Student Check-In (Typed Class Code verified via Supabase RPC, remembered 30 days on device) -->
+            <form id="student-checkin-form" class="checkin-form">
+              <label class="checkin-label" for="hero-student-name">
+                <span data-i18n="checkinPrompt">👋 Ms. Lin asks: What's your name? (你叫什么名字？)</span>
+              </label>
+              <div class="checkin-inputs checkin-inputs-4">
+                <input
+                  type="text"
+                  id="hero-student-name"
+                  placeholder="Type your name (e.g. Maya, Leo)"
+                  autocomplete="off"
+                  required
+                >
+                <input
+                  type="text"
+                  id="hero-chinese-name"
+                  placeholder="Optional: your Chinese name (中文名字)"
+                  autocomplete="off"
+                >
+                <input
+                  type="text"
+                  id="hero-class-code"
+                  placeholder="Class Code (ask Ms. Lin)"
+                  autocomplete="off"
+                  style="text-transform:uppercase;"
+                  required
+                >
+                <button type="submit" id="class-checkin-submit-btn" class="btn btn-coral" data-i18n="checkinBtn">
+                  Meet Ms. Lin &amp; Go to Class! 🚪✨
+                </button>
+              </div>
+              <p id="class-checkin-status" class="status-msg"></p>
+            </form>
+
+            <!-- MODE B: Public Learner Email OTP Authenticator -->
+            <div id="public-auth-panel" class="checkin-form hidden">
+              <!-- Already Verified on This Device -->
+              <div id="public-verified-box" class="public-verified-box hidden">
+                <div class="public-verified-info">
+                  <span class="verified-email-pill">✅ Email Verified</span>
+                  <strong id="public-verified-summary"></strong>
+                  <span id="public-verified-lastseen" class="muted" style="font-size:0.84rem;"></span>
+                </div>
+                <div class="toolbar-actions">
+                  <button type="button" id="public-continue-btn" class="btn btn-coral btn-sm">Enter Classroom 🚪✨</button>
+                  <button type="button" id="public-signout-btn" class="btn btn-white btn-sm">Sign Out</button>
+                </div>
+              </div>
+
+              <!-- Step 1: Enter Name & Email -> Send 6-Digit Code -->
+              <form id="public-otp-request-form" class="public-otp-form">
+                <label class="checkin-label" for="pub-email-input">
+                  ✉️ Public Learners: Verify your email with a quick 6-digit code to save your profile &amp; check-in date.
+                </label>
+                <div class="checkin-inputs checkin-inputs-4">
+                  <input
+                    type="text"
+                    id="pub-student-name"
+                    placeholder="Your name"
+                    autocomplete="name"
+                    required
+                  >
+                  <input
+                    type="text"
+                    id="pub-chinese-name"
+                    placeholder="Optional: Chinese name (中文名字)"
+                    autocomplete="off"
+                  >
+                  <input
+                    type="email"
+                    id="pub-email-input"
+                    placeholder="Your email (name@example.com)"
+                    autocomplete="email"
+                    required
+                  >
+                  <button type="submit" id="pub-send-otp-btn" class="btn btn-coral">
+                    Send 6-Digit Code ✉️
+                  </button>
+                </div>
+              </form>
+
+              <!-- Step 2: Enter 6-Digit Verification Code -->
+              <form id="public-otp-verify-form" class="public-otp-form hidden">
+                <label class="checkin-label" for="pub-otp-input" id="pub-otp-sent-label">
+                  🔑 Enter the 6-digit code we emailed you:
+                </label>
+                <div class="checkin-inputs public-otp-verify-row">
+                  <input
+                    type="text"
+                    id="pub-otp-input"
+                    inputmode="numeric"
+                    pattern="[0-9]{6,8}"
+                    maxlength="8"
+                    placeholder="Enter 6-digit code (e.g. 123456)"
+                    autocomplete="one-time-code"
+                    required
+                  >
+                  <button type="submit" id="pub-verify-otp-btn" class="btn btn-coral">
+                    Verify &amp; Enter Classroom ✨
+                  </button>
+                  <button type="button" id="pub-back-email-btn" class="btn btn-white btn-sm">
+                    ← Change Email
+                  </button>
+                </div>
+              </form>
+
+              <p id="public-auth-status" class="status-msg"></p>
+            </div>
+          </div>
 
           <!-- Transition State: Ms. Lin Welcomes Student by Name & Opens Classroom! -->
           <div id="landing-transition-card" class="landing-transition-card hidden" aria-live="polite">
@@ -970,8 +1061,8 @@
           <div class="library-topbar">
             <div class="library-student-picker">
               <label class="inline-field">
-                <span>Student:</span>
-                <input type="text" id="library-student-input" placeholder="Type your name (e.g. Sofia R.)" autocomplete="off">
+                <span>Learner:</span>
+                <input type="text" id="library-student-input" placeholder="Check in to view your shelf" autocomplete="off" readonly>
               </label>
               <div id="library-student-chips" class="library-student-chips"></div>
             </div>
@@ -1260,7 +1351,7 @@
                 <strong class="kpi-value" id="cloud-kpi-submissions">0</strong>
               </div>
               <div class="kpi-card">
-                <span class="kpi-label">Public Visitors</span>
+                <span class="kpi-label">Verified Public Users</span>
                 <strong class="kpi-value" id="cloud-kpi-visitors">0</strong>
               </div>
               <div class="kpi-card">
@@ -1298,12 +1389,37 @@
             </div>
           </div>
 
-          <!-- Public Visitors Log (Separate from Class Grades!) -->
+          <!-- Verified Public Users (Email OTP Authenticated + Last Checked In Date!) -->
           <div class="dash-card">
             <div class="dash-card-head">
               <div>
-                <h2>🌍 Public Website Visitors</h2>
-                <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Forgot their class code? Assign a visitor directly into a classroom below.</p>
+                <h2>🌍 Verified Public Users (Email Authenticated)</h2>
+                <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Email-verified learners with their Check-In Count and Last Checked In date. Assign any user into a classroom anytime.</p>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="grade-table">
+                <thead>
+                  <tr>
+                    <th>Email</th>
+                    <th>Learner</th>
+                    <th>Check-Ins</th>
+                    <th>Last Checked In</th>
+                    <th>Last Activity</th>
+                    <th>Assign to Class</th>
+                  </tr>
+                </thead>
+                <tbody id="cloud-public-users-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Legacy Public Website Visitors Log (Hidden once empty) -->
+          <div class="dash-card" id="cloud-legacy-visitors-card">
+            <div class="dash-card-head">
+              <div>
+                <h2>🗂️ Previous Unverified Guest Visits</h2>
+                <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Earlier guest check-ins before email verification was enabled. Assign into a classroom if needed.</p>
               </div>
             </div>
             <div class="table-scroll">
@@ -1325,16 +1441,19 @@
           <!-- Manage Class Codes -->
           <div class="dash-card">
             <div class="dash-card-head">
-              <h2>🏷️ Manage Class Join Codes</h2>
+              <div>
+                <h2>🏷️ Manage Class Join Codes</h2>
+                <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Class codes are private (students type their code instead of picking from a public list). Set a 30-day code or extend anytime.</p>
+              </div>
             </div>
             <form id="create-class-form" class="form-row" style="align-items:end;">
               <label class="field">
                 <span>New Class Code</span>
-                <input type="text" id="new-class-code" placeholder="e.g. BASIS-M3" required>
+                <input type="text" id="new-class-code" placeholder="e.g. K2027 or BASIS-M3" required>
               </label>
               <label class="field">
                 <span>Class Name</span>
-                <input type="text" id="new-class-name" placeholder="e.g. Grade 3 Simplified" required>
+                <input type="text" id="new-class-name" placeholder="e.g. Kindergarten 2027" required>
               </label>
               <label class="field">
                 <span>Program</span>
@@ -1346,9 +1465,18 @@
                   <option value="Both Programs">Both Programs</option>
                 </select>
               </label>
+              <label class="field">
+                <span>Code Duration</span>
+                <select id="new-class-expiry">
+                  <option value="30">30 Days (One-Time Code)</option>
+                  <option value="90">90 Days (Semester)</option>
+                  <option value="365">1 Year</option>
+                  <option value="0">No Expiry</option>
+                </select>
+              </label>
               <button type="submit" class="btn btn-coral btn-sm">+ Add Class Code</button>
             </form>
-            <div id="cloud-classes-list" class="material-badges" style="margin-top:0.85rem;"></div>
+            <div id="cloud-classes-list" class="class-code-cards" style="margin-top:0.85rem;"></div>
           </div>
         </div>
       </div>
@@ -1818,11 +1946,11 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=25"></script>
-  <script src="names.js?v=25"></script>
-  <script src="xlsx-reader.js?v=25"></script>
-  <script src="supabase-client.js?v=25"></script>
-  <script src="store.js?v=25"></script>
-  <script src="script.js?v=25"></script>
+  <script src="i18n.js?v=26"></script>
+  <script src="names.js?v=26"></script>
+  <script src="xlsx-reader.js?v=26"></script>
+  <script src="supabase-client.js?v=26"></script>
+  <script src="store.js?v=26"></script>
+  <script src="script.js?v=26"></script>
 </body>
 </html>

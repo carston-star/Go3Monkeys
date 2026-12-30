@@ -7,10 +7,12 @@ window.Go3Cloud = (function () {
   const PUBLISHABLE_KEY = "sb_publishable_RlLGAaQko9asjI5UUjX5MQ_xQfQCwoG";
 
   const SESSION_KEY = "go3monkeys_sb_teacher_session_v1";
+  const PUBLIC_SESSION_KEY = "go3monkeys_sb_public_session_v1";
   const QUEUE_KEY = "go3monkeys_sb_offline_queue_v1";
   const CLASSES_CACHE_KEY = "go3monkeys_sb_classes_cache_v1";
 
   let session = loadSession();
+  let publicSession = loadPublicSession();
   let cachedClasses = loadCachedClasses();
 
   function loadSession() {
@@ -27,6 +29,23 @@ window.Go3Cloud = (function () {
     try {
       if (nextSession) localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession));
       else localStorage.removeItem(SESSION_KEY);
+    } catch (_) {}
+  }
+
+  function loadPublicSession() {
+    try {
+      const raw = localStorage.getItem(PUBLIC_SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function savePublicSession(nextSession) {
+    publicSession = nextSession;
+    try {
+      if (nextSession) localStorage.setItem(PUBLIC_SESSION_KEY, JSON.stringify(nextSession));
+      else localStorage.removeItem(PUBLIC_SESSION_KEY);
     } catch (_) {}
   }
 
@@ -62,40 +81,95 @@ window.Go3Cloud = (function () {
     } catch (_) {}
   }
 
-  function buildHeaders(useAuth = false, extra = {}) {
+  function buildHeaders(useAuth = false, extra = {}, authTokenOverride = null) {
     const h = {
       apikey: PUBLISHABLE_KEY,
       "Content-Type": "application/json",
       ...extra,
     };
-    if (useAuth && session && session.access_token) {
+    if (authTokenOverride) {
+      h.Authorization = `Bearer ${authTokenOverride}`;
+    } else if (useAuth && session && session.access_token) {
       h.Authorization = `Bearer ${session.access_token}`;
     }
     return h;
   }
 
-  async function apiRequest(path, { method = "GET", body, useAuth = false, prefer } = {}) {
+  async function apiRequest(path, { method = "GET", body, useAuth = false, prefer, authToken = null } = {}) {
     const extra = {};
     if (prefer) extra.Prefer = prefer;
     const opts = {
       method,
-      headers: buildHeaders(useAuth, extra),
+      headers: buildHeaders(useAuth, extra, authToken),
     };
     if (body !== undefined) opts.body = JSON.stringify(body);
 
     const resp = await fetch(`${SUPABASE_URL}${path}`, opts);
     if (!resp.ok) {
       let msg = `HTTP ${resp.status}`;
+      let code = "";
       try {
         const errJson = await resp.json();
         msg = errJson.message || errJson.error_description || errJson.msg || msg;
+        code = errJson.error_code || errJson.code || "";
       } catch (_) {}
       const err = new Error(msg);
       err.status = resp.status;
+      err.code = code;
       throw err;
     }
     const text = await resp.text();
     return text ? JSON.parse(text) : null;
+  }
+
+  function isValidEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((email || "").trim());
+  }
+
+  // Verify ONE typed Class Join Code via privacy-safe RPC (never exposes the full class list!)
+  async function verifyClassCode(code) {
+    const norm = normalizeClassCode(code);
+    if (!norm) return { valid: false, reason: "Please enter your Class Code." };
+
+    if (!navigator.onLine) {
+      const localMatch = cachedClasses.find((c) => c.code.toUpperCase() === norm);
+      if (localMatch) return { valid: true, classInfo: localMatch, offline: true };
+      return { valid: true, classInfo: { code: norm, name: norm, program: "" }, offline: true };
+    }
+
+    try {
+      const rows = await apiRequest("/rest/v1/rpc/verify_class_code", {
+        method: "POST",
+        body: { p_code: norm },
+      });
+      if (Array.isArray(rows) && rows.length > 0) {
+        return { valid: true, classInfo: rows[0] };
+      }
+      return {
+        valid: false,
+        reason: `Class code "${norm}" was not found or has expired. Ask Ms. Lin for your current class code!`,
+      };
+    } catch (err) {
+      // Graceful fallback if verify_class_code RPC has not been applied to Supabase yet
+      if (err.status === 404 || err.status === 400) {
+        try {
+          const rows = await apiRequest(
+            `/rest/v1/classes?select=code,name,program&code=eq.${encodeURIComponent(norm)}&is_active=eq.true`
+          );
+          if (Array.isArray(rows) && rows.length > 0) {
+            return { valid: true, classInfo: rows[0] };
+          }
+          return {
+            valid: false,
+            reason: `Class code "${norm}" was not found or is inactive. Ask Ms. Lin for your class code!`,
+          };
+        } catch (_) {}
+      }
+      // Network hiccup fallback
+      const localMatch = cachedClasses.find((c) => c.code.toUpperCase() === norm);
+      if (localMatch) return { valid: true, classInfo: localMatch, offline: true };
+      return { valid: false, reason: "Could not verify class code right now. Check your connection and try again." };
+    }
   }
 
   // =========================================================
@@ -285,6 +359,201 @@ window.Go3Cloud = (function () {
   }
 
   // =========================================================
+  // PUBLIC USER EMAIL OTP AUTHENTICATOR (6-Digit Verification)
+  // =========================================================
+  function getPublicSession() {
+    return publicSession;
+  }
+
+  function isPublicSignedIn() {
+    return Boolean(publicSession && publicSession.access_token && publicSession.user);
+  }
+
+  async function refreshPublicSessionIfNeeded() {
+    if (!publicSession || !publicSession.refresh_token) return false;
+    if (publicSession.expires_at && Date.now() < publicSession.expires_at - 60000) return true;
+    try {
+      const data = await apiRequest("/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        body: { refresh_token: publicSession.refresh_token },
+      });
+      if (data && data.access_token) {
+        savePublicSession({
+          ...publicSession,
+          access_token: data.access_token,
+          refresh_token: data.refresh_token,
+          expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+          user: data.user || publicSession.user,
+        });
+        return true;
+      }
+    } catch (_) {
+      savePublicSession(null);
+    }
+    return false;
+  }
+
+  async function sendPublicOtp(email) {
+    const cleanEmail = (email || "").trim().toLowerCase();
+    if (!isValidEmail(cleanEmail)) {
+      throw new Error("Please enter a valid email address (e.g. name@example.com).");
+    }
+    try {
+      await apiRequest("/auth/v1/otp", {
+        method: "POST",
+        body: {
+          email: cleanEmail,
+          create_user: true,
+        },
+      });
+      return { sent: true, email: cleanEmail };
+    } catch (err) {
+      if (
+        err.code === "email_address_not_authorized" ||
+        /not authorized/i.test(err.message || "")
+      ) {
+        throw new Error(
+          "Supabase's default mailer only emails project team members. Configure free Custom SMTP (e.g. Resend or Gmail App Password) in Supabase -> Authentication -> SMTP Settings to verify public emails."
+        );
+      }
+      if (err.status === 429 || /rate limit/i.test(err.message || "")) {
+        throw new Error("Please wait 60 seconds before requesting another verification code.");
+      }
+      throw err;
+    }
+  }
+
+  async function verifyPublicOtp({ email, token, displayName, chineseName }) {
+    const cleanEmail = (email || "").trim().toLowerCase();
+    const cleanToken = (token || "").replace(/\s+/g, "").trim();
+    const cleanName = (displayName || "").trim();
+    if (!isValidEmail(cleanEmail)) throw new Error("Please enter a valid email address.");
+    if (!/^\d{6,8}$/.test(cleanToken)) {
+      throw new Error("Please enter the 6-digit verification code from your email.");
+    }
+    if (!cleanName) throw new Error("Please enter your name.");
+
+    const data = await apiRequest("/auth/v1/verify", {
+      method: "POST",
+      body: {
+        email: cleanEmail,
+        token: cleanToken,
+        type: "email",
+      },
+    });
+    if (!data || !data.access_token || !data.user) {
+      throw new Error("Invalid or expired verification code. Please try again.");
+    }
+
+    const nextPub = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+      user: data.user,
+      displayName: cleanName,
+      chineseName: (chineseName || "").trim(),
+      email: cleanEmail,
+    };
+    savePublicSession(nextPub);
+
+    await upsertPublicUserProfile({
+      displayName: cleanName,
+      chineseName: (chineseName || "").trim(),
+      action: "verified_check_in",
+      incrementCheckIn: true,
+    });
+
+    return nextPub;
+  }
+
+  async function upsertPublicUserProfile({
+    displayName,
+    chineseName,
+    action = "verified_check_in",
+    incrementCheckIn = false,
+    incrementQuiz = false,
+  } = {}) {
+    if (!isPublicSignedIn()) return null;
+    await refreshPublicSessionIfNeeded();
+    if (!isPublicSignedIn()) return null;
+
+    const uid = publicSession.user.id;
+    const email = (publicSession.user.email || publicSession.email || "").trim().toLowerCase();
+    const cleanName = (displayName || publicSession.displayName || email.split("@")[0] || "Learner").trim();
+    const cleanZh = (chineseName !== undefined ? chineseName : publicSession.chineseName || "").trim();
+    const nowIso = new Date().toISOString();
+    const originHost = location.host || "local-file";
+
+    try {
+      const existingRows = await apiRequest(
+        `/rest/v1/public_users?select=user_id,check_in_count,quizzes_completed,chinese_name&user_id=eq.${encodeURIComponent(uid)}`,
+        { authToken: publicSession.access_token }
+      );
+      const existing = Array.isArray(existingRows) && existingRows.length > 0 ? existingRows[0] : null;
+
+      if (existing) {
+        const nextCheckIns = (Number(existing.check_in_count) || 1) + (incrementCheckIn ? 1 : 0);
+        const nextQuizzes = (Number(existing.quizzes_completed) || 0) + (incrementQuiz ? 1 : 0);
+        await apiRequest(`/rest/v1/public_users?user_id=eq.${encodeURIComponent(uid)}`, {
+          method: "PATCH",
+          authToken: publicSession.access_token,
+          prefer: "return=minimal",
+          body: {
+            display_name: cleanName,
+            chinese_name: cleanZh || existing.chinese_name || "",
+            email_verified: true,
+            check_in_count: nextCheckIns,
+            quizzes_completed: nextQuizzes,
+            last_action: action,
+            origin_host: originHost,
+            last_checked_in_at: nowIso,
+          },
+        });
+      } else {
+        await apiRequest("/rest/v1/public_users", {
+          method: "POST",
+          authToken: publicSession.access_token,
+          prefer: "return=minimal",
+          body: {
+            user_id: uid,
+            email,
+            display_name: cleanName,
+            chinese_name: cleanZh,
+            email_verified: true,
+            check_in_count: 1,
+            quizzes_completed: incrementQuiz ? 1 : 0,
+            last_action: action,
+            origin_host: originHost,
+            last_checked_in_at: nowIso,
+          },
+        });
+      }
+
+      savePublicSession({
+        ...publicSession,
+        displayName: cleanName,
+        chineseName: cleanZh || publicSession.chineseName || "",
+        lastCheckedInAt: nowIso,
+      });
+      return { synced: true, lastCheckedInAt: nowIso };
+    } catch (_) {
+      return { synced: false };
+    }
+  }
+
+  async function signOutPublic() {
+    try {
+      if (publicSession && publicSession.access_token) {
+        await apiRequest("/auth/v1/logout", {
+          method: "POST",
+          authToken: publicSession.access_token,
+        });
+      }
+    } catch (_) {}
+    savePublicSession(null);
+  }
+
+  // =========================================================
   // MS. LIN'S TEACHER AUTH & DASHBOARD CLOUD OPERATIONS
   // =========================================================
   function getTeacherSession() {
@@ -359,11 +628,12 @@ window.Go3Cloud = (function () {
     await refreshSessionIfNeeded();
     if (!isTeacherSignedIn()) throw new Error("Teacher sign-in required.");
 
-    const [classes, students, submissions, visitors, quizzes] = await Promise.all([
+    const [classes, students, submissions, visitors, publicUsers, quizzes] = await Promise.all([
       apiRequest("/rest/v1/classes?select=*&order=created_at.desc", { useAuth: true }),
       apiRequest("/rest/v1/students?select=*&order=last_seen_at.desc&limit=200", { useAuth: true }),
       apiRequest("/rest/v1/quiz_submissions?select=*&order=created_at.desc&limit=500", { useAuth: true }),
       apiRequest("/rest/v1/public_visitors?select=*&order=created_at.desc&limit=100", { useAuth: true }),
+      apiRequest("/rest/v1/public_users?select=*&order=last_checked_in_at.desc&limit=200", { useAuth: true }).catch(() => []),
       apiRequest("/rest/v1/quizzes?select=*&order=created_at.desc", { useAuth: true }),
     ]);
 
@@ -372,26 +642,71 @@ window.Go3Cloud = (function () {
       students: students || [],
       submissions: submissions || [],
       visitors: visitors || [],
+      publicUsers: publicUsers || [],
       quizzes: quizzes || [],
     };
   }
 
-  async function createClassCode({ code, name, program }) {
+  async function createClassCode({ code, name, program, expiresDays = 0 }) {
     await refreshSessionIfNeeded();
     const normCode = normalizeClassCode(code);
-    if (!normCode) throw new Error("Please enter a class code (e.g. BASIS-M3).");
+    if (!normCode) throw new Error("Please enter a class code (e.g. K2027).");
+    const daysNum = Number(expiresDays) || 0;
+    const payload = {
+      code: normCode,
+      name: name.trim() || normCode,
+      program: program || "BASIS · Simplified",
+      is_active: true,
+    };
+    if (daysNum > 0) {
+      payload.expires_at = new Date(Date.now() + daysNum * 86400000).toISOString();
+    }
     await apiRequest("/rest/v1/classes", {
       method: "POST",
       useAuth: true,
       prefer: "return=minimal",
+      body: payload,
+    });
+  }
+
+  async function updateClassCodeStatus({ code, expiresDays, isActive }) {
+    await refreshSessionIfNeeded();
+    const normCode = normalizeClassCode(code);
+    if (!normCode) throw new Error("Missing class code.");
+    const body = {};
+    if (typeof isActive === "boolean") body.is_active = isActive;
+    if (expiresDays === null) {
+      body.expires_at = null;
+    } else if (typeof expiresDays === "number" && expiresDays > 0) {
+      body.expires_at = new Date(Date.now() + expiresDays * 86400000).toISOString();
+      body.is_active = true;
+    }
+    await apiRequest(`/rest/v1/classes?code=eq.${encodeURIComponent(normCode)}`, {
+      method: "PATCH",
+      useAuth: true,
+      prefer: "return=minimal",
+      body,
+    });
+  }
+
+  async function assignPublicUserToClass({ displayName, chineseName, toClassCode }) {
+    await refreshSessionIfNeeded();
+    if (!isTeacherSignedIn()) throw new Error("Sign in as Ms. Lin to assign learners.");
+    const cleanName = (displayName || "").trim();
+    const toCode = normalizeClassCode(toClassCode);
+    if (!cleanName || !toCode) throw new Error("Please choose a destination class.");
+    await apiRequest("/rest/v1/students", {
+      method: "POST",
+      useAuth: true,
+      prefer: "return=minimal",
       body: {
-        code: normCode,
-        name: name.trim() || normCode,
-        program: program || "BASIS · Simplified",
-        is_active: true,
+        class_code: toCode,
+        english_name: cleanName,
+        chinese_name: (chineseName || "").trim(),
+        origin_host: "verified-public-assigned",
+        last_seen_at: new Date().toISOString(),
       },
     });
-    await fetchActiveClasses();
   }
 
   async function publishQuizToCloud(quiz) {
@@ -509,6 +824,8 @@ window.Go3Cloud = (function () {
 
   return {
     SUPABASE_URL,
+    isValidEmail,
+    verifyClassCode,
     fetchActiveClasses,
     getCachedClasses,
     normalizeClassCode,
@@ -519,14 +836,22 @@ window.Go3Cloud = (function () {
     fetchPublishedQuizzes,
     flushOfflineQueue,
     getQueueCount,
+    getPublicSession,
+    isPublicSignedIn,
+    sendPublicOtp,
+    verifyPublicOtp,
+    upsertPublicUserProfile,
+    signOutPublic,
     getTeacherSession,
     isTeacherSignedIn,
     signInTeacher,
     signOutTeacher,
     fetchTeacherCloudOverview,
     createClassCode,
+    updateClassCodeStatus,
     publishQuizToCloud,
     moveStudentClass,
     assignVisitorToClass,
+    assignPublicUserToClass,
   };
 })();

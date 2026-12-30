@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS public.classes (
   name text NOT NULL,
   program text NOT NULL DEFAULT 'BASIS · Simplified',
   is_active boolean NOT NULL DEFAULT true,
+  expires_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -89,7 +90,7 @@ CREATE INDEX IF NOT EXISTS idx_submissions_class_student
 CREATE INDEX IF NOT EXISTS idx_submissions_created
   ON public.quiz_submissions (created_at DESC);
 
--- 6. Public Visitor Log (Tracks outside visitors separately so they never pollute class grades)
+-- 6. Public Visitor Log (Legacy / Fallback visitor activity log)
 CREATE TABLE IF NOT EXISTS public.public_visitors (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   visitor_name text NOT NULL DEFAULT 'Guest',
@@ -102,6 +103,24 @@ CREATE TABLE IF NOT EXISTS public.public_visitors (
 
 CREATE INDEX IF NOT EXISTS idx_public_visitors_created
   ON public.public_visitors (created_at DESC);
+
+-- 7. Verified Public Users (Authenticated via Supabase Email OTP + tracks Last Checked In date)
+CREATE TABLE IF NOT EXISTS public.public_users (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  email text NOT NULL UNIQUE,
+  display_name text NOT NULL CHECK (char_length(trim(display_name)) BETWEEN 1 AND 80),
+  chinese_name text NOT NULL DEFAULT '',
+  email_verified boolean NOT NULL DEFAULT true,
+  check_in_count integer NOT NULL DEFAULT 1 CHECK (check_in_count >= 1),
+  quizzes_completed integer NOT NULL DEFAULT 0 CHECK (quizzes_completed >= 0),
+  last_action text NOT NULL DEFAULT 'verified_check_in',
+  origin_host text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_checked_in_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_public_users_last_checked_in
+  ON public.public_users (last_checked_in_at DESC);
 
 -- ============================================================================
 -- HELPER FUNCTION FOR TEACHER AUTHORIZATION (Used in RLS Policies)
@@ -172,25 +191,49 @@ $$;
 REVOKE ALL ON FUNCTION public.get_student_cloud_library(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_student_cloud_library(text, text) TO anon, authenticated;
 
+-- Privacy-safe Class Code verifier (validates ONE typed code without listing all active classes)
+CREATE OR REPLACE FUNCTION public.verify_class_code(p_code text)
+RETURNS TABLE (
+  code text,
+  name text,
+  program text,
+  expires_at timestamptz
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT c.code, c.name, c.program, c.expires_at
+  FROM public.classes c
+  WHERE c.code = upper(trim(p_code))
+    AND c.is_active = true
+    AND (c.expires_at IS NULL OR c.expires_at > now())
+  LIMIT 1;
+$$;
+
+REVOKE ALL ON FUNCTION public.verify_class_code(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.verify_class_code(text) TO anon, authenticated;
+
 -- ============================================================================
 -- EXPLICIT API GRANTS (Required because "Grant API access automatically" is OFF)
 -- ============================================================================
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
 
--- Public/Student (`anon`) gets least-privilege access ONLY:
-GRANT SELECT ON public.classes TO anon;
+-- Public/Student (`anon`) gets least-privilege access ONLY (no direct class list SELECT!):
 GRANT SELECT ON public.quizzes TO anon;
 GRANT INSERT ON public.students TO anon;
 GRANT INSERT ON public.quiz_submissions TO anon;
 GRANT INSERT ON public.public_visitors TO anon;
 
--- Signed-in Teacher (`authenticated`, further checked by is_go3_teacher() RLS):
+-- Signed-in Users & Teacher (`authenticated`, scoped by RLS policies below):
 GRANT SELECT ON public.teacher_profiles TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.classes TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.students TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.quizzes TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.quiz_submissions TO authenticated;
 GRANT SELECT, DELETE ON public.public_visitors TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.public_users TO authenticated;
 
 -- ============================================================================
 -- ROW-LEVEL SECURITY (ENABLE RLS ON EVERY TABLE!)
@@ -201,6 +244,7 @@ ALTER TABLE public.students ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.quizzes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.quiz_submissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.public_visitors ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.public_users ENABLE ROW LEVEL SECURITY;
 
 -- teacher_profiles: teacher can see only their own profile row
 CREATE POLICY "teacher_profiles_self_select"
@@ -208,12 +252,7 @@ CREATE POLICY "teacher_profiles_self_select"
   TO authenticated
   USING (user_id = (SELECT auth.uid()));
 
--- classes: anon can validate active class codes; teacher can manage all classes
-CREATE POLICY "classes_anon_select_active"
-  ON public.classes FOR SELECT
-  TO anon
-  USING (is_active = true);
-
+-- classes: teacher manages all classes; students verify ONE typed code via verify_class_code() RPC
 CREATE POLICY "classes_teacher_all"
   ON public.classes FOR ALL
   TO authenticated
@@ -227,7 +266,9 @@ CREATE POLICY "students_anon_insert"
   WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.classes c
-      WHERE c.code = class_code AND c.is_active = true
+      WHERE c.code = class_code
+        AND c.is_active = true
+        AND (c.expires_at IS NULL OR c.expires_at > now())
     )
   );
 
@@ -237,10 +278,15 @@ CREATE POLICY "students_teacher_all"
   USING ((SELECT public.is_go3_teacher()))
   WITH CHECK ((SELECT public.is_go3_teacher()));
 
--- quizzes: anon can read published quizzes; teacher manages all quizzes
+-- quizzes: anon & authenticated can read published quizzes; teacher manages all quizzes
 CREATE POLICY "quizzes_anon_select_published"
   ON public.quizzes FOR SELECT
   TO anon
+  USING (is_published = true);
+
+CREATE POLICY "quizzes_authenticated_select_published"
+  ON public.quizzes FOR SELECT
+  TO authenticated
   USING (is_published = true);
 
 CREATE POLICY "quizzes_teacher_all"
@@ -249,14 +295,16 @@ CREATE POLICY "quizzes_teacher_all"
   USING ((SELECT public.is_go3_teacher()))
   WITH CHECK ((SELECT public.is_go3_teacher()));
 
--- quiz_submissions: anon can submit scores for active classes (INSERT only — cannot read other kids' grades!)
+-- quiz_submissions: anon can submit scores for active, non-expired classes (INSERT only)
 CREATE POLICY "submissions_anon_insert"
   ON public.quiz_submissions FOR INSERT
   TO anon
   WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.classes c
-      WHERE c.code = class_code AND c.is_active = true
+      WHERE c.code = class_code
+        AND c.is_active = true
+        AND (c.expires_at IS NULL OR c.expires_at > now())
     )
   );
 
@@ -266,7 +314,7 @@ CREATE POLICY "submissions_teacher_all"
   USING ((SELECT public.is_go3_teacher()))
   WITH CHECK ((SELECT public.is_go3_teacher()));
 
--- public_visitors: anon can log a visit (INSERT only); teacher can view/clean up visitor logs
+-- public_visitors: teacher can view/clean up legacy visitor logs
 CREATE POLICY "visitors_anon_insert"
   ON public.public_visitors FOR INSERT
   TO anon
@@ -281,6 +329,29 @@ CREATE POLICY "visitors_teacher_delete"
   ON public.public_visitors FOR DELETE
   TO authenticated
   USING ((SELECT public.is_go3_teacher()));
+
+-- public_users: verified public learners can manage ONLY their own row; teacher sees/manages all
+CREATE POLICY "public_users_self_select"
+  ON public.public_users FOR SELECT
+  TO authenticated
+  USING (user_id = (SELECT auth.uid()));
+
+CREATE POLICY "public_users_self_insert"
+  ON public.public_users FOR INSERT
+  TO authenticated
+  WITH CHECK (user_id = (SELECT auth.uid()));
+
+CREATE POLICY "public_users_self_update"
+  ON public.public_users FOR UPDATE
+  TO authenticated
+  USING (user_id = (SELECT auth.uid()))
+  WITH CHECK (user_id = (SELECT auth.uid()));
+
+CREATE POLICY "public_users_teacher_all"
+  ON public.public_users FOR ALL
+  TO authenticated
+  USING ((SELECT public.is_go3_teacher()))
+  WITH CHECK ((SELECT public.is_go3_teacher()));
 
 -- ============================================================================
 -- STARTER CLASS CODES (Edit or add more anytime in Ms. Lin's Dashboard!)
