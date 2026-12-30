@@ -33,21 +33,22 @@ Check these off whenever you have 5 minutes — none of them block Classroom Stu
 
 ---
 
-## 2. Completed & Live (`v38 · Dec 30`)
+## 2. Completed & Live (`v39 · Dec 30`)
 
-- **Live Build:** **`v38 · Dec 30`**, live on GitHub Pages (`https://carston-star.github.io/Go3Monkeys/`), Docker Desktop (`http://localhost:8080`), and GHCR (`ghcr.io/carston-star/go3monkeys:latest`). Always-visible version pill in bottom-right corner.
+- **Live Build:** **`v39 · Dec 30`**, live on GitHub Pages (`https://carston-star.github.io/Go3Monkeys/`), Docker Desktop (`http://localhost:8080`), and GHCR (`ghcr.io/carston-star/go3monkeys:latest`). Always-visible version pill in bottom-right corner.
 - **Landing & Student Experience:**
   - Animated Chinese Schoolhouse Entrance Gate (`林老师中文学校`) with 6 rotating learning proverbs (with audio), door-open zoom transition, and a calm `1.1s` pause before Ms. Lin speaks.
   - Animated Ms. Lin (glasses, red/gold bow barrette, subtle purple hair highlight) + 3 Monkeys (Momo, Bobo, Kiki) with distinct Mandarin-only voices (Cantonese voices blocked on phones).
   - 4-way Language/Script toggle (`EN + 简体`, `EN + 繁體`, `简体`, `繁體`) with Chrome auto-translate protection (`translate="no"`) and **100% English-free** pure Chinese modes (all buttons, tabs, labels, badges, and input placeholders).
   - Privacy-first Check-In: **🎒 Class Student** (private typed Class Code verified via `verify_class_code()` RPC + 30-day device pass), **🌍 Public Learner** (Email + 6-digit OTP verification), first-name-only UI displays, collapsed Signed-In bar on Landing, and shared-device Student `🔒 Sign Out`.
   - **Decluttered Widescreen Classroom (`1680px`):** Distinct Subject Course Shelves (`All Topics`, `Everyday & Core`, `Radicals & Grammar`, `Culture & Stories`, `Fluency & AP`) separate from **Study Buddy Voice** (`Momo`, `Bobo`, `Kiki`, `Ms. Lin`).
-  - **CE Level-Up, Spiral Review & Quiz Pools (`v38`):**
-    - **🌱 CE Level-Up (`+1 Q per Gold Star`):** Earning 100% unlocks +1 new harder question next attempt (up to **10 Qs** in Year 1, **12 Qs** in Years 2–4 & AP) from curated `CE_RESERVE_QUESTIONS` + each lesson's full 20–28 card Flashcard Deck, showing `⭐ CE+N` badges on Classroom Library binders.
+  - **CE Level-Up → 🏆 Master Badge, Spiral Review & Quiz Pools (`v38–v39`):**
+    - **🌱 CE Level-Up (`+1 Q per Gold Star` → `🏆 Master`):** Earning 100% unlocks +1 new harder question next attempt (up to **10 Qs** in Year 1, **12 Qs** in Years 2–4 & AP), culminating in the glowing **`🏆 Master`** icon on Classroom Library binders & progress counter!
     - **🔁 Spiral Review (`Include Prior Years`):** Default ON for Year 2–4 & AP (auto-disabled on Year 1); mixes 2–3 throwback review questions from earlier Years tagged `🔁 Year N Review`.
     - **Two Year-Aware Quiz Pools:** **`⭐ Quiz: Completed Topics`** and **`🎲 Quiz: Across ALL Topics`** (10–12 randomized questions per run, honoring Spiral Review on Year 2+).
-  - **My Classroom Library** wooden bookshelf with ⭐ Gold Stars (100%) synced across PC/iPad/phone, read-only learner lock, **Study Year + All Years** filter pills, and instant **Search** bar.
-  - **Word Flashcards (131 Decks / 2,716 Cards)**, **Montessori Grammar Pyramids (`语法金字塔`, 17 Pyramids)**, and **Randomized Monkey Quizzes (125 Quizzes / 933 Questions)** spanning **Year 1–Year 4 + AP Chinese**, extracted directly from Ms. Lin's real `materials/` workbooks (`中文真棒` Books 1–4 all 48 lessons, `M10 口語初級` 22 lessons, `M8` 26 units, `M3` 9 sets, plus Montessori Radicals/Measure Words/Riddles/AP decks).
+  - **Practical Real-Life & Adult Survival Units (`v39`):** 6 dedicated real-world units (**Everyday Places & Restrooms**, **Dining, Restaurants & Markets**, **Shopping, Prices & Currency**, **Transportation & Directions**, **Jobs, Careers & Workplace**, **Activities, Errands & Hours**) + 3 practical Grammar Pyramids (`找地点与洗手间`, `点菜与买单`, `购物与付款`).
+  - **My Classroom Library** wooden bookshelf with ⭐ Gold Stars & 🏆 Master icons synced across PC/iPad/phone, read-only learner lock, **Study Year + All Years** filter pills, and instant **Search** bar.
+  - **Word Flashcards (137 Decks / 2,792 Cards)**, **Montessori Grammar Pyramids (`语法金字塔`, 20 Pyramids)**, and **Randomized Monkey Quizzes (131 Quizzes / 969 Questions)** spanning **Year 1–Year 4 + AP Chinese**, extracted directly from Ms. Lin's real `materials/` workbooks plus custom practical adult units.
   - **Completion Tracking & Montessori Quiz Flow:** Persistent per-student Deck & Pyramid progress with green/gold color highlights + **`✅ ⭐` / `📘 3/6 ·` / `⬜`** badges in every dropdown, **🎉 Deck Complete** bar (`Next Unfinished Deck →` + `🎯 Take Matching Quiz`), **45 varied non-repeating spoken/text phrases**, and **2-chance Montessori self-correction retries** (preserving first-try answers for honest teacher analytics).
 - **Ms. Lin's Protected Teacher Dashboard:**
   - Entire Dashboard locked behind Ms. Lin's Supabase sign-in + browser-local **`● Ms. Lin (Signed In) [Sign Out]`** header pill (visible ONLY on browsers where Ms. Lin signed in; stays unlocked offline on her personal laptop).

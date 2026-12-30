@@ -4,7 +4,7 @@
 
 window.Go3Store = (function () {
   const STORAGE_KEY = "go3monkeys_app_data_v1";
-  const SCHEMA_VERSION = 3;
+  const SCHEMA_VERSION = 4;
 
   const STUDY_YEARS = [
     "Year 1 · Foundations",
@@ -735,7 +735,9 @@ window.Go3Store = (function () {
             { tooEasyThreshold: 100, tooHardThreshold: 49, minAttemptsForFlag: 2, showApScores: true },
             parsed.settings || {}
           );
+          const needsSave = parsed.version !== SCHEMA_VERSION;
           parsed.version = SCHEMA_VERSION;
+          if (needsSave) save(parsed);
           return parsed;
         }
       }

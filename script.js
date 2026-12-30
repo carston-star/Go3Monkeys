@@ -272,7 +272,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v38 · Dec 30";
+  const APP_VERSION = "v39 · Dec 30";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -2058,16 +2058,29 @@
     const totalCount = books.length;
     const goldPct = totalCount > 0 ? Math.round((goldCount / totalCount) * 100) : 0;
 
+    // Count how many binders in this view have reached full 🏆 Master status!
+    let masterCount = 0;
+    const bookMasterInfo = books.map((book) => {
+      const quizObj = Store.getQuizById(book.quizId);
+      const maxBonus = quizObj ? getQuizCeMaxBonus(quizObj) : 0;
+      const ceLv = getQuizCeLevel(book.quizId);
+      const isMaster = Boolean(book.goldStar && maxBonus > 0 && ceLv >= maxBonus);
+      if (isMaster) masterCount += 1;
+      const maxTotalQs = quizObj ? quizObj.questions.length + maxBonus : 0;
+      return { book, maxBonus, ceLv, isMaster, maxTotalQs };
+    });
+
     if (summaryEl) {
       const cn = activeLibraryStudent ? getStudentChineseInfo(activeLibraryStudent) : null;
       if (pureZh) {
         const whoZh = activeLibraryStudent ? `${(cn && cn.hanzi) || activeLibraryStudent}：` : "";
-        summaryEl.textContent = `${whoZh}⭐ ${goldCount} / ${totalCount} ${I18n.scriptText("满分金星", "滿分金星")}`;
+        const masterZh = ` · 🏆 ${masterCount} ${I18n.scriptText("大师", "大師")}`;
+        summaryEl.textContent = `${whoZh}⭐ ${goldCount} / ${totalCount} ${I18n.scriptText("满分金星", "滿分金星")}${masterZh}`;
       } else {
         const who = activeLibraryStudent
           ? `${firstName}${cn && cn.hanzi ? ` (${cn.hanzi})` : ""}: `
           : "";
-        summaryEl.textContent = `${who}⭐ ${goldCount} / ${totalCount} Gold Stars (100%)`;
+        summaryEl.textContent = `${who}⭐ ${goldCount} / ${totalCount} Gold Stars · 🏆 ${masterCount} Master`;
       }
     }
     if (meterEl) meterEl.style.width = `${goldPct}%`;
@@ -2079,25 +2092,32 @@
     }
 
     const shelfIcons = { momo: "💬", bobo: "🧩", kiki: "🏮", mslin: "🎓" };
-    books.forEach((book) => {
+    bookMasterInfo.forEach(({ book, maxBonus, ceLv, isMaster, maxTotalQs }) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      const stateCls = book.goldStar
+      const stateCls = isMaster
+        ? `binder-shelf-${book.shelf} binder-gold binder-master`
+        : book.goldStar
         ? `binder-shelf-${book.shelf} binder-gold`
         : book.taken
         ? `binder-shelf-${book.shelf}`
         : "binder-unstarted";
       btn.className = `book-binder ${stateCls}`;
 
-      const ceLv = getQuizCeLevel(book.quizId);
-      const topBadge = book.goldStar
+      const topBadge = isMaster
+        ? (pureZh ? I18n.scriptText("🏆 大师", "🏆 大師") : "🏆 Master")
+        : book.goldStar
         ? (ceLv > 0 ? `⭐ CE+${ceLv}` : "⭐ 100%")
         : book.taken
         ? `${book.bestPercent}%`
         : (pureZh ? I18n.scriptText("未开始", "未開始") : "New");
-      const footerText = book.goldStar
+      const footerText = isMaster
+        ? `🏆 ${maxTotalQs}/${maxTotalQs}`
+        : book.goldStar
         ? (ceLv > 0
-            ? (pureZh ? `${I18n.scriptText("进阶", "進階")} Lv.${ceLv}` : `CE Level ${ceLv}`)
+            ? (pureZh ? `${I18n.scriptText("进阶", "進階")} Lv.${ceLv} → 🏆` : `CE Lv.${ceLv} → 🏆`)
+            : maxBonus > 0
+            ? (pureZh ? I18n.scriptText("金星 → 冲🏆", "金星 → 衝🏆") : "Gold Star → 🏆")
             : (pureZh ? I18n.scriptText("满分金星！", "滿分金星！") : "Gold Star!"))
         : book.taken
         ? (pureZh ? `${book.bestScore}/${book.bestTotal} · ${I18n.scriptText("再挑战", "再挑戰")}` : `${book.bestScore}/${book.bestTotal} · Retry`)
@@ -2175,6 +2195,14 @@
     if (currentVal && quizzes.some((q) => q.id === currentVal)) {
       select.value = currentVal;
     }
+  }
+
+  function getQuizCeMaxBonus(quiz) {
+    if (!quiz || !Array.isArray(quiz.questions)) return 0;
+    const baseLen = quiz.questions.length;
+    const maxCap = getCeMaxQuestions(quiz.studyYear || quiz.grade);
+    const reserveCount = getReserveQuestionsForQuiz(quiz).length;
+    return Math.max(0, Math.min(reserveCount, maxCap - baseLen));
   }
 
   function getReserveQuestionsForQuiz(quiz) {
