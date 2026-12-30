@@ -270,7 +270,7 @@
 
   const PACE_KEY = "go3monkeys_learner_pace";
   const YEAR_KEY = "go3monkeys_study_year";
-  const APP_VERSION = "v31 · Dec 29";
+  const APP_VERSION = "v32 · Dec 29";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 

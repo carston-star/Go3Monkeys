@@ -16,6 +16,8 @@
   --jade-dark: #133e7a;
   --navy: #17468c;
   --navy-dark: #0f2f61;
+  --basis-blue: #154285;
+  --chinese-red: #c8231c;
   --ink: #16181f;
   --border: #d5e2f5;
   --border-dash: #cfe0f5;
@@ -2874,18 +2876,19 @@ select,
 .teacher-pill-signout {
   border: none;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--basis-blue);
+  background: #ffffff;
+  color: #0f2f61;
   font-family: inherit;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  padding: 0.2rem 0.52rem;
+  padding: 0.22rem 0.62rem;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .teacher-pill-signout:hover {
-  background: #ffffff;
+  background: #fdeceb;
+  color: #b01e14;
 }
 
 /* Fixed Bottom-Right Version Stamp (like Daedalus) */
