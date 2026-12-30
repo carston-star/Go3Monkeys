@@ -1,10 +1,8 @@
 -- ============================================================================
--- Go3Monkeys Incremental Migration:
---   1. Verified Public Users Authenticator (Email OTP + Last Checked In date)
---   2. Private Class Join Codes (Hidden list + Optional 30-day Expiration)
+-- Migration 003: Verified Public Users (Email OTP) & Private Expiring Class Codes
 -- ============================================================================
--- RLS STATUS: KEEP RLS ENABLED ON EVERY TABLE!
--- Safe to run on your existing live Supabase project (idempotent).
+-- RLS STATUS: ENABLE / KEEP RLS ENABLED ON EVERY TABLE (including public_users!)
+-- Applied: 2026-12-29
 -- ============================================================================
 
 -- 1. Add optional expiration timestamp to classes (NULL = never expires; e.g. 30-day code!)

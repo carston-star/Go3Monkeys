@@ -1,0 +1,62 @@
+# Go3Monkeys — Progress, Outstanding Items & To-Do List
+
+A single, scroll-free status board so nothing gets missed between sessions. **Newest first.** Update as items are completed.
+
+---
+
+## 1. Waiting on You (Outstanding Setup Items)
+
+Check these off whenever you have 5 minutes — none of them block Classroom Students or Ms. Lin's Dashboard right now, and you have **not** missed any `.env` step!
+
+- [x] **Supabase Project & Teacher Account:** Created under `go3monkeys@gmail.com` (`whjevkbfazfggfohhmqe`), linked to `public.teacher_profiles`, and verified signing into Ms. Lin's Dashboard.
+- [x] **SQL Migrations `001`–`003`:** All three applied live and verified with RLS ENABLED (see [MIGRATIONS_RUN.md](MIGRATIONS_RUN.md)).
+- [x] **`.env` File — NO ACTION NEEDED:** Go3Monkeys is a 100% static frontend app (no Node backend server). It only uses Supabase's public Project URL and Publishable Key (`sb_publishable_...`), which are safe in [supabase-client.js](../supabase-client.js) and protected by Postgres RLS. `.env` is already listed in `.gitignore` just in case we ever add a backend script later.
+- [ ] **Supabase Email Template (`{{ .Token }}`) — Needed for Public Learner 6-Digit Codes:**
+  1. Open Supabase → **Authentication → Email Templates → Magic Link**.
+  2. Put `{{ .Token }}` in the body so public users see their 6-digit code clearly:
+     ```html
+     <h2>Learn Chinese with Ms. Lin (Go3Monkeys)</h2>
+     <p>Your 6-digit verification code is:</p>
+     <p style="font-size:28px;font-weight:bold;letter-spacing:4px;">{{ .Token }}</p>
+     ```
+  3. Click **Save**.
+- [ ] **Supabase Free Custom SMTP — Needed Before Public Users Can Verify Emails:**
+  - *Why:* Supabase's default built-in mailer blocks non-team emails (`email_address_not_authorized`) and caps at 2/hr.
+  - *Easiest free setup (Gmail App Password for `go3monkeys@gmail.com`):*
+    1. Turn on **2-Step Verification** on `go3monkeys@gmail.com`, then generate a 16-char **App Password** at `myaccount.google.com/apppasswords`.
+    2. In Supabase → **Project Settings → Authentication → SMTP Settings** → toggle **Enable Custom SMTP**:
+       - Sender email: `go3monkeys@gmail.com` · Sender name: `Go3Monkeys - Ms. Lin`
+       - Host: `smtp.gmail.com` · Port: `465` (or `587`)
+       - Username: `go3monkeys@gmail.com` · Password: *(16-char App Password)*
+  - *(Alternative: free **Resend** or **Brevo** SMTP.)*
+- [ ] **End-to-End Test of Public Learner OTP:** After setting up the template + SMTP above, click **🌍 Public Learner (Email Verification)** on the Welcome page, send a 6-digit code to a non-team email, verify it, and check **Ms. Lin's Dashboard → ☁️ Cloud Roster & Sync → 🌍 Verified Public Users** to confirm **Email ✅** and **Last Checked In** appear.
+
+---
+
+## 2. Completed & Live (`v26` — 2026-12-29)
+
+- **Deployments:** Live on GitHub Pages (`https://carston-star.github.io/Go3Monkeys/`), Docker Desktop (`http://localhost:8080`), and GHCR (`ghcr.io/carston-star/go3monkeys:latest`).
+- **Landing & Student Experience:**
+  - Animated Chinese Schoolhouse Entrance Gate (`林老师中文学校`) with 6 rotating learning proverbs (with audio) & animated door-open zoom transition.
+  - Animated Ms. Lin (glasses, red/gold bow barrette, subtle purple hair highlight) + 3 Monkeys (Momo, Bobo, Kiki) with distinct Mandarin-only voices (Cantonese voices blocked on phones).
+  - 4-way Language/Script toggle (`EN + 简体`, `EN + 繁體`, `简体`, `繁體`) with Chrome auto-translate protection (`translate="no"`) and zero English in pure Chinese modes.
+  - Privacy-first Check-In: **🎒 Class Student** (private typed Class Code verified via RPC + 30-day device pass, shows ONLY your own previous login) & **🌍 Public Learner** (Email + 6-digit OTP verification).
+  - **My Classroom Library** wooden bookshelf with ⭐ Gold Stars (100%) synced across PC/iPad/phone, read-only learner lock.
+  - **Word Flashcards**, **Montessori Grammar Pyramids (`语法金字塔`)**, and **Randomized Monkey Quizzes** (including full 10-question Numbers 1–10 quiz).
+- **Ms. Lin's Protected Teacher Dashboard:**
+  - Entire Dashboard locked behind Ms. Lin's Supabase sign-in + header `🔒 Sign Out` button (stays unlocked offline on her personal laptop).
+  - **☁️ Cloud Roster & Sync:** Synced Class Student Roster (with per-class filter & 1-click **Move Class** transferring both roster + Gold Stars/grades), **Verified Public Users** (Email ✅ + Last Checked In + Assign to Class), and **Manage Class Join Codes** (`BASIS-2026`, `WEEKEND-2026`, `ADULT-2027`, `TRAD-2026`, `AP-2026`) with **30-day expiry / +30 Days / Pause** controls.
+  - **✏️ Quiz Builder:** 100% offline `.xlsx` multi-sheet Excel importer (`Import ALL Sheets With Vocab`), custom Grammar Pyramid Builder, and Quiz CRUD.
+  - **📈 Grades & Analytics:** College Board **AP 1–5** gradebook, CSV export, Quick Paper Grade Entry, and **Too Easy (100%) / Too Hard (<50%)** Question Difficulty Analyzer.
+  - **🗂️ Teaching Materials & 💾 Offline Setup:** Montessori 5-Stage organizer, bulk folder scanner, portable `.json` backup/restore, and zero-admin Windows installer (`installer/Install-Go3Monkeys.bat`).
+- **Documentation:** `AGENT_RULES.md`, `PROJECT_CONTEXT.md`, `docs/MIGRATIONS_RUN.md`, `docs/NEXT_SESSION.md`, `docs/user-guide/user-guide.md`, and `docs/user-guide/quick-reference.md`.
+
+---
+
+## 3. Upcoming To-Do / Feature Backlog (Pick What You Want Next!)
+
+1. **In-App Guide Viewer Button (Like Daedalus):** Add a **📖 Guide / QRG** link in Ms. Lin's Dashboard (or top bar) so Ms. Lin and parents can open the User Guide & Quick Reference right inside Go3Monkeys — even offline.
+2. **Pre-Load Real Curated Starter Content from `materials/`:** Run a local script against Ms. Lin's 11,836-file `materials/` folder to deduplicate dated copies (skipping the old Photoshop folder) and build curated Flashcard Decks + Quizzes from her real workbooks (`M3_Newsletter`, `M8_筛选`, `中文真棒`, `Integrated`, `CP`, `部首`).
+3. **AP Chinese Practice Studio (Updated Rubric):** 3-minute prep / 3-minute Cultural Presentation timer (3 Ps: Products, Practices, Perspectives) + 4×40-second Q&A simulator based on Ms. Lin's `AP Prompt_1 AP classroom 表格2026.10.19.xlsx`.
+4. **Measure Words (`量词`), Comic-Strip Story Builder & Riddles Corner:** Interactive modules drawn from Ms. Lin's 177 Measure Word PPTs, 547 Comic-Strip images, and Chinese riddles/jokes.
+5. **K–12 Grade-Specific One-Time Class Codes (Optional):** Quick preset generator in Ms. Lin's Dashboard to spin up `K2027`, `G1-2027` … `G12-2027` with 30-day or semester expiry in one click.

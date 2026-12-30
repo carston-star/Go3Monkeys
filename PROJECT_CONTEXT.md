@@ -1,0 +1,61 @@
+# Project Context — Go3Monkeys (Learn Chinese with Ms. Lin)
+
+## Project Overview
+
+**Go3Monkeys — Learn Chinese with Ms. Lin** is a joyful, Montessori- and Sharestart (`学思达`)-aligned K–12, AP, Weekend, and Adult Mandarin Chinese learning web/mobile app and offline-first Teacher Dashboard built for Ms. Lin (Taiwanese Mandarin teacher at BASIS Pflugerville, TX; Master's in Early Childhood Development, Montessori certified, AP Chinese certified).
+
+Students can practice flashcards, Montessori Grammar Pyramids (`语法金字塔`), and randomized Monkey Quizzes with Mandarin-only neural TTS voices across Simplified (`简体`) and Traditional (`繁體`) scripts, collecting **⭐ Gold Stars (100%)** in their personal **Classroom Library**. Ms. Lin can manage classrooms, move students, build quizzes from her multi-sheet Excel (`.xlsx`) workbooks 100% offline, track grades with College Board **AP 1–5** bands, spot **Too Easy (100%)** and **Too Hard (<50%)** questions, organize her teaching materials, and install the app on a new school laptop each year without admin rights.
+
+## Tech Stack & Live Infrastructure
+
+- **Frontend:** Vanilla HTML5, CSS3, JavaScript — zero framework, zero build step, zero external CDN dependencies (100% offline-capable PWA via `manifest.json` + `sw.js`).
+- **Hosting & Local Dev:**
+  - **GitHub Repo (Public):** `https://github.com/carston-star/Go3Monkeys` (`main` branch)
+  - **Live Website (GitHub Pages):** `https://carston-star.github.io/Go3Monkeys/` (auto-deploys on push to `main`)
+  - **Docker Desktop (Local):** `http://localhost:8080` (`Dockerfile` + `docker-compose.yml` + `nginx.conf`; GHCR image `ghcr.io/carston-star/go3monkeys:latest`)
+- **Cloud Backend (Standalone Supabase — Ms. Lin's Account):**
+  - **Project Ref / URL:** `https://whjevkbfazfggfohhmqe.supabase.co`
+  - **Auth:** Teacher Dashboard protected by Supabase Auth (`go3monkeys@gmail.com`) + `public.teacher_profiles`; Public Learners authenticated via Supabase Email 6-digit OTP + `public.public_users`; Classroom Students checked in via private typed Class Codes verified by `verify_class_code()` RPC + 30-day device pass.
+  - **Applied Migrations:** `001`–`003` (see `docs/MIGRATIONS_RUN.md`). **Next free migration number: `004`.**
+  - **`.env` File:** **Not required** (static client-only app using public URL + Publishable Key protected by Postgres RLS; `.env` is already in `.gitignore` if an admin script is added later).
+
+## Repository Structure
+
+| Path | Purpose |
+| --- | --- |
+| `index.html`, `styles.css`, `script.js` | 4-view SPA (Schoolhouse Entrance Gate, Landing Check-In, Student Classroom, Protected Teacher Dashboard) |
+| `i18n.js` | 4-way script/language toggle (`EN + 简体`, `EN + 繁體`, `简体`, `繁體`) + Simplified→Traditional converter |
+| `names.js` | Offline English→Chinese name generator (150+ curated names + phonetic fallback + custom overrides) |
+| `xlsx-reader.js` | Zero-dependency offline `.xlsx` multi-sheet Excel parser for Ms. Lin's workbooks |
+| `store.js` | LocalStorage persistence, starter decks/pyramids/quizzes, AP 1–5 scoring, CSV & JSON backup export |
+| `supabase-client.js` | Offline-first Supabase REST + GoTrue Auth client (Teacher Auth, Public OTP Auth, offline sync queue) |
+| `sw.js`, `manifest.json`, `icon.svg` | Network-first Service Worker & PWA install assets (currently `v26`) |
+| `installer/` | Zero-admin Windows laptop installer (`Install-Go3Monkeys.bat` / `.ps1`) |
+| `supabase/migrations/` | Numbered SQL migrations (`001`–`003`, newest = largest number) |
+| `supabase/schema.sql` | Combined full schema snapshot for fresh installs |
+| `docs/MIGRATIONS_RUN.md` | Newest-first log of applied SQL migrations |
+| `docs/NEXT_SESSION.md` | Current progress, outstanding action items waiting on user, and To-Do backlog |
+| `docs/user-guide/` | Full User Guide (`user-guide.md`) and 1-page Quick Reference Guide (`quick-reference.md`) |
+| `materials/` *(gitignored)* | Ms. Lin's private teaching files (11,836 files / 63 GB — NEVER committed) |
+| `AGENT_RULES.md`, `PROJECT_CONTEXT.md` | AI agent rules and this decision journal |
+
+## Decision Journal
+
+### 2026-12-29 — Public Email OTP Authenticator, Private Expiring Class Codes, User Guides & Numbered Migrations (v26)
+- **What changed:**
+  - Created numbered SQL migrations `001`–`003` in `supabase/migrations/` and `docs/MIGRATIONS_RUN.md` (newest first, matching Daedalus's conventions).
+  - Applied **Migration 003**: added `public.public_users` (Email OTP verified learners + `last_checked_in_at`), `classes.expires_at` (optional 30-day class codes), and `verify_class_code()` RPC; revoked direct `anon` SELECT on `public.classes`.
+  - Replaced public class dropdown with a typed Class Code field + 30-day device pass; hid all other student/demo names from Landing & Classroom Library (`#library-student-input` read-only).
+  - Added **🌍 Public Learner (Email Verification)** 6-digit OTP flow and upgraded Ms. Lin's Dashboard with **Verified Public Users** (showing Last Checked In + Assign to Class) and **+30 Days / No Expiry / Pause** controls on Class Join Codes.
+  - Added `AGENT_RULES.md`, `PROJECT_CONTEXT.md`, `docs/NEXT_SESSION.md`, `docs/user-guide/user-guide.md`, and `docs/user-guide/quick-reference.md`.
+- **Why:** Prevent public visitors from entering arbitrary names or browsing class codes/student lists, verify real public email addresses with Last Checked In dates, and give Carston & Ms. Lin clean Daedalus-style guides and an easy-to-scan outstanding items tracker.
+- **Verified:** Read-only live Supabase REST checks confirmed `classes` anon SELECT `401` blocked, `public_users` anon SELECT `401` blocked, `verify_class_code('ADULT-2027')` returned 1 row, and `verify_class_code('FAKE-9999')` returned `[]`; all JS passed `node --check`.
+
+### 2026-12-29 — Full Teacher Dashboard Lock, Move Student Between Classes & Adult-2027 / Weekend Classes (v22–v25)
+- **What changed:** Connected Ms. Lin's standalone Supabase project (`whjevkbfazfggfohhmqe`), added `WEEKEND-2026` and `ADULT-2027`, added inline **Move Class** (transfers both `students` and `quiz_submissions` so Gold Stars move with the student) and **Assign to Class** for visitors, and locked the entire `#dashboard-view` behind Ms. Lin's sign-in gate with a header `🔒 Sign Out` button.
+- **Why:** Keep students and outside visitors out of grades, quiz answer keys, and teacher tools while keeping Ms. Lin's personal laptop unlocked offline when travelling.
+- **Verified:** Live sign-in verified as `go3monkeys@gmail.com`; cross-device Gold Star sync verified between `carston-star.github.io` and `localhost:8080`.
+
+### 2026-12-29 — Schoolhouse Entrance Gate, Multi-Voice Mandarin TTS, Montessori Library & Private Materials Sweep (v1–v21)
+- **What changed:** Built full 4-view SPA with animated Chinese Schoolhouse Gate (`林老师中文学校`, 6 rotating proverbs with audio, door-open zoom transition), animated Ms. Lin + 3 Monkeys (Momo, Bobo, Kiki) with distinct Mandarin-only voices (Cantonese voices blocked on mobile), Study Year vs. Learner Pace tracks, Classroom Library wooden bookshelf with Gold Stars, randomized 10-question Numbers quiz, offline `.xlsx` multi-sheet workbook importer, Grammar Pyramid Builder, AP 1–5 Gradebook & Question Difficulty Analyzer, and zero-admin Windows installer. Audited 11,836 private files in `materials/`.
+- **Why:** Deliver an engaging, classroom- and travel-ready Mandarin platform tailored to Ms. Lin's Montessori + Sharestart + AP pedagogy.
