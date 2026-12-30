@@ -2847,6 +2847,28 @@ select,
   }
 }
 
+/* Library Search Input */
+.library-search-row {
+  margin: 0.25rem 0 0.85rem;
+}
+
+.library-search-input {
+  width: 100%;
+  padding: 0.62rem 0.95rem;
+  border-radius: 12px;
+  border: 1.5px solid #d7c7a8;
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 0.94rem;
+  color: var(--ink);
+}
+
+.library-search-input:focus {
+  outline: none;
+  border-color: var(--basis-blue);
+  box-shadow: 0 0 0 3px rgba(21, 66, 133, 0.14);
+}
+
 /* Soft-red shake style for 1st-try wrong answer (keeps other choices open for 2nd chance!) */
 .quiz-option-btn.opt-wrong-try {
   background: #fff4f3;

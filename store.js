@@ -767,10 +767,38 @@ window.Go3Store = (function () {
     return { score: 1, label: "AP 1 · Needs Foundation Review", cls: "ap-1" };
   }
 
+  function getBuiltInLibraryDecks() {
+    return (window.Go3CurriculumLibrary && Array.isArray(window.Go3CurriculumLibrary.DECKS))
+      ? window.Go3CurriculumLibrary.DECKS
+      : [];
+  }
+
+  function getBuiltInLibraryQuizzes() {
+    return (window.Go3CurriculumLibrary && Array.isArray(window.Go3CurriculumLibrary.QUIZZES))
+      ? window.Go3CurriculumLibrary.QUIZZES
+      : [];
+  }
+
   function getData() { return data; }
-  function getQuizzes() { return data.quizzes; }
-  function getQuizById(id) { return data.quizzes.find((q) => q.id === id) || null; }
-  function getDecks() { return data.decks || []; }
+
+  function getQuizzes() {
+    const custom = Array.isArray(data.quizzes) ? data.quizzes : [];
+    const seen = new Set(custom.map((q) => q.id));
+    const lib = getBuiltInLibraryQuizzes().filter((q) => !seen.has(q.id));
+    return custom.concat(lib);
+  }
+
+  function getQuizById(id) {
+    return getQuizzes().find((q) => q.id === id) || null;
+  }
+
+  function getDecks() {
+    const custom = Array.isArray(data.decks) ? data.decks : [];
+    const seen = new Set(custom.map((d) => d.id));
+    const lib = getBuiltInLibraryDecks().filter((d) => !seen.has(d.id));
+    return custom.concat(lib);
+  }
+
   function getPyramids() { return data.pyramids || []; }
 
   function upsertDeck(deck) {
@@ -830,7 +858,7 @@ window.Go3Store = (function () {
 
   function getStudentLibrary(studentName) {
     const norm = (studentName || "").trim().toLowerCase();
-    return (data.quizzes || []).map((quiz) => {
+    return getQuizzes().map((quiz) => {
       const shelf = quiz.shelf || inferShelf(quiz.series, quiz.studyYear);
       const matchingSubs = norm
         ? (data.submissions || []).filter(

@@ -655,6 +655,7 @@
           "Year 3 · Connecting": I18n.scriptText("三年级衔接", "三年級銜接"),
           "Year 4 · Intermediate": I18n.scriptText("四年级中级", "四年級中級"),
           "AP Chinese · Advanced": I18n.scriptText("AP高级中文", "AP高級中文"),
+          all: I18n.scriptText("全部年级", "全部年級"),
         };
         const shelfZhMap = {
           all: I18n.scriptText("全部课程", "全部課程"),
@@ -670,7 +671,8 @@
         };
         summaryEl.innerHTML = `<strong>${I18n.scriptText("当前路径：", "當前路徑：")}</strong> ${yearZhMap[selectedStudyYear] || ""} · ${shelfZhMap[selectedShelf] || ""} · ${paceZhMap[selectedPace] || ""}`;
       } else {
-        summaryEl.innerHTML = `<strong>Active Path:</strong> ${escapeHtml(selectedStudyYear)} · ${escapeHtml(shelfName)} · ${escapeHtml(pInfo.label)} — ${escapeHtml(pInfo.summary)}`;
+        const yrLabel = selectedStudyYear === "all" ? "All Study Years" : selectedStudyYear;
+        summaryEl.innerHTML = `<strong>Active Path:</strong> ${escapeHtml(yrLabel)} · ${escapeHtml(shelfName)} · ${escapeHtml(pInfo.label)} — ${escapeHtml(pInfo.summary)}`;
       }
     }
 
@@ -701,25 +703,42 @@
     }
   }
 
+  function matchesSelectedYear(itemYear) {
+    if (!selectedStudyYear || selectedStudyYear === "all") return true;
+    return (itemYear || "") === selectedStudyYear;
+  }
+
   function getFilteredDecks() {
     const all = Store.getDecks();
-    if (selectedShelf === "all") return all;
-    const filtered = all.filter((d) => (d.shelf || Store.inferShelf(d.series, d.studyYear)) === selectedShelf);
-    return filtered.length > 0 ? filtered : all;
+    let list = all.filter((d) => matchesSelectedYear(d.studyYear));
+    if (selectedShelf !== "all") {
+      list = list.filter((d) => (d.shelf || Store.inferShelf(d.series, d.studyYear)) === selectedShelf);
+    }
+    if (list.length > 0) return list;
+    const byYear = all.filter((d) => matchesSelectedYear(d.studyYear));
+    return byYear.length > 0 ? byYear : all;
   }
 
   function getFilteredPyramids() {
     const all = Store.getPyramids();
-    if (selectedShelf === "all") return all;
-    const filtered = all.filter((p) => (p.shelf || Store.inferShelf(p.series, p.studyYear)) === selectedShelf);
-    return filtered.length > 0 ? filtered : all;
+    let list = all.filter((p) => matchesSelectedYear(p.studyYear));
+    if (selectedShelf !== "all") {
+      list = list.filter((p) => (p.shelf || Store.inferShelf(p.series, p.studyYear)) === selectedShelf);
+    }
+    if (list.length > 0) return list;
+    const byYear = all.filter((p) => matchesSelectedYear(p.studyYear));
+    return byYear.length > 0 ? byYear : all;
   }
 
   function getFilteredQuizzes() {
     const all = Store.getQuizzes();
-    if (selectedShelf === "all") return all;
-    const filtered = all.filter((q) => (q.shelf || Store.inferShelf(q.series, q.studyYear)) === selectedShelf);
-    return filtered.length > 0 ? filtered : all;
+    let list = all.filter((q) => matchesSelectedYear(q.studyYear || q.grade));
+    if (selectedShelf !== "all") {
+      list = list.filter((q) => (q.shelf || Store.inferShelf(q.series, q.studyYear)) === selectedShelf);
+    }
+    if (list.length > 0) return list;
+    const byYear = all.filter((q) => matchesSelectedYear(q.studyYear || q.grade));
+    return byYear.length > 0 ? byYear : all;
   }
 
   function getCompanionName(key = selectedCompanion) {
@@ -835,8 +854,9 @@
           I18n.scriptText("三年级", "三年級"),
           I18n.scriptText("四年级", "四年級"),
           I18n.scriptText("🎓 高级", "🎓 高級"),
+          I18n.scriptText("全部", "全部"),
         ]
-      : ["Year 1", "Year 2", "Year 3", "Year 4", "🎓 AP"];
+      : ["Year 1", "Year 2", "Year 3", "Year 4", "🎓 AP", "All Years"];
     document.querySelectorAll("#study-year-pills .path-pill").forEach((btn, idx) => {
       if (yearLabels[idx]) btn.textContent = yearLabels[idx];
     });
@@ -1681,10 +1701,17 @@
     }
 
     const allBooks = getMergedStudentLibrary(activeLibraryStudent);
-    const books =
-      selectedShelf === "all"
-        ? allBooks
-        : allBooks.filter((b) => b.shelf === selectedShelf);
+    const searchEl = document.getElementById("library-search-input");
+    const searchQ = (searchEl ? searchEl.value : "").trim().toLowerCase();
+    const books = allBooks.filter((b) => {
+      if (selectedShelf !== "all" && b.shelf !== selectedShelf) return false;
+      if (!searchQ && !matchesSelectedYear(b.studyYear)) return false;
+      if (searchQ) {
+        const hay = `${b.title} ${b.series} ${b.studyYear}`.toLowerCase();
+        if (!hay.includes(searchQ)) return false;
+      }
+      return true;
+    });
 
     const goldCount = books.filter((b) => b.goldStar).length;
     const totalCount = books.length;
@@ -2847,6 +2874,11 @@
       updateLearningPathUI(true);
     });
   });
+
+  const librarySearchInput = document.getElementById("library-search-input");
+  if (librarySearchInput) {
+    librarySearchInput.addEventListener("input", () => renderClassroomLibrary());
+  }
 
   document.querySelectorAll("#classroom-buddy-pills [data-companion-pill]").forEach((btn) => {
     btn.addEventListener("click", () => {

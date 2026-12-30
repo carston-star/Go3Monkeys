@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -995,6 +995,7 @@
                 <button type="button" class="path-pill" data-year="Year 3 · Connecting">Year 3</button>
                 <button type="button" class="path-pill" data-year="Year 4 · Intermediate">Year 4</button>
                 <button type="button" class="path-pill path-pill-ap" data-year="AP Chinese · Advanced">🎓 AP</button>
+                <button type="button" class="path-pill" data-year="all">All Years</button>
               </div>
             </div>
 
@@ -1072,6 +1073,16 @@
                 <div id="library-meter-fill" class="library-meter-fill" style="width: 0%"></div>
               </div>
             </div>
+          </div>
+
+          <div class="library-search-row">
+            <input
+              type="search"
+              id="library-search-input"
+              class="library-search-input"
+              placeholder="🔎 Search 125+ lessons (e.g. 中文真棒, Spoken, M8, Food, Travel, AP)..."
+              aria-label="Search lessons in your classroom library"
+            >
           </div>
 
           <div id="library-bookshelf" class="bookshelf-row" aria-live="polite"></div>
@@ -1946,12 +1957,13 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=28"></script>
-  <script src="names.js?v=28"></script>
-  <script src="xlsx-reader.js?v=28"></script>
-  <script src="supabase-client.js?v=28"></script>
-  <script src="curriculum-pack.js?v=28"></script>
-  <script src="store.js?v=28"></script>
-  <script src="script.js?v=28"></script>
+  <script src="i18n.js?v=29"></script>
+  <script src="names.js?v=29"></script>
+  <script src="xlsx-reader.js?v=29"></script>
+  <script src="supabase-client.js?v=29"></script>
+  <script src="curriculum-pack.js?v=29"></script>
+  <script src="curriculum-library.js?v=29"></script>
+  <script src="store.js?v=29"></script>
+  <script src="script.js?v=29"></script>
 </body>
 </html>

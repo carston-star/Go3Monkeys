@@ -41,6 +41,13 @@ Students can practice flashcards, Montessori Grammar Pyramids (`语法金字塔`
 
 ## Decision Journal
 
+### 2026-12-29 — Automated Excel Extractor (131 Decks / 125 Quizzes), Library Search & 2-Chance Varied Quiz Feedback (v28–v29)
+- **What changed:**
+  - **v28:** Replaced repetitive single-phrase quiz cheers with 45 non-repeating Mandarin + English shuffle-bag phrases (14 praises, 12 "Almost / Try Again" nudges, 8 retry-success celebrations, 6 gentle reveals, 5 finish cheers) and added **2-chance Montessori self-correction** per question (keeping first-try answers for honest Too Hard/Too Easy teacher analytics).
+  - **v29:** Built repeatable local extractor `tools/build-curriculum-pack.js` that parsed Ms. Lin's actual Excel workbooks (`中文真棒` Books 1–4 = 48 lessons, `M10_口語00_Review_All` = 22 lessons, `M8_學習包` = 26 units, `2023_生词` M3 = 9 sets) into `curriculum-library.js` (637 KB, dynamically merged in `store.js` so `localStorage` stays ~70 KB!). Wired **Study Year** + **All Years** + **Shelf** + **Library Search** (`#library-search-input`) across Classroom Library, Flashcards, Pyramids, and Quizzes.
+- **Why:** Unlock Ms. Lin's real multi-year textbook vocabulary directly inside Go3Monkeys while keeping navigation fast, focused by Study Year, and enjoyable with varied spoken coaching.
+- **Verified:** Node runtime integrity test confirmed **131 decks (2,716 flashcards)**, **17 pyramids**, **125 quizzes (933 questions)**, zero duplicate IDs, all `correctIndex` valid, and `localStorage` footprint of only 70 KB.
+
 ### 2026-12-29 — Curriculum Expansion Pack Across All 5 Levels & 4 Shelves (v27)
 - **What changed:** Audited Ms. Lin's private `materials/` workbooks (`M3_Newsletter`, `中文真棒 Books 1–4`, `M8/M9/M10`, `口語初級 1–10`, `部首2_人體`, `000_語法_00_量詞`, `高年級_金字塔`, `WWW_joke_謎語`, and `文化专题_正式版`) and created `curriculum-pack.js`, expanding built-in training material from **6 → 26 Flashcard Decks (184 cards)**, **5 → 17 Montessori Grammar Pyramids**, and **5 → 20 Randomized Quizzes (93 questions)** (filling Year 3 & Year 4 gaps completely and expanding Year 1, Year 2, and AP Chinese). Added automatic `localStorage` upgrade merge (`SCHEMA_VERSION = 3`) in `store.js` and added `curriculum-pack.js` to `index.html`, `sw.js`, `Dockerfile`, and `installer/Install-Go3Monkeys.ps1`.
 - **Why:** Give every Study Year (`Year 1`–`Year 4` + `AP`), every Character Shelf (`Momo`, `Bobo`, `Kiki`, `Ms. Lin`), and both kids and `ADULT-2027` learners rich, authentic classroom lessons out of the box without committing private files.

@@ -33,7 +33,7 @@ Check these off whenever you have 5 minutes — none of them block Classroom Stu
 
 ---
 
-## 2. Completed & Live (`v27` — 2026-12-29)
+## 2. Completed & Live (`v29` — 2026-12-29)
 
 - **Deployments:** Live on GitHub Pages (`https://carston-star.github.io/Go3Monkeys/`), Docker Desktop (`http://localhost:8080`), and GHCR (`ghcr.io/carston-star/go3monkeys:latest`).
 - **Landing & Student Experience:**
@@ -42,7 +42,7 @@ Check these off whenever you have 5 minutes — none of them block Classroom Stu
   - 4-way Language/Script toggle (`EN + 简体`, `EN + 繁體`, `简体`, `繁體`) with Chrome auto-translate protection (`translate="no"`) and zero English in pure Chinese modes.
   - Privacy-first Check-In: **🎒 Class Student** (private typed Class Code verified via RPC + 30-day device pass, shows ONLY your own previous login) & **🌍 Public Learner** (Email + 6-digit OTP verification).
   - **My Classroom Library** wooden bookshelf with ⭐ Gold Stars (100%) synced across PC/iPad/phone, read-only learner lock.
-  - **Word Flashcards (26 Decks / 184 Cards)**, **Montessori Grammar Pyramids (`语法金字塔`, 17 Pyramids)**, and **Randomized Monkey Quizzes (20 Quizzes / 93 Questions)** spanning **Year 1–Year 4 + AP Chinese** and all 4 Character Shelves (`Momo`, `Bobo`, `Kiki`, `Ms. Lin`), curated from Ms. Lin's real `materials/` workbooks (`M3`, `中文真棒 Books 1–4`, `M8–M10`, `口语初级`, `部首`, `量词`, `谜语`, `文化专题`).
+  - **Word Flashcards (131 Decks / 2,716 Cards)**, **Montessori Grammar Pyramids (`语法金字塔`, 17 Pyramids)**, and **Randomized Monkey Quizzes (125 Quizzes / 933 Questions)** spanning **Year 1–Year 4 + AP Chinese** and all 4 Character Shelves (`Momo`, `Bobo`, `Kiki`, `Ms. Lin`), extracted directly from Ms. Lin's real `materials/` workbooks (`中文真棒` Books 1–4 all 48 lessons, `M10 口語初級` 22 lessons, `M8` 26 units, `M3` 9 sets, plus Montessori Radicals/Measure Words/Riddles/AP decks) with **Study Year + All Years + Search** filtering and **45 varied non-repeating quiz coaching phrases + 2-chance Montessori retries**.
 - **Ms. Lin's Protected Teacher Dashboard:**
   - Entire Dashboard locked behind Ms. Lin's Supabase sign-in + header `🔒 Sign Out` button (stays unlocked offline on her personal laptop).
   - **☁️ Cloud Roster & Sync:** Synced Class Student Roster (with per-class filter & 1-click **Move Class** transferring both roster + Gold Stars/grades), **Verified Public Users** (Email ✅ + Last Checked In + Assign to Class), and **Manage Class Join Codes** (`BASIS-2026`, `WEEKEND-2026`, `ADULT-2027`, `TRAD-2026`, `AP-2026`) with **30-day expiry / +30 Days / Pause** controls.
