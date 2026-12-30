@@ -5,7 +5,7 @@ LABEL org.opencontainers.image.description="Elementary Chinese learning app, qui
 LABEL org.opencontainers.image.source="https://github.com/carston-star/Go3Monkeys"
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY index.html styles.css i18n.js names.js xlsx-reader.js supabase-client.js store.js script.js manifest.json sw.js icon.svg /usr/share/nginx/html/
+COPY index.html styles.css i18n.js names.js xlsx-reader.js supabase-client.js curriculum-pack.js store.js script.js manifest.json sw.js icon.svg /usr/share/nginx/html/
 
 EXPOSE 80
 

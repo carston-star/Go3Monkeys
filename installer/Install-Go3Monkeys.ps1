@@ -25,6 +25,7 @@ $filesToCopy = @(
     "names.js",
     "xlsx-reader.js",
     "supabase-client.js",
+    "curriculum-pack.js",
     "store.js",
     "script.js",
     "manifest.json",

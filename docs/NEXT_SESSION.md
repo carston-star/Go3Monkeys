@@ -33,7 +33,7 @@ Check these off whenever you have 5 minutes — none of them block Classroom Stu
 
 ---
 
-## 2. Completed & Live (`v26` — 2026-12-29)
+## 2. Completed & Live (`v27` — 2026-12-29)
 
 - **Deployments:** Live on GitHub Pages (`https://carston-star.github.io/Go3Monkeys/`), Docker Desktop (`http://localhost:8080`), and GHCR (`ghcr.io/carston-star/go3monkeys:latest`).
 - **Landing & Student Experience:**
@@ -42,7 +42,7 @@ Check these off whenever you have 5 minutes — none of them block Classroom Stu
   - 4-way Language/Script toggle (`EN + 简体`, `EN + 繁體`, `简体`, `繁體`) with Chrome auto-translate protection (`translate="no"`) and zero English in pure Chinese modes.
   - Privacy-first Check-In: **🎒 Class Student** (private typed Class Code verified via RPC + 30-day device pass, shows ONLY your own previous login) & **🌍 Public Learner** (Email + 6-digit OTP verification).
   - **My Classroom Library** wooden bookshelf with ⭐ Gold Stars (100%) synced across PC/iPad/phone, read-only learner lock.
-  - **Word Flashcards**, **Montessori Grammar Pyramids (`语法金字塔`)**, and **Randomized Monkey Quizzes** (including full 10-question Numbers 1–10 quiz).
+  - **Word Flashcards (26 Decks / 184 Cards)**, **Montessori Grammar Pyramids (`语法金字塔`, 17 Pyramids)**, and **Randomized Monkey Quizzes (20 Quizzes / 93 Questions)** spanning **Year 1–Year 4 + AP Chinese** and all 4 Character Shelves (`Momo`, `Bobo`, `Kiki`, `Ms. Lin`), curated from Ms. Lin's real `materials/` workbooks (`M3`, `中文真棒 Books 1–4`, `M8–M10`, `口语初级`, `部首`, `量词`, `谜语`, `文化专题`).
 - **Ms. Lin's Protected Teacher Dashboard:**
   - Entire Dashboard locked behind Ms. Lin's Supabase sign-in + header `🔒 Sign Out` button (stays unlocked offline on her personal laptop).
   - **☁️ Cloud Roster & Sync:** Synced Class Student Roster (with per-class filter & 1-click **Move Class** transferring both roster + Gold Stars/grades), **Verified Public Users** (Email ✅ + Last Checked In + Assign to Class), and **Manage Class Join Codes** (`BASIS-2026`, `WEEKEND-2026`, `ADULT-2027`, `TRAD-2026`, `AP-2026`) with **30-day expiry / +30 Days / Pause** controls.
@@ -56,7 +56,7 @@ Check these off whenever you have 5 minutes — none of them block Classroom Stu
 ## 3. Upcoming To-Do / Feature Backlog (Pick What You Want Next!)
 
 1. **In-App Guide Viewer Button (Like Daedalus):** Add a **📖 Guide / QRG** link in Ms. Lin's Dashboard (or top bar) so Ms. Lin and parents can open the User Guide & Quick Reference right inside Go3Monkeys — even offline.
-2. **Pre-Load Real Curated Starter Content from `materials/`:** Run a local script against Ms. Lin's 11,836-file `materials/` folder to deduplicate dated copies (skipping the old Photoshop folder) and build curated Flashcard Decks + Quizzes from her real workbooks (`M3_Newsletter`, `M8_筛选`, `中文真棒`, `Integrated`, `CP`, `部首`).
+2. **Auto-Import More Decks Directly from `materials/`:** Add a local script or more themed packs (e.g., `中文真棒` individual lessons 1–48, `口語初級` 11–23, `M3_美劳` craft vocab, or Taiwan Traditional textbooks) into Go3Monkeys.
 3. **AP Chinese Practice Studio (Updated Rubric):** 3-minute prep / 3-minute Cultural Presentation timer (3 Ps: Products, Practices, Perspectives) + 4×40-second Q&A simulator based on Ms. Lin's `AP Prompt_1 AP classroom 表格2026.10.19.xlsx`.
 4. **Measure Words (`量词`), Comic-Strip Story Builder & Riddles Corner:** Interactive modules drawn from Ms. Lin's 177 Measure Word PPTs, 547 Comic-Strip images, and Chinese riddles/jokes.
 5. **K–12 Grade-Specific One-Time Class Codes (Optional):** Quick preset generator in Ms. Lin's Dashboard to spin up `K2027`, `G1-2027` … `G12-2027` with 30-day or semester expiry in one click.

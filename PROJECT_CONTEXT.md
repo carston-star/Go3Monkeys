@@ -41,6 +41,11 @@ Students can practice flashcards, Montessori Grammar Pyramids (`语法金字塔`
 
 ## Decision Journal
 
+### 2026-12-29 — Curriculum Expansion Pack Across All 5 Levels & 4 Shelves (v27)
+- **What changed:** Audited Ms. Lin's private `materials/` workbooks (`M3_Newsletter`, `中文真棒 Books 1–4`, `M8/M9/M10`, `口語初級 1–10`, `部首2_人體`, `000_語法_00_量詞`, `高年級_金字塔`, `WWW_joke_謎語`, and `文化专题_正式版`) and created `curriculum-pack.js`, expanding built-in training material from **6 → 26 Flashcard Decks (184 cards)**, **5 → 17 Montessori Grammar Pyramids**, and **5 → 20 Randomized Quizzes (93 questions)** (filling Year 3 & Year 4 gaps completely and expanding Year 1, Year 2, and AP Chinese). Added automatic `localStorage` upgrade merge (`SCHEMA_VERSION = 3`) in `store.js` and added `curriculum-pack.js` to `index.html`, `sw.js`, `Dockerfile`, and `installer/Install-Go3Monkeys.ps1`.
+- **Why:** Give every Study Year (`Year 1`–`Year 4` + `AP`), every Character Shelf (`Momo`, `Bobo`, `Kiki`, `Ms. Lin`), and both kids and `ADULT-2027` learners rich, authentic classroom lessons out of the box without committing private files.
+- **Verified:** Node runtime integrity test verified 26 decks (184 flashcards), 17 grammar pyramids, 20 quizzes (93 questions), zero duplicate IDs, all valid `correctIndex` bounds, and clean upgrade merge from v2 `localStorage`.
+
 ### 2026-12-29 — Public Email OTP Authenticator, Private Expiring Class Codes, User Guides & Numbered Migrations (v26)
 - **What changed:**
   - Created numbered SQL migrations `001`–`003` in `supabase/migrations/` and `docs/MIGRATIONS_RUN.md` (newest first, matching Daedalus's conventions).

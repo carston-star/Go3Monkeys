@@ -4,7 +4,7 @@
 
 window.Go3Store = (function () {
   const STORAGE_KEY = "go3monkeys_app_data_v1";
-  const SCHEMA_VERSION = 2;
+  const SCHEMA_VERSION = 3;
 
   const STUDY_YEARS = [
     "Year 1 · Foundations",
@@ -156,6 +156,7 @@ window.Go3Store = (function () {
           { emoji: "🏮", hanzi: "天人合一", pinyin: "tiān rén hé yī", meaning: "Harmony between nature and humanity", hint: "4-character idiom (成语) — elevates AP essays & presentations!" },
         ],
       },
+      ...((window.Go3CurriculumPack && window.Go3CurriculumPack.EXTRA_DECKS) || []),
     ];
   }
 
@@ -225,6 +226,7 @@ window.Go3Store = (function () {
           { hanzi: "随着科技的发展，人工智能不仅提高了效率，也带来了新的挑战。", pinyin: "suí zhe kē jì de fā zhǎn, rén gōng zhì néng bù jǐn tí gāo le xiào lǜ, yě dài lái le xīn de tiǎo zhàn.", english: "With the development of technology, AI not only improves efficiency, but also brings new challenges." },
         ],
       },
+      ...((window.Go3CurriculumPack && window.Go3CurriculumPack.EXTRA_PYRAMIDS) || []),
     ];
   }
 
@@ -407,8 +409,8 @@ window.Go3Store = (function () {
             {
               id: "q-kf1",
               prompt: "Which food is traditionally eaten for Chinese New Year (春节)?",
-              hanzi: "饺子",
-              pinyin: "jiǎo zi",
+              hanzi: "",
+              pinyin: "",
               audioText: "饺子",
               options: ["饺子 (Dumplings)", "汉堡 (Burger)", "披萨 (Pizza)", "沙拉 (Salad)"],
               correctIndex: 0,
@@ -447,8 +449,8 @@ window.Go3Store = (function () {
             {
               id: "q-br1",
               prompt: "Which word means 'butterfly'?",
-              hanzi: "蝴蝶",
-              pinyin: "hú dié",
+              hanzi: "",
+              pinyin: "",
               audioText: "蝴蝶",
               options: ["青蛙 (qīng wā)", "蝴蝶 (hú dié)", "蚂蚁 (mǎ yǐ)", "蜗牛 (wō niú)"],
               correctIndex: 1,
@@ -492,8 +494,8 @@ window.Go3Store = (function () {
             {
               id: "q-ap1",
               prompt: "Which term means 'low-carbon lifestyle' (AP Global Challenges)?",
-              hanzi: "低碳生活",
-              pinyin: "dī tàn shēng huó",
+              hanzi: "",
+              pinyin: "",
               audioText: "低碳生活",
               options: ["课外活动", "低碳生活", "行动支付", "餐桌礼貌"],
               correctIndex: 1,
@@ -515,14 +517,15 @@ window.Go3Store = (function () {
             {
               id: "q-ap3",
               prompt: "Choose the best connector: ___科技的发展，网课越来越普及。",
-              hanzi: "随着",
-              pinyin: "suí zhe",
+              hanzi: "",
+              pinyin: "",
               audioText: "随着科技的发展，网课越来越普及",
               options: ["虽然 (Although)", "随着 (Along with / As)", "但是 (However)", "或者 (Or)"],
               correctIndex: 1,
             },
           ],
         },
+        ...((window.Go3CurriculumPack && window.Go3CurriculumPack.EXTRA_QUIZZES) || []),
       ],
       submissions: [
         {
@@ -706,6 +709,28 @@ window.Go3Store = (function () {
             const fullNumQuiz = freshSeed.quizzes.find((q) => q.id === "quiz-numbers-1");
             if (fullNumQuiz) parsed.quizzes[numQuizIdx] = fullNumQuiz;
           }
+          // Auto-merge newly added Curriculum Expansion Pack decks, pyramids & quizzes (preserving user data!)
+          const existingDeckIds = new Set(parsed.decks.map((d) => d.id));
+          freshSeed.decks.forEach((d) => {
+            if (!existingDeckIds.has(d.id)) {
+              parsed.decks.push(d);
+              existingDeckIds.add(d.id);
+            }
+          });
+          const existingPyrIds = new Set(parsed.pyramids.map((p) => p.id));
+          freshSeed.pyramids.forEach((p) => {
+            if (!existingPyrIds.has(p.id)) {
+              parsed.pyramids.push(p);
+              existingPyrIds.add(p.id);
+            }
+          });
+          const existingQuizIds = new Set(parsed.quizzes.map((q) => q.id));
+          freshSeed.quizzes.forEach((q) => {
+            if (!existingQuizIds.has(q.id)) {
+              parsed.quizzes.push(q);
+              existingQuizIds.add(q.id);
+            }
+          });
           parsed.settings = Object.assign(
             { tooEasyThreshold: 100, tooHardThreshold: 49, minAttemptsForFlag: 2, showApScores: true },
             parsed.settings || {}
