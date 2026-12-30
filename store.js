@@ -76,6 +76,26 @@ window.Go3Store = (function () {
         ],
       },
       {
+        id: "deck-y1-numbers",
+        title: "Year 1 · Numbers 1–10 (数字一到十)",
+        shelf: "momo",
+        studyYear: "Year 1 · Foundations",
+        series: "M1–M3 Early Foundations",
+        program: "Both Programs",
+        cards: [
+          { emoji: "1️⃣", hanzi: "一", pinyin: "yī", meaning: "One (1)", hint: "One single horizontal stroke!" },
+          { emoji: "2️⃣", hanzi: "二", pinyin: "èr", meaning: "Two (2)", hint: "Two horizontal strokes — top shorter, bottom longer." },
+          { emoji: "3️⃣", hanzi: "三", pinyin: "sān", meaning: "Three (3)", hint: "Three horizontal strokes stacked cleanly!" },
+          { emoji: "4️⃣", hanzi: "四", pinyin: "sì", meaning: "Four (4)", hint: "Looks like a window box with two little curtains inside." },
+          { emoji: "5️⃣", hanzi: "五", pinyin: "wǔ", meaning: "Five (5)", hint: "Four crisp strokes — practice counting with one hand!" },
+          { emoji: "6️⃣", hanzi: "六", pinyin: "liù", meaning: "Six (6)", hint: "Chinese hand sign for 6: thumb + pinky out (like 'hang loose' 🤙)!" },
+          { emoji: "7️⃣", hanzi: "七", pinyin: "qī", meaning: "Seven (7)", hint: "Chinese hand sign for 7: pinch thumb, index & middle fingers together!" },
+          { emoji: "8️⃣", hanzi: "八", pinyin: "bā", meaning: "Eight (8)", hint: "Lucky number in Chinese! Sounds like 发 (fā — prosper)." },
+          { emoji: "9️⃣", hanzi: "九", pinyin: "jiǔ", meaning: "Nine (9)", hint: "Chinese hand sign for 9: curl your index finger like a hook!" },
+          { emoji: "🔟", hanzi: "十", pinyin: "shí", meaning: "Ten (10)", hint: "Looks like a crisp plus sign (+) — cross two index fingers!" },
+        ],
+      },
+      {
         id: "deck-y2-radicals",
         title: "Year 2 · Montessori 虫 Radical Family (昆虫)",
         shelf: "bobo",
@@ -235,15 +255,15 @@ window.Go3Store = (function () {
             {
               id: "q-g1",
               prompt: "How do you say 'Hello' in Chinese?",
-              hanzi: "你好",
-              pinyin: "Nǐ hǎo",
+              hanzi: "",
+              pinyin: "",
               audioText: "你好",
               options: ["你好 (Nǐ hǎo)", "再见 (Zàijiàn)", "谢谢 (Xièxie)", "老师 (Lǎoshī)"],
               correctIndex: 0,
             },
             {
               id: "q-g2",
-              prompt: "What does 谢谢 (Xièxie) mean?",
+              prompt: "What does 谢谢 mean?",
               hanzi: "谢谢",
               pinyin: "Xièxie",
               audioText: "谢谢",
@@ -253,8 +273,8 @@ window.Go3Store = (function () {
             {
               id: "q-g3",
               prompt: "Which phrase means 'You're welcome'?",
-              hanzi: "不客气",
-              pinyin: "Bú kèqi",
+              hanzi: "",
+              pinyin: "",
               audioText: "不客气",
               options: ["对不起 (Duìbuqǐ)", "没关系 (Méi guānxi)", "不客气 (Bú kèqi)", "请坐 (Qǐng zuò)"],
               correctIndex: 2,
@@ -262,8 +282,8 @@ window.Go3Store = (function () {
             {
               id: "q-g4",
               prompt: "How do you say 'Teacher' in Chinese?",
-              hanzi: "老师",
-              pinyin: "Lǎoshī",
+              hanzi: "",
+              pinyin: "",
               audioText: "老师",
               options: ["学生 (Xuésheng)", "朋友 (Péngyou)", "老师 (Lǎoshī)", "同学 (Tóngxué)"],
               correctIndex: 2,
@@ -283,29 +303,92 @@ window.Go3Store = (function () {
           questions: [
             {
               id: "q-n1",
-              prompt: "Which character is the number 3?",
-              hanzi: "三",
-              pinyin: "Sān",
-              audioText: "三",
-              options: ["一 (Yī)", "二 (Èr)", "三 (Sān)", "十 (Shí)"],
-              correctIndex: 2,
+              prompt: "Which character is the number 1?",
+              hanzi: "",
+              pinyin: "",
+              audioText: "一",
+              options: ["一 (yī)", "二 (èr)", "三 (sān)", "十 (shí)"],
+              correctIndex: 0,
             },
             {
               id: "q-n2",
-              prompt: "What number is 七 (Qī)?",
+              prompt: "What number is 二?",
+              hanzi: "二",
+              pinyin: "èr",
+              audioText: "二",
+              options: ["1", "2", "3", "4"],
+              correctIndex: 1,
+            },
+            {
+              id: "q-n3",
+              prompt: "Which character is the number 3?",
+              hanzi: "",
+              pinyin: "",
+              audioText: "三",
+              options: ["一 (yī)", "二 (èr)", "三 (sān)", "五 (wǔ)"],
+              correctIndex: 2,
+            },
+            {
+              id: "q-n4",
+              prompt: "What number is 四?",
+              hanzi: "四",
+              pinyin: "sì",
+              audioText: "四",
+              options: ["2", "4", "6", "8"],
+              correctIndex: 1,
+            },
+            {
+              id: "q-n5",
+              prompt: "How do you write 5 in Chinese?",
+              hanzi: "",
+              pinyin: "",
+              audioText: "五",
+              options: ["四 (sì)", "五 (wǔ)", "六 (liù)", "九 (jiǔ)"],
+              correctIndex: 1,
+            },
+            {
+              id: "q-n6",
+              prompt: "What number is 六?",
+              hanzi: "六",
+              pinyin: "liù",
+              audioText: "六",
+              options: ["5", "6", "7", "8"],
+              correctIndex: 1,
+            },
+            {
+              id: "q-n7",
+              prompt: "What number is 七?",
               hanzi: "七",
-              pinyin: "Qī",
+              pinyin: "qī",
               audioText: "七",
               options: ["4", "6", "7", "9"],
               correctIndex: 2,
             },
             {
-              id: "q-n3",
+              id: "q-n8",
+              prompt: "Which lucky character is the number 8?",
+              hanzi: "",
+              pinyin: "",
+              audioText: "八",
+              options: ["六 (liù)", "七 (qī)", "八 (bā)", "九 (jiǔ)"],
+              correctIndex: 2,
+            },
+            {
+              id: "q-n9",
+              prompt: "What number is 九?",
+              hanzi: "九",
+              pinyin: "jiǔ",
+              audioText: "九",
+              options: ["3", "7", "9", "10"],
+              correctIndex: 2,
+            },
+            {
+              id: "q-n10",
               prompt: "How do you write 10 in Chinese?",
-              hanzi: "十",
-              pinyin: "Shí",
+              hanzi: "",
+              pinyin: "",
               audioText: "十",
-              options: ["八 (Bā)", "九 (Jiǔ)", "十 (Shí)", "四 (Sì)"],
+              options: ["八 (bā)", "九 (jiǔ)", "十 (shí)", "四 (sì)"],
               correctIndex: 2,
             },
           ],
@@ -605,7 +688,8 @@ window.Go3Store = (function () {
           if (!Array.isArray(parsed.pyramids) || parsed.pyramids.length === 0) {
             parsed.pyramids = createDefaultPyramids();
           }
-          // Keep default luggage icon accurate for existing cached decks
+          // Keep default luggage icon & Numbers 1-10 full 10-question set synced for existing browsers
+          const freshSeed = createSeedData();
           parsed.decks.forEach((d) => {
             if (d.id === "deck-y3-integrated" && Array.isArray(d.cards)) {
               d.cards.forEach((c) => {
@@ -613,6 +697,15 @@ window.Go3Store = (function () {
               });
             }
           });
+          if (!parsed.decks.some((d) => d.id === "deck-y1-numbers")) {
+            const numDeck = freshSeed.decks.find((d) => d.id === "deck-y1-numbers");
+            if (numDeck) parsed.decks.splice(1, 0, numDeck);
+          }
+          const numQuizIdx = parsed.quizzes.findIndex((q) => q.id === "quiz-numbers-1");
+          if (numQuizIdx >= 0 && parsed.quizzes[numQuizIdx].questions.length < 10) {
+            const fullNumQuiz = freshSeed.quizzes.find((q) => q.id === "quiz-numbers-1");
+            if (fullNumQuiz) parsed.quizzes[numQuizIdx] = fullNumQuiz;
+          }
           parsed.settings = Object.assign(
             { tooEasyThreshold: 100, tooHardThreshold: 49, minAttemptsForFlag: 2, showApScores: true },
             parsed.settings || {}
