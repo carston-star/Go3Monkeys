@@ -288,6 +288,7 @@ CREATE POLICY "visitors_teacher_delete"
 INSERT INTO public.classes (code, name, program) VALUES
   ('BASIS-2026', 'BASIS Pflugerville Chinese (Simplified)', 'BASIS · Simplified'),
   ('WEEKEND-2026', 'Weekend Chinese School', 'Weekend Class'),
+  ('ADULT-2027', 'Adult Chinese Class', 'Adult Class'),
   ('TRAD-2026', 'Traditional Chinese Program', 'Traditional Program'),
   ('AP-2026', 'AP Chinese Language & Culture', 'Both Programs')
 ON CONFLICT (code) DO NOTHING;

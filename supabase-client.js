@@ -41,6 +41,7 @@ window.Go3Cloud = (function () {
     return [
       { code: "BASIS-2026", name: "BASIS Pflugerville Chinese (Simplified)", program: "BASIS · Simplified" },
       { code: "WEEKEND-2026", name: "Weekend Chinese School", program: "Weekend Class" },
+      { code: "ADULT-2027", name: "Adult Chinese Class", program: "Adult Class" },
       { code: "TRAD-2026", name: "Traditional Chinese Program", program: "Traditional Program" },
       { code: "AP-2026", name: "AP Chinese Language & Culture", program: "Both Programs" },
     ];
