@@ -3674,6 +3674,11 @@ option.opt-status-progress {
 }
 
 .twgeo-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
   padding: 0.7rem 1rem;
   border-radius: 12px;
   font-size: 0.94rem;
@@ -3682,6 +3687,37 @@ option.opt-status-progress {
   border: 1.5px solid #cfe0f7;
   background: #f2f7ff;
   color: var(--basis-blue);
+}
+
+.btn-hint-navy {
+  background: var(--basis-blue);
+  color: #ffffff;
+  border: 2px solid var(--basis-blue);
+  font-weight: 800;
+}
+
+.btn-hint-navy:hover:not(:disabled) {
+  background: #0f3266;
+  border-color: #0f3266;
+}
+
+.twgeo-inline-hint-btn {
+  padding: 0.34rem 0.75rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--basis-blue);
+  background: var(--basis-blue);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.twgeo-inline-hint-btn:hover {
+  background: #0f3266;
+  transform: translateY(-1px);
 }
 
 .twgeo-feedback.tone-good {

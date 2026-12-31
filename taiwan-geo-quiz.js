@@ -11,32 +11,33 @@ window.Go3TaiwanGeoQuiz = (function () {
   // Coordinate system: Main Island spans x=[150..385], y=[24..534]; Offshore islands in top-left/west Strait boxes.
   const DIVISIONS = {
     // --- 6 SPECIAL MUNICIPALITIES (直辖市) + 3 PROVINCIAL CITIES (for clean map silhouette) ---
-    keelung: {
-      id: "keelung", kind: "city", region: "north", color: "#f97316",
-      en: "Keelung", hans: "基隆市", hant: "基隆市", pinyin: "Jīlóng Shì",
-      lx: 354, ly: 56,
-      path: "M 340,44 L 364,46 L 366,64 L 346,66 Z",
-      factEn: "Northern harbor city famous for Miaokou Night Market (庙口夜市).",
-      factHans: "台湾北部著名港口城市，以庙口夜市闻名。",
-      factHant: "台灣北部著名港口城市，以廟口夜市聞名。",
+    // IMPORTANT: new_taipei MUST render BEFORE taipei & keelung because New Taipei surrounds Taipei!
+    new_taipei: {
+      id: "new_taipei", kind: "municipality", region: "north", color: "#f26b5e",
+      en: "New Taipei City", hans: "新北市", hant: "新北市", pinyin: "Xīnběi Shì",
+      lx: 356, ly: 96,
+      path: "M 294,48 L 318,24 L 350,28 L 376,46 L 390,72 L 378,100 L 352,114 L 320,124 L 296,110 L 286,80 Z",
+      factEn: "Surrounds Taipei City! Famous for Jiufen Old Street (九份), Tamsui (淡水), Yehliu Geopark & Wulai Falls.",
+      factHans: "环绕台北市！著名景点有九份老街、淡水、野柳地质公园与乌来瀑布。",
+      factHant: "環繞台北市！著名景點有九份老街、淡水、野柳地質公園與烏來瀑布。",
     },
     taipei: {
       id: "taipei", kind: "municipality", region: "north", color: "#e03c2f", capital: true,
       en: "Taipei (Capital)", hans: "台北市（首都）", hant: "台北市（首都）", pinyin: "Táiběi Shì",
-      lx: 325, ly: 66,
-      path: "M 314,50 L 336,48 L 340,66 L 334,82 L 315,82 L 310,66 Z",
+      lx: 324, ly: 68,
+      path: "M 308,48 L 338,46 L 344,68 L 336,88 L 312,88 L 304,68 Z",
       factEn: "★ Capital of Taiwan! Home to Taipei 101, National Palace Museum, Lungshan Temple & Shilin Night Market.",
       factHans: "★ 台湾首都！拥有台北101、故宫博物院、龙山寺与士林夜市。",
       factHant: "★ 台灣首都！擁有台北101、故宮博物院、龍山寺與士林夜市。",
     },
-    new_taipei: {
-      id: "new_taipei", kind: "municipality", region: "north", color: "#f26b5e",
-      en: "New Taipei City", hans: "新北市", hant: "新北市", pinyin: "Xīnběi Shì",
-      lx: 332, ly: 102,
-      path: "M 294,48 L 318,28 L 344,32 L 368,46 L 386,68 L 376,94 L 352,108 L 320,122 L 296,110 L 288,82 Z",
-      factEn: "Surrounds Taipei City! Famous for Jiufen Old Street (九份), Tamsui (淡水), Yehliu Geopark & Wulai Falls.",
-      factHans: "环绕台北市！著名景点有九份老街、淡水、野柳地质公园与乌来瀑布。",
-      factHant: "環繞台北市！著名景點有九份老街、淡水、野柳地質公園與烏來瀑布。",
+    keelung: {
+      id: "keelung", kind: "city", region: "north", color: "#f97316",
+      en: "Keelung", hans: "基隆市", hant: "基隆市", pinyin: "Jīlóng Shì",
+      lx: 358, ly: 54,
+      path: "M 345,42 L 368,46 L 368,64 L 348,64 Z",
+      factEn: "Northern harbor city famous for Miaokou Night Market (庙口夜市).",
+      factHans: "台湾北部著名港口城市，以庙口夜市闻名。",
+      factHant: "台灣北部著名港口城市，以廟口夜市聞名。",
     },
     taoyuan: {
       id: "taoyuan", kind: "municipality", region: "northwest", color: "#f59e0b",
@@ -473,11 +474,25 @@ window.Go3TaiwanGeoQuiz = (function () {
     setFeedbackDefault();
   }
 
-  function setFeedback(text, tone = "info") {
+  function setFeedback(text, tone = "info", showInlineHintBtn = false) {
     const el = document.getElementById("twgeo-feedback");
     if (!el) return;
-    el.textContent = text;
     el.className = `twgeo-feedback tone-${tone}`;
+    el.innerHTML = "";
+    const span = document.createElement("span");
+    span.textContent = text;
+    el.appendChild(span);
+
+    if (showInlineHintBtn && !studyExploreMode) {
+      const pureZh = hostCallbacks.isPureChinese();
+      const s = hostCallbacks.scriptText;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "twgeo-inline-hint-btn";
+      btn.textContent = pureZh ? s("💡 显示提示", "💡 顯示提示") : "💡 Show Hint";
+      btn.addEventListener("click", () => showHint());
+      el.appendChild(btn);
+    }
   }
 
   function setFeedbackDefault() {
@@ -613,10 +628,11 @@ window.Go3TaiwanGeoQuiz = (function () {
       }
       const hintTxt = piece.hintEn
         ? (pureZh ? s(piece.hintHans, piece.hintHant) : piece.hintEn)
-        : (pureZh ? s("再试一次，或点“提示”按钮看看位置！", "再試一次，或點「提示」按鈕看看位置！") : "Almost! Try another spot — or tap 💡 Hint for a glow clue!");
+        : (pureZh ? s("再试一次，或点击右侧提示按钮！", "再試一次，或點擊右側提示按鈕！") : "Try another spot — or click Show Hint for a glow clue!");
       setFeedback(
         pureZh ? `🤔 差点儿就对了！${hintTxt}` : `🤔 Not quite there! ${hintTxt}`,
-        "retry"
+        "retry",
+        true
       );
       hostCallbacks.speak(s("差点儿就对了，再试一次！", "差點兒就對了，再試一次！"), true, "mslin");
     }
@@ -725,13 +741,13 @@ window.Go3TaiwanGeoQuiz = (function () {
     // Subtle High-Speed Rail corridor line in Cities mode!
     if (mode === "cities" && !studyExploreMode) {
       svgMarkup += `
-        <path d="${HSR_PATH}" fill="none" stroke="#ff6b35" stroke-width="2.5" stroke-dasharray="5 4" opacity="0.7" pointer-events="none" />
-        <text x="148" y="458" font-size="9.5" font-weight="800" fill="#c2410c" pointer-events="none">🚄 ${escapeHtml(hsrLegend)}</text>
+        <path d="${HSR_PATH}" fill="none" stroke="#ff6b35" stroke-width="2.5" stroke-dasharray="5 4" opacity="0.72" pointer-events="none" />
+        <text x="92" y="458" text-anchor="middle" font-size="9.5" font-weight="800" fill="#c2410c" pointer-events="none">🚄 ${escapeHtml(hsrLegend)}</text>
       `;
     }
 
     // Capital Star Marker on Taipei!
-    svgMarkup += `<text x="325" y="69" text-anchor="middle" font-size="13" font-weight="900" fill="#ffe066" stroke="#7c1d15" stroke-width="0.6" pointer-events="none">★</text>`;
+    svgMarkup += `<text x="324" y="72" text-anchor="middle" font-size="13" font-weight="900" fill="#ffe066" stroke="#7c1d15" stroke-width="0.6" pointer-events="none">★</text>`;
 
     // Labels for placed items (or all divisions in Study Mode!)
     if (studyExploreMode) {
