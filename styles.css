@@ -4348,6 +4348,18 @@ option.opt-status-progress {
   white-space: nowrap;
 }
 
+.btn-danger-outline {
+  color: var(--chinese-red);
+  border-color: #f4b8b4;
+  background: #ffffff;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: var(--chinese-red);
+  border-color: var(--chinese-red);
+  color: #ffffff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sun-rays,
   .cloud-1,

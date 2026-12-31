@@ -787,6 +787,60 @@ window.Go3Cloud = (function () {
     };
   }
 
+  async function removeStudentFromClass({ studentName, classCode, deleteSubmissions = true }) {
+    await refreshSessionIfNeeded();
+    if (!isTeacherSignedIn()) throw new Error("Sign in as Ms. Lin to remove students.");
+    const cleanName = (studentName || "").trim();
+    const code = normalizeClassCode(classCode);
+    if (!cleanName || !code) {
+      throw new Error("Missing student name or class code.");
+    }
+    const targetLower = cleanName.toLowerCase();
+
+    // 1. Delete all check-in rows for this student in this class
+    const stuRows = await apiRequest(
+      `/rest/v1/students?select=id,english_name&class_code=eq.${encodeURIComponent(code)}`,
+      { useAuth: true }
+    );
+    const matchingStuIds = (stuRows || [])
+      .filter((r) => (r.english_name || "").trim().toLowerCase() === targetLower)
+      .map((r) => r.id);
+
+    if (matchingStuIds.length > 0) {
+      await apiRequest(`/rest/v1/students?id=in.(${matchingStuIds.join(",")})`, {
+        method: "DELETE",
+        useAuth: true,
+        prefer: "return=minimal",
+      });
+    }
+
+    // 2. Optionally delete matching quiz submissions in this class so duplicate/test accounts don't linger
+    let removedSubmissions = 0;
+    if (deleteSubmissions) {
+      const subRows = await apiRequest(
+        `/rest/v1/quiz_submissions?select=id,student_name&class_code=eq.${encodeURIComponent(code)}`,
+        { useAuth: true }
+      );
+      const matchingSubIds = (subRows || [])
+        .filter((r) => (r.student_name || "").trim().toLowerCase() === targetLower)
+        .map((r) => r.id);
+
+      if (matchingSubIds.length > 0) {
+        await apiRequest(`/rest/v1/quiz_submissions?id=in.(${matchingSubIds.join(",")})`, {
+          method: "DELETE",
+          useAuth: true,
+          prefer: "return=minimal",
+        });
+        removedSubmissions = matchingSubIds.length;
+      }
+    }
+
+    return {
+      removedStudents: matchingStuIds.length,
+      removedSubmissions,
+    };
+  }
+
   async function assignVisitorToClass({ visitorId, visitorName, chineseName, toClassCode, removeVisitor = true }) {
     await refreshSessionIfNeeded();
     if (!isTeacherSignedIn()) throw new Error("Sign in as Ms. Lin to assign visitors.");
@@ -851,6 +905,7 @@ window.Go3Cloud = (function () {
     updateClassCodeStatus,
     publishQuizToCloud,
     moveStudentClass,
+    removeStudentFromClass,
     assignVisitorToClass,
     assignPublicUserToClass,
   };

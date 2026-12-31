@@ -274,7 +274,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v49 · Dec 31";
+  const APP_VERSION = "v50 · Dec 31";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -3341,6 +3341,13 @@
                   data-from-class="${escapeHtml(st.class_code)}"
                   disabled
                 >Move</button>
+                <button
+                  type="button"
+                  class="btn btn-white btn-xs btn-danger-outline roster-remove-btn"
+                  data-student-name="${escapeHtml(st.english_name)}"
+                  data-class-code="${escapeHtml(st.class_code)}"
+                  title="Remove ${escapeHtml(st.english_name)} from ${escapeHtml(st.class_code)}"
+                >🗑️ Remove</button>
               </div>
             </td>
           </tr>
@@ -5680,6 +5687,42 @@
     });
 
     cloudStudentsTbody.addEventListener("click", async (e) => {
+      // Handle Remove Student button
+      const remBtn = e.target.closest(".roster-remove-btn");
+      if (remBtn && !remBtn.disabled) {
+        const studentName = remBtn.dataset.studentName || "";
+        const classCode = remBtn.dataset.classCode || "";
+        if (!studentName || !classCode) return;
+        const ok = window.confirm(
+          `Remove "${studentName}" from ${classCode}?\n\nThis will delete their check-in records and quiz scores in ${classCode} from Supabase.`
+        );
+        if (!ok) return;
+
+        const statusEl = document.getElementById("cloud-sync-status");
+        remBtn.disabled = true;
+        remBtn.textContent = "Removing...";
+        try {
+          const res = await Cloud.removeStudentFromClass({
+            studentName,
+            classCode,
+            deleteSubmissions: true,
+          });
+          await loadCloudTeacherData();
+          if (statusEl) {
+            const subNote =
+              res.removedSubmissions > 0
+                ? ` and ${res.removedSubmissions} quiz score${res.removedSubmissions === 1 ? "" : "s"}`
+                : "";
+            statusEl.textContent = `Removed ${studentName} from ${classCode} (${res.removedStudents} check-in${res.removedStudents === 1 ? "" : "s"}${subNote}).`;
+          }
+        } catch (err) {
+          remBtn.disabled = false;
+          remBtn.textContent = "🗑️ Remove";
+          if (statusEl) statusEl.textContent = `Could not remove ${studentName}: ${err.message}`;
+        }
+        return;
+      }
+
       const btn = e.target.closest(".roster-move-btn");
       if (!btn || btn.disabled) return;
       const cell = btn.closest(".roster-move-cell");
