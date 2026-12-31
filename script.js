@@ -5,6 +5,7 @@
   const Store = window.Go3Store;
   const Xlsx = window.Go3Xlsx;
   const TaiwanMap = window.Go3TaiwanMap;
+  const TaiwanGeoQuiz = window.Go3TaiwanGeoQuiz;
 
   // 6 Classic Chinese Learning Proverbs (rotates automatically on every launch!)
   const PROVERB_IDX_KEY = "go3monkeys_proverb_idx";
@@ -273,7 +274,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v41 · Dec 30";
+  const APP_VERSION = "v42 · Dec 30";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -538,7 +539,9 @@
   let activeView = "gate"; // "gate" | "landing" | "classroom" | "dashboard"
   let activeStation = "library"; // "library" | "flashcards" | "pyramid" | "quizzes" | "taiwan"
   let activeTaiwanCategory = "all";
+  let activeTaiwanPane = "map"; // "map" | "geoquiz"
   let taiwanMapLoaded = false;
+  let taiwanGeoInitialized = false;
   let activeTab = "overview";
   let analyticsDiffFilter = "all";
   let soundEnabled = true;
@@ -1146,7 +1149,10 @@
     renderPyramid();
     renderStudentQuizSelector();
     renderClassroomLibrary();
-    if (activeStation === "taiwan") renderTaiwanExplorer();
+    if (activeStation === "taiwan") {
+      renderTaiwanExplorer();
+      if (TaiwanGeoQuiz && taiwanGeoInitialized) TaiwanGeoQuiz.refreshLanguage();
+    }
     if (quizRunItems.length > 0 && !document.getElementById("quiz-active-panel").classList.contains("hidden")) {
       renderActiveQuizQuestion();
     }
@@ -1249,6 +1255,32 @@
     Penghu: ["澎湖", "澎湖"],
     Taiwan: ["台湾", "台灣"],
   };
+
+  function setTaiwanPane(paneName) {
+    activeTaiwanPane = paneName === "geoquiz" ? "geoquiz" : "map";
+    document.querySelectorAll("#taiwan-subtabs [data-taiwan-pane]").forEach((btn) => {
+      const isAct = btn.dataset.taiwanPane === activeTaiwanPane;
+      btn.classList.toggle("active", isAct);
+      btn.setAttribute("aria-selected", String(isAct));
+    });
+    const mapPane = document.getElementById("taiwan-pane-map");
+    const geoPane = document.getElementById("taiwan-pane-geoquiz");
+    if (mapPane) mapPane.classList.toggle("hidden", activeTaiwanPane !== "map");
+    if (geoPane) geoPane.classList.toggle("hidden", activeTaiwanPane !== "geoquiz");
+
+    if (activeTaiwanPane === "geoquiz" && TaiwanGeoQuiz) {
+      if (!taiwanGeoInitialized) {
+        TaiwanGeoQuiz.init({
+          speak: (txt, force, charKey) => speakMandarin(txt, force, charKey || "mslin"),
+          isPureChinese: () => I18n.isPureChinese(),
+          scriptText: (hans, hant) => I18n.scriptText(hans, hant),
+        });
+        taiwanGeoInitialized = true;
+      } else {
+        TaiwanGeoQuiz.render();
+      }
+    }
+  }
 
   function renderTaiwanExplorer() {
     if (!TaiwanMap) return;
@@ -3913,6 +3945,20 @@
   const taiwanSearchInput = document.getElementById("taiwan-search-input");
   if (taiwanSearchInput) {
     taiwanSearchInput.addEventListener("input", () => renderTaiwanExplorer());
+  }
+
+  document.querySelectorAll("#taiwan-subtabs [data-taiwan-pane]").forEach((btn) => {
+    btn.addEventListener("click", () => setTaiwanPane(btn.dataset.taiwanPane));
+  });
+
+  const openTwMcqBtn = document.getElementById("twgeo-open-mcq-btn");
+  if (openTwMcqBtn) {
+    openTwMcqBtn.addEventListener("click", () => {
+      setStation("quizzes");
+      const targetId = Store.getQuizById("quiz-y1-taiwan-geo") ? "quiz-y1-taiwan-geo" : undefined;
+      renderStudentQuizSelector(targetId);
+      if (targetId) startStudentQuiz(targetId);
+    });
   }
 
   document.querySelectorAll("#classroom-buddy-pills [data-companion-pill]").forEach((btn) => {

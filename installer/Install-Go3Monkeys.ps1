@@ -28,6 +28,7 @@ $filesToCopy = @(
     "curriculum-pack.js",
     "curriculum-library.js",
     "taiwan-map-data.js",
+    "taiwan-geo-quiz.js",
     "store.js",
     "script.js",
     "manifest.json",

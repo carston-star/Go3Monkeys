@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=41">
+  <link rel="stylesheet" href="styles.css?v=42">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -1081,15 +1081,15 @@
             <span class="station-tab-title" data-i18n="stationPyrTitle">Grammar Pyramid</span>
             <span class="station-tab-sub" data-i18n="stationPyrSub">Build Sentences</span>
           </button>
+          <button type="button" class="station-tab" data-station="taiwan" role="tab">
+            <span class="station-tab-icon">🗺️</span>
+            <span class="station-tab-title" data-i18n="stationTaiwanTitle">Explore Taiwan</span>
+            <span class="station-tab-sub" data-i18n="stationTaiwanSub">Map &amp; Geo Puzzle</span>
+          </button>
           <button type="button" class="station-tab" data-station="quizzes" role="tab">
             <span class="station-tab-icon">🎯</span>
             <span class="station-tab-title" data-i18n="stationQuizTitle">Monkey Quizzes</span>
             <span class="station-tab-sub" data-i18n="stationQuizSub">Earn Binder Stars</span>
-          </button>
-          <button type="button" class="station-tab" data-station="taiwan" role="tab">
-            <span class="station-tab-icon">🗺️</span>
-            <span class="station-tab-title" data-i18n="stationTaiwanTitle">Explore Taiwan</span>
-            <span class="station-tab-sub" data-i18n="stationTaiwanSub">Map &amp; 85 Spots</span>
           </button>
         </div>
       </div>
@@ -1304,10 +1304,22 @@
     <section id="taiwan-explorer" class="section taiwan-section station-panel hidden" data-station-panel="taiwan">
       <div class="container">
         <div class="section-header">
-          <h2 data-i18n="taiwanTitle">Explore Taiwan · 台湾旅游活动地图</h2>
-          <p data-i18n="taiwanSub">Browse 85 curated study-abroad stops across Taipei, Jiufen, Yilan, Sun Moon Lake, Tainan, Kaohsiung &amp; Penghu — tap any spot to hear Ms. Lin pronounce it in Mandarin!</p>
+          <h2 data-i18n="taiwanTitle">Explore Taiwan · 台湾旅游与地理</h2>
+          <p data-i18n="taiwanSub">Browse 85 curated study-abroad stops across Taiwan, or play the Montessori Drag-and-Drop Taiwan Geography Challenge!</p>
         </div>
 
+        <!-- 2-Mode Switcher inside Explore Taiwan: Live Map & Spots vs. Montessori Geography Challenge -->
+        <div class="taiwan-subtabs" id="taiwan-subtabs" role="tablist" aria-label="Explore Taiwan Modes">
+          <button type="button" class="taiwan-subtab active" data-taiwan-pane="map" data-i18n="taiwanTabMap" role="tab" aria-selected="true">
+            🗺️ Live Map &amp; 85 Spots
+          </button>
+          <button type="button" class="taiwan-subtab" data-taiwan-pane="geoquiz" data-i18n="taiwanTabGeoQuiz" role="tab" aria-selected="false">
+            🧩 Montessori Geography Puzzle &amp; Counties
+          </button>
+        </div>
+
+        <!-- SUB-PANE A: Live Interactive Google Map & 85 Spots -->
+        <div id="taiwan-pane-map">
         <!-- Live Interactive Google My Map Embed -->
         <div class="taiwan-map-card">
           <div class="taiwan-map-toolbar">
@@ -1364,6 +1376,42 @@
 
         <!-- 85 Curated Taiwan Spot Cards -->
         <div id="taiwan-spots-grid" class="taiwan-spots-grid" aria-live="polite"></div>
+        </div> <!-- /#taiwan-pane-map -->
+
+        <!-- SUB-PANE B: Interactive Montessori Taiwan Geography Puzzle & County Challenge! -->
+        <div id="taiwan-pane-geoquiz" class="hidden">
+          <div class="twgeo-shell">
+            <div class="twgeo-toolbar">
+              <div class="path-pills" id="twgeo-mode-pills" role="group" aria-label="Choose Taiwan Geography Challenge Mode">
+                <button type="button" class="path-pill active" data-geo-mode="shapes" data-i18n="twgeoModeShapes">🌱 Shape Puzzle (K–2)</button>
+                <button type="button" class="path-pill" data-geo-mode="cities" data-i18n="twgeoModeCities">🏙️ Capital &amp; 6 Major Cities</button>
+                <button type="button" class="path-pill" data-geo-mode="counties" data-i18n="twgeoModeCounties">🗺️ All 13 Counties</button>
+                <button type="button" class="path-pill" data-geo-mode="landmarks" data-i18n="twgeoModeLandmarks">🏛️ Museums &amp; Landmarks</button>
+              </div>
+              <div class="twgeo-actions">
+                <span id="twgeo-progress-pill" class="taiwan-spot-count">0 / 6 placed</span>
+                <button type="button" id="twgeo-study-btn" class="btn btn-white btn-xs">👀 Study Map First</button>
+                <button type="button" id="twgeo-hint-btn" class="btn btn-sunny btn-xs" data-i18n="twgeoHintBtn">💡 Hint</button>
+                <button type="button" id="twgeo-reset-btn" class="btn btn-white btn-xs" data-i18n="twgeoResetBtn">🔄 Reset</button>
+                <button type="button" id="twgeo-open-mcq-btn" class="btn btn-coral btn-xs" data-i18n="twgeoOpenMcqBtn">🎯 Take Taiwan Quiz →</button>
+              </div>
+            </div>
+
+            <div id="twgeo-feedback" class="twgeo-feedback tone-info" aria-live="polite">
+              🌱 Montessori Shape Puzzle: Drag (or tap a piece, then tap the map) to snap all 6 colorful regions of Taiwan into place!
+            </div>
+
+            <div class="twgeo-board">
+              <div class="twgeo-map-stage">
+                <svg id="twgeo-svg-map" class="twgeo-svg-map" viewBox="0 0 420 560" role="img" aria-label="Interactive Montessori Map of Taiwan"></svg>
+              </div>
+              <div class="twgeo-tray-panel">
+                <div class="twgeo-tray-head" data-i18n="twgeoTrayHead">✋ Drag onto Taiwan (or Tap Piece → Tap Map):</div>
+                <div id="twgeo-tray" class="twgeo-tray"></div>
+              </div>
+            </div>
+          </div>
+        </div> <!-- /#taiwan-pane-geoquiz -->
       </div>
     </section>
   </main>
@@ -2086,16 +2134,17 @@
     </div>
   </footer>
 
-  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v41 · Dec 30</div>
+  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v42 · Dec 30</div>
 
-  <script src="i18n.js?v=41"></script>
-  <script src="names.js?v=41"></script>
-  <script src="xlsx-reader.js?v=41"></script>
-  <script src="supabase-client.js?v=41"></script>
-  <script src="curriculum-pack.js?v=41"></script>
-  <script src="curriculum-library.js?v=41"></script>
-  <script src="taiwan-map-data.js?v=41"></script>
-  <script src="store.js?v=41"></script>
-  <script src="script.js?v=41"></script>
+  <script src="i18n.js?v=42"></script>
+  <script src="names.js?v=42"></script>
+  <script src="xlsx-reader.js?v=42"></script>
+  <script src="supabase-client.js?v=42"></script>
+  <script src="curriculum-pack.js?v=42"></script>
+  <script src="curriculum-library.js?v=42"></script>
+  <script src="taiwan-map-data.js?v=42"></script>
+  <script src="taiwan-geo-quiz.js?v=42"></script>
+  <script src="store.js?v=42"></script>
+  <script src="script.js?v=42"></script>
 </body>
 </html>

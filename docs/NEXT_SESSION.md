@@ -33,10 +33,10 @@ Check these off whenever you have 5 minutes — none of them block Classroom Stu
 
 ---
 
-## 2. Completed & Live (`v41 · Dec 30`)
+## 2. Completed & Live (`v42 · Dec 30`)
 
-- **Live Build:** **`v41 · Dec 30`**, live on GitHub Pages (`https://carston-star.github.io/Go3Monkeys/`), Docker Desktop (`http://localhost:8080`), and GHCR (`ghcr.io/carston-star/go3monkeys:latest`). Always-visible version pill in bottom-right corner.
-- **Bonus Feature — 🗺️ Explore Taiwan (`v40–v41`):** 5th Classroom Station featuring the clean public **Taiwan Public Guide** Google My Map (`mid=11bamb9ECejmFQJzQkDv2gJcGjsEVPMc`, 4 public layers only, owner header bar cleanly hidden via `&noprof=1` + CSS crop) + an offline-capable **85-Spot Interactive Activity Guide** with Simplified/Traditional Chinese names, Pinyin, Ms. Lin `🔊 Listen` pronunciation, category filters, search, `📍 Directions` links, and 4 spoken Taiwan travel survival phrases.
+- **Live Build:** **`v42 · Dec 30`**, live on GitHub Pages (`https://carston-star.github.io/Go3Monkeys/`), Docker Desktop (`http://localhost:8080`), and GHCR (`ghcr.io/carston-star/go3monkeys:latest`). Always-visible version pill in bottom-right corner.
+- **🗺️ Explore Taiwan & Montessori Geography Challenge (`v40–v42`):** Positioned right before Monkey Quizzes; features the clean public **Taiwan Public Guide** Google My Map (`mid=11bamb9ECejmFQJzQkDv2gJcGjsEVPMc`, 4 public layers, owner bar hidden), an offline **85-Spot Mandarin Activity Guide** with Ms. Lin audio & directions, AND a 4-mode interactive **Montessori SVG Taiwan Geography Challenge** (`taiwan-geo-quiz.js`: 🌱 K–2 Shape Puzzle, 🏙️ Capital & 6 Major Cities, 🗺️ All 13 Counties, 🏛️ Museums & Landmarks — Drag-and-Drop + Tap-to-Place + Study Mode + 💡 Hint), paired with **2 Taiwan Geography & Museums Monkey Quizzes** (`139 Decks / 2,818 Cards`, `21 Pyramids`, `133 Quizzes / 981 Questions`).
 - **Landing & Student Experience:**
   - Animated Chinese Schoolhouse Entrance Gate (`林老师中文学校`) with 6 rotating learning proverbs (with audio), door-open zoom transition, and a calm `1.1s` pause before Ms. Lin speaks.
   - Animated Ms. Lin (glasses, red/gold bow barrette, subtle purple hair highlight) + 3 Monkeys (Momo, Bobo, Kiki) with distinct Mandarin-only voices (Cantonese voices blocked on phones).

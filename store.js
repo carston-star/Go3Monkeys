@@ -4,7 +4,7 @@
 
 window.Go3Store = (function () {
   const STORAGE_KEY = "go3monkeys_app_data_v1";
-  const SCHEMA_VERSION = 4;
+  const SCHEMA_VERSION = 5;
 
   const STUDY_YEARS = [
     "Year 1 · Foundations",

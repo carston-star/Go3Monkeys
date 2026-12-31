@@ -3615,6 +3615,290 @@ option.opt-status-progress {
   }
 }
 
+/* Taiwan Sub-Tabs & Montessori Taiwan Geography Puzzle Challenge */
+.taiwan-subtabs {
+  display: flex;
+  justify-content: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.15rem;
+}
+
+.taiwan-subtab {
+  padding: 0.65rem 1.25rem;
+  border-radius: 999px;
+  border: 2px solid #cbd9ee;
+  background: #ffffff;
+  color: var(--basis-blue);
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.taiwan-subtab:hover {
+  border-color: var(--basis-blue);
+  background: #f2f7ff;
+}
+
+.taiwan-subtab.active {
+  background: var(--basis-blue);
+  color: #ffffff;
+  border-color: var(--basis-blue);
+  box-shadow: 0 6px 16px rgba(21, 66, 133, 0.22);
+}
+
+.twgeo-shell {
+  background: #ffffff;
+  border: 2px solid #d5e2f5;
+  border-radius: 20px;
+  padding: 1.1rem 1.25rem 1.35rem;
+  box-shadow: 0 12px 30px rgba(21, 66, 133, 0.08);
+}
+
+.twgeo-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+}
+
+.twgeo-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.twgeo-feedback {
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  font-size: 0.94rem;
+  font-weight: 800;
+  margin-bottom: 1rem;
+  border: 1.5px solid #cfe0f7;
+  background: #f2f7ff;
+  color: var(--basis-blue);
+}
+
+.twgeo-feedback.tone-good {
+  background: #ecfdf3;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.twgeo-feedback.tone-retry {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #9a3412;
+}
+
+.twgeo-feedback.tone-win {
+  background: linear-gradient(90deg, #fff8d6 0%, #ecfdf3 100%);
+  border-color: #f5b82e;
+  color: #713f12;
+}
+
+.twgeo-board {
+  display: grid;
+  grid-template-columns: minmax(300px, 470px) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.twgeo-map-stage {
+  background: #eef6fd;
+  border: 2px solid #c9dff5;
+  border-radius: 18px;
+  padding: 0.5rem;
+}
+
+.twgeo-svg-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 620px;
+  user-select: none;
+}
+
+.twgeo-poly {
+  transition: fill 0.16s ease, stroke 0.16s ease, filter 0.16s ease;
+}
+
+.twgeo-poly.is-target,
+.twgeo-poly.is-study {
+  cursor: pointer;
+}
+
+.twgeo-poly.is-target:hover,
+.twgeo-poly.is-dragover {
+  fill: #fff1b8;
+  stroke: #d97706;
+  stroke-width: 2.8;
+}
+
+.twgeo-poly.is-study:hover {
+  filter: brightness(1.1);
+}
+
+.twgeo-poly.is-hinted {
+  animation: twgeoHintPulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes twgeoHintPulse {
+  from { fill: #fef08a; stroke: #d97706; }
+  to { fill: #fde047; stroke: #c8231c; }
+}
+
+.twgeo-shake {
+  animation: twgeoShake 0.36s ease;
+}
+
+@keyframes twgeoShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.twgeo-tray-panel {
+  background: #fbf7ef;
+  border: 2px solid #e6d5b5;
+  border-radius: 18px;
+  padding: 0.9rem 1rem 1rem;
+}
+
+.twgeo-tray-head {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #6b4410;
+  margin-bottom: 0.7rem;
+}
+
+.twgeo-tray {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 0.6rem;
+}
+
+.twgeo-piece-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-align: left;
+  background: #ffffff;
+  border: 2px solid #dfd0b4;
+  border-radius: 14px;
+  padding: 0.55rem 0.7rem;
+  cursor: grab;
+  font-family: inherit;
+  box-shadow: 0 4px 10px rgba(80, 50, 10, 0.06);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.twgeo-piece-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--basis-blue);
+  box-shadow: 0 8px 16px rgba(21, 66, 133, 0.12);
+}
+
+.twgeo-piece-tile.is-selected {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+}
+
+.twgeo-piece-tile.is-placed {
+  opacity: 0.55;
+  background: #f0fdf4;
+  border-color: #86efac;
+  cursor: default;
+  box-shadow: none;
+}
+
+.twgeo-mini-shape {
+  width: 38px;
+  height: 52px;
+  flex-shrink: 0;
+  background: #eef6fd;
+  border-radius: 8px;
+  border: 1px solid #d5e6f7;
+}
+
+.twgeo-piece-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.twgeo-piece-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.twgeo-piece-zh {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.twgeo-piece-py {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--chinese-red);
+}
+
+.twgeo-piece-en {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--basis-blue);
+}
+
+.twgeo-piece-status {
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.twgeo-study-card {
+  grid-column: 1 / -1;
+  background: #ffffff;
+  border: 1.5px solid #e2d4b7;
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+}
+
+.twgeo-study-card h4 {
+  margin: 0 0 0.65rem;
+  color: var(--basis-blue);
+}
+
+.twgeo-study-card ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 920px) {
+  .twgeo-board {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sun-rays,
   .cloud-1,
