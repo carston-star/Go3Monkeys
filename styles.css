@@ -660,10 +660,45 @@ body.lang-pure-zh .en-only {
 }
 
 .classroom-student-plate {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.classroom-title-label {
+  justify-self: start;
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: var(--basis-blue);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.welcome-name-center {
+  justify-self: center;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.7rem;
   flex-wrap: wrap;
+}
+
+.classroom-student-plate .welcome-name-actions {
+  justify-self: end;
+}
+
+@media (max-width: 860px) {
+  .classroom-student-plate {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 0.6rem;
+  }
+  .classroom-title-label,
+  .classroom-student-plate .welcome-name-actions {
+    justify-self: center;
+  }
 }
 
 .mini-cast-dock {
