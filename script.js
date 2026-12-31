@@ -274,7 +274,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v45 · Dec 30";
+  const APP_VERSION = "v46 · Dec 31";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -762,11 +762,172 @@
     return { voice: pool[idx], matchedGender: false };
   }
 
+  // =========================================================
+  // 2B. LIVE WAVE / DOCK-MAGNIFICATION CHARACTER READING TRACKER
+  // =========================================================
+  let activeWaveState = null;
+
+  function stopReadingWave() {
+    if (!activeWaveState) return;
+    const { el, container, timers, origText } = activeWaveState;
+    (timers || []).forEach((t) => clearTimeout(t));
+    if (container) container.classList.remove("is-speaking");
+    if (el && el.dataset.ttsWrapped === "1") {
+      // Only restore plain text if the wrapped spans are still inside el
+      if (el.querySelector(".tts-char")) {
+        el.textContent = origText;
+      }
+      delete el.dataset.ttsWrapped;
+      el.classList.remove("tts-reading-active");
+    }
+    activeWaveState = null;
+  }
+
+  function normalizeTtsMatch(str) {
+    return String(str || "")
+      .replace(/[\s，。！？、,.!?；;：:"'“”‘’（）()·\-🔊]/g, "")
+      .trim();
+  }
+
+  function resolveAutoHighlightEl(spokenText) {
+    const cleanSpoken = normalizeTtsMatch(spokenText);
+    if (!cleanSpoken) return null;
+
+    const candidates = [];
+    if (activeView === "gate") {
+      candidates.push(document.getElementById("gate-proverb-zh"));
+    } else if (activeView === "landing") {
+      candidates.push(document.getElementById("speech-hanzi"));
+    } else if (activeView === "classroom") {
+      if (activeStation === "flashcards") {
+        candidates.push(document.getElementById("card-hanzi"));
+      } else if (activeStation === "quizzes") {
+        candidates.push(document.getElementById("quiz-question-hanzi"));
+      } else if (activeStation === "pyramid") {
+        document.querySelectorAll("#pyramid-tiers .pyramid-tier-hanzi").forEach((el) => candidates.push(el));
+      } else if (activeStation === "taiwan") {
+        document.querySelectorAll("#taiwan-phrases-row .taiwan-phrase-zh, #taiwan-spots-grid .taiwan-spot-zh").forEach((el) => candidates.push(el));
+      }
+    }
+
+    for (const el of candidates) {
+      if (!el || el.offsetParent === null) continue;
+      const cleanEl = normalizeTtsMatch(el.textContent);
+      if (!cleanEl) continue;
+      if (cleanEl === cleanSpoken || cleanEl.includes(cleanSpoken) || cleanSpoken.includes(cleanEl)) {
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function startReadingWave(el, spokenText, rate = 0.9) {
+    stopReadingWave();
+    if (!el) return null;
+
+    const origText = el.textContent || "";
+    const chars = Array.from(origText);
+    if (chars.length === 0) return null;
+
+    const container = el.closest(
+      ".speech-banner, .gate-proverb-card, .flashcard, .quiz-question-card, .pyramid-tier-btn, .taiwan-phrase-btn, .taiwan-spot-card"
+    );
+
+    // Build per-character spans for the smooth Dock-magnification / sand-burrow wave!
+    const frag = document.createDocumentFragment();
+    const spans = chars.map((ch) => {
+      const sp = document.createElement("span");
+      const isSpace = /\s/.test(ch);
+      sp.className = isSpace ? "tts-char tts-space" : "tts-char";
+      sp.textContent = isSpace ? "\u00A0" : ch;
+      frag.appendChild(sp);
+      return sp;
+    });
+
+    el.textContent = "";
+    el.appendChild(frag);
+    el.dataset.ttsWrapped = "1";
+    el.classList.add("tts-reading-active");
+    if (container) container.classList.add("is-speaking");
+
+    // Compute starting offset if spokenText is a suffix/substring of origText (e.g. Beat 2 "你叫什么名字？")
+    let startOffset = 0;
+    const cleanOrig = origText;
+    const cleanSub = String(spokenText || "").trim();
+    if (cleanSub && cleanOrig.includes(cleanSub)) {
+      startOffset = cleanOrig.indexOf(cleanSub);
+    }
+    const endOffset = cleanSub && cleanOrig.includes(cleanSub)
+      ? Math.min(chars.length, startOffset + Array.from(cleanSub).length)
+      : chars.length;
+
+    const state = {
+      el,
+      container,
+      spans,
+      origText,
+      timers: [],
+      usingBoundary: false,
+      startOffset,
+    };
+    activeWaveState = state;
+
+    const paintWaveAt = (activeIdx) => {
+      if (activeWaveState !== state) return;
+      for (let i = 0; i < spans.length; i++) {
+        const sp = spans[i];
+        sp.classList.remove("tts-peak", "tts-near", "tts-edge", "tts-read");
+        const dist = Math.abs(i - activeIdx);
+        if (dist === 0) sp.classList.add("tts-peak");
+        else if (dist === 1) sp.classList.add("tts-near");
+        else if (dist === 2) sp.classList.add("tts-edge");
+        else if (i < activeIdx && i >= startOffset) sp.classList.add("tts-read");
+      }
+    };
+
+    // Weighted timing fallback tuned to Mandarin neural TTS cadence (pauses naturally on commas/periods!)
+    const baseMs = Math.round(230 / Math.max(0.7, rate || 0.9));
+    let elapsed = 40;
+    for (let i = startOffset; i < endOffset; i++) {
+      const ch = chars[i];
+      const isPunct = /[，。！？、,.!?；;：:…—]/.test(ch);
+      const isSpace = /\s/.test(ch);
+      if (!isPunct && !isSpace) {
+        const idx = i;
+        const tid = setTimeout(() => {
+          if (activeWaveState === state && !state.usingBoundary) {
+            paintWaveAt(idx);
+          }
+        }, elapsed);
+        state.timers.push(tid);
+      }
+      if (/[。！？!?]/.test(ch)) elapsed += Math.round(baseMs * 1.45);
+      else if (/[，、,；;：:]/.test(ch)) elapsed += Math.round(baseMs * 1.05);
+      else if (isSpace) elapsed += Math.round(baseMs * 0.2);
+      else if (/[A-Za-z0-9]/.test(ch)) elapsed += Math.round(baseMs * 0.5);
+      else elapsed += baseMs;
+    }
+
+    return {
+      onBoundary: (charIndex) => {
+        if (activeWaveState !== state || typeof charIndex !== "number") return;
+        state.usingBoundary = true;
+        const mapped = Math.min(spans.length - 1, Math.max(0, startOffset + charIndex));
+        paintWaveAt(mapped);
+      },
+      finish: () => {
+        if (activeWaveState === state) stopReadingWave();
+      },
+    };
+  }
+
   function speakMandarin(text, force = false, charKey = "mslin", callbacks = {}) {
     if ((!soundEnabled && !force) || !text || !("speechSynthesis" in window)) {
       if (callbacks.onBlocked) callbacks.onBlocked();
       return;
     }
+    stopReadingWave();
+
     const profile = characterVoiceProfiles[charKey] || characterVoiceProfiles.mslin;
     const { voice, matchedGender } = pickVoiceForCharacter(charKey);
 
@@ -782,15 +943,30 @@
     utterance.pitch = matchedGender ? profile.pitch : profile.fallbackPitch;
     utterance.rate = Math.min(1.2, Math.max(0.72, (matchedGender ? profile.rate : profile.fallbackRate) + paceDelta));
 
+    const highlightTarget = callbacks.highlightEl || resolveAutoHighlightEl(text);
+    let waveHandle = null;
+
     let started = false;
     utterance.onstart = () => {
       started = true;
+      if (highlightTarget) {
+        waveHandle = startReadingWave(highlightTarget, text, utterance.rate);
+      }
       if (callbacks.onStart) callbacks.onStart();
     };
+    utterance.onboundary = (ev) => {
+      if (waveHandle && ev && typeof ev.charIndex === "number") {
+        waveHandle.onBoundary(ev.charIndex);
+      }
+    };
     utterance.onend = () => {
+      if (waveHandle) waveHandle.finish();
+      else stopReadingWave();
       if (callbacks.onEnd) callbacks.onEnd();
     };
     utterance.onerror = () => {
+      if (waveHandle) waveHandle.finish();
+      else stopReadingWave();
       if (!started && callbacks.onBlocked) callbacks.onBlocked();
     };
 
@@ -1167,6 +1343,7 @@
   }
 
   function setView(viewName) {
+    stopReadingWave();
     if (classroomTransitionTimer) {
       clearTimeout(classroomTransitionTimer);
       classroomTransitionTimer = null;
@@ -1606,6 +1783,7 @@
   // 4. ANIMATED CLASSROOM STAGE INTERACTIONS
   // =========================================================
   function renderSpeechBanner(lineObj) {
+    stopReadingWave();
     lastLineObj = lineObj;
     const mode = I18n.getMode();
     const speaker =
@@ -3837,8 +4015,33 @@
   if (landingGoClassBtn) {
     landingGoClassBtn.addEventListener("click", () => {
       if (!activeLibraryStudent) return;
+      // Already greeted on the Landing page! Go straight into the Classroom with zero redundant flash!
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      stopReadingWave();
       const cn = getStudentChineseInfo(activeLibraryStudent);
-      welcomeAndEnterClassroom(activeLibraryStudent, cn.isCustom ? cn.hanzi : undefined, activeClassCode);
+      if (Cloud && activeLibraryStudent) {
+        if (activeClassCode) {
+          Cloud.recordCheckIn({
+            classCode: activeClassCode,
+            englishName: activeLibraryStudent,
+            chineseName: cn.hanzi || "",
+            pinyin: cn.pinyin || "",
+            studyYear: selectedStudyYear,
+            learnerPace: selectedPace,
+            companion: selectedCompanion,
+            langMode: I18n.getMode(),
+          });
+          syncStudentLibraryFromCloud();
+        } else if (Cloud.isPublicSignedIn()) {
+          Cloud.upsertPublicUserProfile({
+            displayName: activeLibraryStudent,
+            chineseName: cn.hanzi || "",
+            action: "verified_check_in",
+            incrementCheckIn: true,
+          });
+        }
+      }
+      setView("classroom");
     });
   }
 
@@ -3917,7 +4120,10 @@
   document.getElementById("sound-toggle-btn").addEventListener("click", () => {
     soundEnabled = !soundEnabled;
     updateSoundButtonLabel();
-    if (!soundEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (!soundEnabled && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      stopReadingWave();
+    }
   });
 
   // Learning Path Pills (Study Year + 4 Character Shelves + Learner Pace)
