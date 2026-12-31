@@ -749,6 +749,21 @@ window.Go3TaiwanGeoQuiz = (function () {
     // Capital Star Marker on Taipei!
     svgMarkup += `<text x="324" y="72" text-anchor="middle" font-size="13" font-weight="900" fill="#ffe066" stroke="#7c1d15" stroke-width="0.6" pointer-events="none">★</text>`;
 
+    // Unmistakable pulsing gold target beacon ring on top of any hinted region!
+    if (hintedTargetId && !studyExploreMode) {
+      const hPos = mode === "shapes"
+        ? SHAPE_REGIONS.find((r) => r.id === hintedTargetId)
+        : DIVISIONS[hintedTargetId];
+      if (hPos) {
+        svgMarkup += `
+          <g class="twgeo-hint-beacon" pointer-events="none">
+            <circle cx="${hPos.lx}" cy="${hPos.ly}" r="24" fill="rgba(250, 204, 21, 0.25)" stroke="#d97706" stroke-width="3" />
+            <circle cx="${hPos.lx}" cy="${hPos.ly}" r="14" fill="none" stroke="#c8231c" stroke-width="2.5" stroke-dasharray="4 3" />
+          </g>
+        `;
+      }
+    }
+
     // Labels for placed items (or all divisions in Study Mode!)
     if (studyExploreMode) {
       Object.values(DIVISIONS).forEach((div) => {

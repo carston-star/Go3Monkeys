@@ -3749,7 +3749,16 @@ option.opt-status-progress {
   background: #eef6fd;
   border: 2px solid #c9dff5;
   border-radius: 18px;
-  padding: 0.5rem;
+  padding: 0.6rem;
+}
+
+.twgeo-map-quickbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
 }
 
 .twgeo-svg-map {
@@ -3787,6 +3796,17 @@ option.opt-status-progress {
 @keyframes twgeoHintPulse {
   from { fill: #fef08a; stroke: #d97706; }
   to { fill: #fde047; stroke: #c8231c; }
+}
+
+.twgeo-hint-beacon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twgeoBeaconPulse 0.85s ease-in-out infinite alternate;
+}
+
+@keyframes twgeoBeaconPulse {
+  from { transform: scale(0.88); opacity: 0.72; }
+  to { transform: scale(1.22); opacity: 1; }
 }
 
 .twgeo-shake {
