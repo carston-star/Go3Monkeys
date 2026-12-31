@@ -274,7 +274,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v46 · Dec 31";
+  const APP_VERSION = "v47 · Dec 31";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -872,16 +872,58 @@
     };
     activeWaveState = state;
 
+    // Ms. Lin's Pedagogical Rule:
+    // 1) Schoolhouse Entrance Gate Proverb (#gate-proverb-zh) keeps full Dock Magnification wave so newcomers see how highlighting works.
+    // 2) Everywhere else (including Ms. Lin's greeting, Flashcards, Pyramids, Quizzes, Taiwan spots):
+    //    - Words / clauses of <= 4 characters (e.g. 你好, 畢海濤, 谢谢, 洗手间) get full Dock Magnification!
+    //    - Longer phrases of > 4 characters (e.g. 欢迎回到林老师的中文教室!) get a clean moving underscore only!
+    const isGateProverb = el.id === "gate-proverb-zh";
+    const segIdByIdx = new Array(chars.length).fill(-1);
+    const segModeByIdx = new Array(chars.length).fill("underline");
+    const isDelim = (ch) => /[，。！？、,.!?；;：:…—·\s]/.test(ch);
+
+    let segCounter = 0;
+    let idxCursor = 0;
+    while (idxCursor < chars.length) {
+      if (isDelim(chars[idxCursor])) {
+        idxCursor += 1;
+        continue;
+      }
+      const segStart = idxCursor;
+      while (idxCursor < chars.length && !isDelim(chars[idxCursor])) {
+        idxCursor += 1;
+      }
+      const segEnd = idxCursor;
+      const segLen = segEnd - segStart;
+      // Allow Dock Magnification on School Gate proverb, OR any word/clause <= 4 chars (or single short Latin first name after 你好)
+      const isLatinWord = /^[A-Za-z\-']+$/.test(chars.slice(segStart, segEnd).join(""));
+      const useDock = isGateProverb || segLen <= 4 || (isLatinWord && segStart > 0 && segStart <= 5);
+      const segMode = useDock ? "dock" : "underline";
+      for (let k = segStart; k < segEnd; k++) {
+        segIdByIdx[k] = segCounter;
+        segModeByIdx[k] = segMode;
+      }
+      segCounter += 1;
+    }
+
     const paintWaveAt = (activeIdx) => {
       if (activeWaveState !== state) return;
+      const activeMode = segModeByIdx[activeIdx] || "underline";
+      const activeSeg = segIdByIdx[activeIdx];
+
       for (let i = 0; i < spans.length; i++) {
         const sp = spans[i];
-        sp.classList.remove("tts-peak", "tts-near", "tts-edge", "tts-read");
-        const dist = Math.abs(i - activeIdx);
-        if (dist === 0) sp.classList.add("tts-peak");
-        else if (dist === 1) sp.classList.add("tts-near");
-        else if (dist === 2) sp.classList.add("tts-edge");
-        else if (i < activeIdx && i >= startOffset) sp.classList.add("tts-read");
+        sp.classList.remove("tts-peak", "tts-near", "tts-edge", "tts-read", "tts-under-peak");
+        if (i === activeIdx) {
+          sp.classList.add(activeMode === "dock" ? "tts-peak" : "tts-under-peak");
+        } else if (activeMode === "dock" && (isGateProverb || segIdByIdx[i] === activeSeg)) {
+          const dist = Math.abs(i - activeIdx);
+          if (dist === 1) sp.classList.add("tts-near");
+          else if (dist === 2) sp.classList.add("tts-edge");
+          else if (i < activeIdx && i >= startOffset) sp.classList.add("tts-read");
+        } else if (i < activeIdx && i >= startOffset) {
+          sp.classList.add("tts-read");
+        }
       }
     };
 
