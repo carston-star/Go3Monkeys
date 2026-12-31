@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=48">
+  <link rel="stylesheet" href="styles.css?v=49">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -1482,6 +1482,30 @@
 
       <!-- TAB 1: OVERVIEW -->
       <div class="dash-panel" id="tab-overview">
+        <!-- Live User Counters (Classroom vs Public vs Unique Users vs Daily Active!) -->
+        <div class="kpi-grid kpi-grid-usage">
+          <div class="kpi-card kpi-accent-navy">
+            <span class="kpi-label">🎒 Classroom Students</span>
+            <strong class="kpi-value" id="kpi-classroom-users">0</strong>
+            <span class="kpi-sub" id="kpi-classroom-sub">Unique enrolled learners</span>
+          </div>
+          <div class="kpi-card kpi-accent-jade">
+            <span class="kpi-label">🌍 Public Learners</span>
+            <strong class="kpi-value" id="kpi-public-users">0</strong>
+            <span class="kpi-sub" id="kpi-public-sub">Verified &amp; guest visitors</span>
+          </div>
+          <div class="kpi-card kpi-accent-gold">
+            <span class="kpi-label">👥 Total Unique Users</span>
+            <strong class="kpi-value" id="kpi-unique-users">0</strong>
+            <span class="kpi-sub" id="kpi-unique-sub">Across all categories</span>
+          </div>
+          <div class="kpi-card kpi-accent-coral">
+            <span class="kpi-label">📅 Users Today / Daily Avg</span>
+            <strong class="kpi-value" id="kpi-daily-users">0</strong>
+            <span class="kpi-sub" id="kpi-daily-sub">Avg 0 / active day</span>
+          </div>
+        </div>
+
         <div class="kpi-grid">
           <div class="kpi-card">
             <span class="kpi-label" data-i18n="statQuizzes">Active Quizzes</span>
@@ -1498,6 +1522,99 @@
           <div class="kpi-card">
             <span class="kpi-label" data-i18n="statMaterials">Teaching Materials</span>
             <strong class="kpi-value" id="kpi-materials">0</strong>
+          </div>
+        </div>
+
+        <!-- Category Breakdown Card (Click any category to filter the Heatmap & User Table!) -->
+        <div class="dash-card">
+          <div class="dash-card-head">
+            <div>
+              <h2>📊 Users by Category &amp; Program</h2>
+              <p class="muted" style="margin:0.15rem 0 0;font-size:0.86rem;">Unique learners across School/BASIS, Weekend, Adult, AP Chinese, and Public categories — click any card to filter below.</p>
+            </div>
+            <span class="offline-pill" id="usage-data-source-pill">● Syncing...</span>
+          </div>
+          <div id="usage-category-grid" class="usage-cat-grid"></div>
+          <div id="usage-class-chips" class="usage-class-chips"></div>
+        </div>
+
+        <!-- GitHub-Style Daily Usage Activity Heatmap (Like OmniTask!) -->
+        <div class="dash-card" id="usage-heatmap-card">
+          <div class="dash-card-head">
+            <div>
+              <h2>🟩 Daily Usage Activity Heatmap</h2>
+              <p id="usage-heatmap-stats" class="muted" style="margin:0.15rem 0 0;font-size:0.86rem;">Last 26 weeks of daily check-ins &amp; quiz activity — hover any day or click a square to inspect users.</p>
+            </div>
+            <div class="toolbar-actions">
+              <select id="usage-heatmap-cat-filter" class="roster-move-select" aria-label="Filter heatmap by category">
+                <option value="all">All Categories</option>
+                <option value="classroom">🏫 School / BASIS</option>
+                <option value="weekend">🗓️ Weekend</option>
+                <option value="adult">🧑‍🎓 Adult</option>
+                <option value="ap">🎓 AP Chinese</option>
+                <option value="public">🌍 Public Learners</option>
+              </select>
+              <select id="usage-heatmap-user-filter" class="roster-move-select" style="min-width:175px;" aria-label="Filter heatmap by specific user">
+                <option value="all">All Unique Users</option>
+              </select>
+              <button type="button" id="usage-heatmap-reset-btn" class="btn btn-white btn-xs">Reset</button>
+            </div>
+          </div>
+
+          <div class="gh-heatmap-scroll">
+            <div class="gh-heatmap-wrap">
+              <div id="usage-heatmap-months" class="gh-heatmap-months"></div>
+              <div class="gh-heatmap-body">
+                <div class="gh-heatmap-weekdays" aria-hidden="true">
+                  <span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
+                </div>
+                <div id="usage-heatmap-grid" class="gh-heatmap-cols" role="grid" aria-label="Daily usage heatmap"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="gh-heatmap-footer">
+            <div id="usage-heatmap-day-detail" class="gh-day-detail muted">
+              Click any green square above to see which unique users were active on that date.
+            </div>
+            <div class="gh-legend" aria-label="Activity intensity legend">
+              <span>Less</span>
+              <span class="gh-cell gh-lv-0"></span>
+              <span class="gh-cell gh-lv-1"></span>
+              <span class="gh-cell gh-lv-2"></span>
+              <span class="gh-cell gh-lv-3"></span>
+              <span class="gh-cell gh-lv-4"></span>
+              <span>More</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-User Usage & Frequency Table (With Unique User ID!) -->
+        <div class="dash-card">
+          <div class="dash-card-head">
+            <div>
+              <h2>📋 Usage &amp; Frequency by Unique User</h2>
+              <p class="muted" style="margin:0.15rem 0 0;font-size:0.86rem;">Track each learner's Unique ID, active days, total sessions/quizzes, and visit frequency. Click <strong>🟩 Heatmap</strong> to view an individual's daily chart.</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="grade-table">
+              <thead>
+                <tr>
+                  <th>Unique ID</th>
+                  <th>Learner</th>
+                  <th>Category / Class</th>
+                  <th>Active Days</th>
+                  <th>Total Uses</th>
+                  <th>Frequency</th>
+                  <th>Last Active</th>
+                  <th>Daily Chart</th>
+                </tr>
+              </thead>
+              <tbody id="usage-frequency-tbody">
+                <tr><td colspan="8" class="muted">Loading user usage &amp; frequency metrics...</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -2138,17 +2255,17 @@
     </div>
   </footer>
 
-  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v48 · Dec 31</div>
+  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v49 · Dec 31</div>
 
-  <script src="i18n.js?v=48"></script>
-  <script src="names.js?v=48"></script>
-  <script src="xlsx-reader.js?v=48"></script>
-  <script src="supabase-client.js?v=48"></script>
-  <script src="curriculum-pack.js?v=48"></script>
-  <script src="curriculum-library.js?v=48"></script>
-  <script src="taiwan-map-data.js?v=48"></script>
-  <script src="taiwan-geo-quiz.js?v=48"></script>
-  <script src="store.js?v=48"></script>
-  <script src="script.js?v=48"></script>
+  <script src="i18n.js?v=49"></script>
+  <script src="names.js?v=49"></script>
+  <script src="xlsx-reader.js?v=49"></script>
+  <script src="supabase-client.js?v=49"></script>
+  <script src="curriculum-pack.js?v=49"></script>
+  <script src="curriculum-library.js?v=49"></script>
+  <script src="taiwan-map-data.js?v=49"></script>
+  <script src="taiwan-geo-quiz.js?v=49"></script>
+  <script src="store.js?v=49"></script>
+  <script src="script.js?v=49"></script>
 </body>
 </html>

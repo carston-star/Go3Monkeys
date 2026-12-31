@@ -274,7 +274,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v48 · Dec 31";
+  const APP_VERSION = "v49 · Dec 31";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -3570,7 +3570,530 @@
     `;
   }
 
-  // TAB 1: OVERVIEW
+  // TAB 1: OVERVIEW (User Counters, Category Breakdown, GitHub Daily Heatmap & Frequency Table!)
+  let usageFilterCategory = "all";
+  let usageFilterUserId = "all";
+  let usageSelectedDate = "";
+
+  function toLocalDayKey(dateInput) {
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    if (Number.isNaN(d.getTime())) return "";
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function makeShortHashId(prefix, seedStr) {
+    const str = String(seedStr || "").toLowerCase().trim();
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return `${prefix}-${(h >>> 0).toString(16).toUpperCase().padStart(6, "0").slice(0, 6)}`;
+  }
+
+  function classifyClassCategory(classCode, classMap) {
+    const code = String(classCode || "").toUpperCase();
+    if (!code || code === "PUBLIC") return "public";
+    const meta = classMap && classMap[code];
+    const hay = `${code} ${(meta && meta.name) || ""} ${(meta && meta.program) || ""}`.toUpperCase();
+    if (hay.includes("ADULT")) return "adult";
+    if (hay.includes("WEEKEND")) return "weekend";
+    if (code.startsWith("AP-") || code === "AP" || hay.includes("AP CHINESE")) return "ap";
+    return "classroom";
+  }
+
+  const USAGE_CATEGORY_META = {
+    classroom: { label: "🏫 School / BASIS", short: "Classroom" },
+    weekend: { label: "🗓️ Weekend Class", short: "Weekend" },
+    adult: { label: "🧑‍🎓 Adult Class", short: "Adult" },
+    ap: { label: "🎓 AP Chinese", short: "AP" },
+    public: { label: "🌍 Public Learners", short: "Public" },
+  };
+
+  function buildUsageAnalytics() {
+    const hasCloud = Boolean(lastCloudOverview);
+    const classMap = {};
+    if (hasCloud && Array.isArray(lastCloudOverview.classes)) {
+      lastCloudOverview.classes.forEach((c) => {
+        if (c && c.code) classMap[String(c.code).toUpperCase()] = c;
+      });
+    }
+
+    const usersMap = new Map();
+    const ensureUser = ({ key, uid, name, chineseName, email, groupType, category, classCode }) => {
+      let u = usersMap.get(key);
+      if (!u) {
+        u = {
+          key,
+          uid,
+          name: (name || "Student").trim(),
+          chineseName: (chineseName || "").trim(),
+          email: (email || "").trim(),
+          groupType, // "classroom" | "public"
+          category,  // "classroom" | "weekend" | "adult" | "ap" | "public"
+          classCode: classCode || (groupType === "public" ? "Public" : ""),
+          eventsByDay: {},
+          totalEvents: 0,
+          checkInCount: 0,
+          quizCount: 0,
+          firstSeenMs: null,
+          lastSeenMs: null,
+        };
+        usersMap.set(key, u);
+      } else {
+        if (!u.chineseName && chineseName) u.chineseName = chineseName.trim();
+        if (!u.email && email) u.email = email.trim();
+      }
+      return u;
+    };
+
+    const recordEvent = (user, tsInput, kind, weight = 1) => {
+      if (!user || !tsInput) return;
+      const ms = new Date(tsInput).getTime();
+      if (!Number.isFinite(ms)) return;
+      const dayKey = toLocalDayKey(ms);
+      if (!dayKey) return;
+      const w = Math.max(1, Number(weight) || 1);
+      user.eventsByDay[dayKey] = (user.eventsByDay[dayKey] || 0) + w;
+      user.totalEvents += w;
+      if (kind === "quiz") user.quizCount += w;
+      else user.checkInCount += w;
+      if (user.firstSeenMs === null || ms < user.firstSeenMs) user.firstSeenMs = ms;
+      if (user.lastSeenMs === null || ms > user.lastSeenMs) user.lastSeenMs = ms;
+    };
+
+    if (hasCloud) {
+      // 1. Enrolled Class Students (check-in logs)
+      (lastCloudOverview.students || []).forEach((st) => {
+        const name = (st.english_name || "").trim();
+        const code = String(st.class_code || "CLASS").toUpperCase();
+        if (!name) return;
+        const key = `cls::${code}::${name.toLowerCase()}`;
+        const uid = makeShortHashId("STU", `${code}::${name.toLowerCase()}`);
+        const u = ensureUser({
+          key,
+          uid,
+          name,
+          chineseName: st.chinese_name || "",
+          email: "",
+          groupType: "classroom",
+          category: classifyClassCategory(code, classMap),
+          classCode: code,
+        });
+        recordEvent(u, st.last_seen_at || st.created_at, "checkin", 1);
+        if (st.created_at && st.last_seen_at && toLocalDayKey(st.created_at) !== toLocalDayKey(st.last_seen_at)) {
+          recordEvent(u, st.created_at, "checkin", 1);
+        }
+      });
+
+      // 2. Cloud Quiz Submissions (adds exact daily quiz activity per student!)
+      (lastCloudOverview.submissions || []).forEach((sub) => {
+        const name = (sub.student_name || "").trim();
+        const code = String(sub.class_code || "CLASS").toUpperCase();
+        if (!name) return;
+        const key = `cls::${code}::${name.toLowerCase()}`;
+        const uid = makeShortHashId("STU", `${code}::${name.toLowerCase()}`);
+        const u = ensureUser({
+          key,
+          uid,
+          name,
+          chineseName: sub.chinese_name || "",
+          email: "",
+          groupType: "classroom",
+          category: classifyClassCategory(code, classMap),
+          classCode: code,
+        });
+        recordEvent(u, sub.created_at, "quiz", 1);
+      });
+
+      // 3. Verified Public Users (Email OTP authenticated — uses real Supabase user_id prefix!)
+      (lastCloudOverview.publicUsers || []).forEach((pu) => {
+        const email = (pu.email || "").trim().toLowerCase();
+        const name = (pu.display_name || email.split("@")[0] || "Public Learner").trim();
+        const key = `pub::${pu.user_id || email || name.toLowerCase()}`;
+        const rawUid = pu.user_id ? `PUB-${String(pu.user_id).replace(/-/g, "").slice(0, 6).toUpperCase()}` : makeShortHashId("PUB", email || name);
+        const u = ensureUser({
+          key,
+          uid: rawUid,
+          name,
+          chineseName: pu.chinese_name || "",
+          email,
+          groupType: "public",
+          category: "public",
+          classCode: "Public (Verified)",
+        });
+        const totalRecorded = Math.max(1, (Number(pu.check_in_count) || 0) + (Number(pu.quiz_count) || 0));
+        recordEvent(u, pu.last_checked_in_at || pu.created_at, "checkin", 1);
+        if (pu.created_at && pu.last_checked_in_at && toLocalDayKey(pu.created_at) !== toLocalDayKey(pu.last_checked_in_at)) {
+          recordEvent(u, pu.created_at, "checkin", 1);
+        }
+        // Preserve full check-in/quiz count even if Supabase stores aggregate counter
+        if (totalRecorded > u.totalEvents) {
+          u.totalEvents = totalRecorded;
+        }
+      });
+
+      // 4. Legacy Public Visitors (if any exist)
+      (lastCloudOverview.visitors || []).forEach((v) => {
+        const name = (v.visitor_name || "").trim();
+        if (!name) return;
+        const key = `vis::${name.toLowerCase()}`;
+        const uid = makeShortHashId("VIS", name.toLowerCase());
+        const u = ensureUser({
+          key,
+          uid,
+          name,
+          chineseName: v.chinese_name || "",
+          email: "",
+          groupType: "public",
+          category: "public",
+          classCode: "Public (Guest)",
+        });
+        recordEvent(u, v.created_at, "checkin", 1);
+      });
+    } else {
+      // Offline fallback: build from local Store submissions so Ms. Lin still sees local usage offline!
+      (Store.getSubmissions("all") || []).forEach((sub) => {
+        const name = (sub.studentName || "").trim();
+        if (!name) return;
+        const key = `loc::${name.toLowerCase()}`;
+        const uid = makeShortHashId("STU", name.toLowerCase());
+        const u = ensureUser({
+          key,
+          uid,
+          name,
+          chineseName: "",
+          email: "",
+          groupType: "classroom",
+          category: "classroom",
+          classCode: "Local Offline",
+        });
+        recordEvent(u, sub.date || new Date().toISOString(), "quiz", 1);
+      });
+    }
+
+    const nowMs = Date.now();
+    const todayKey = toLocalDayKey(nowMs);
+    const users = Array.from(usersMap.values()).map((u) => {
+      const activeDays = Object.keys(u.eventsByDay).length;
+      const spanDays =
+        u.firstSeenMs && u.lastSeenMs
+          ? Math.max(1, Math.ceil((nowMs - u.firstSeenMs) / 86400000))
+          : 1;
+      const weeks = Math.max(1, spanDays / 7);
+      const perWeek = activeDays / weeks;
+      let frequencyLabel = "1 day";
+      if (activeDays >= 5 && perWeek >= 4.5) frequencyLabel = `Daily (${perWeek.toFixed(1)}d/wk)`;
+      else if (activeDays >= 2) frequencyLabel = `${perWeek.toFixed(1)} days/wk`;
+      else if (u.totalEvents > 1) frequencyLabel = `${u.totalEvents}× (1 day)`;
+      return { ...u, activeDays, frequencyLabel };
+    });
+
+    users.sort((a, b) => (b.lastSeenMs || 0) - (a.lastSeenMs || 0) || b.totalEvents - a.totalEvents);
+
+    // Aggregate totals & daily active users
+    const classroomStudents = users.filter((u) => u.groupType === "classroom").length;
+    const publicStudents = users.filter((u) => u.groupType === "public").length;
+    const totalUniqueUsers = users.length;
+
+    const byCategory = {
+      classroom: { users: 0, events: 0 },
+      weekend: { users: 0, events: 0 },
+      adult: { users: 0, events: 0 },
+      ap: { users: 0, events: 0 },
+      public: { users: 0, events: 0 },
+    };
+    const byClassCode = {};
+    const allDaysUserSet = {};
+
+    users.forEach((u) => {
+      if (byCategory[u.category]) {
+        byCategory[u.category].users += 1;
+        byCategory[u.category].events += u.totalEvents;
+      }
+      if (u.groupType === "classroom" && u.classCode) {
+        byClassCode[u.classCode] = (byClassCode[u.classCode] || 0) + 1;
+      }
+      Object.keys(u.eventsByDay).forEach((dayKey) => {
+        if (!allDaysUserSet[dayKey]) allDaysUserSet[dayKey] = new Set();
+        allDaysUserSet[dayKey].add(u.uid);
+      });
+    });
+
+    const activeTodayUsers = allDaysUserSet[todayKey] ? allDaysUserSet[todayKey].size : 0;
+    const activeDayKeys = Object.keys(allDaysUserSet);
+    const avgDailyUsers =
+      activeDayKeys.length > 0
+        ? (activeDayKeys.reduce((sum, dk) => sum + allDaysUserSet[dk].size, 0) / activeDayKeys.length).toFixed(1)
+        : "0";
+
+    return {
+      hasCloud,
+      users,
+      classroomStudents,
+      publicStudents,
+      totalUniqueUsers,
+      activeTodayUsers,
+      avgDailyUsers,
+      byCategory,
+      byClassCode,
+    };
+  }
+
+  function renderUsageAnalyticsDashboard() {
+    const analytics = buildUsageAnalytics();
+
+    const setTxt = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(val);
+    };
+
+    setTxt("kpi-classroom-users", analytics.classroomStudents);
+    setTxt("kpi-public-users", analytics.publicStudents);
+    setTxt("kpi-unique-users", analytics.totalUniqueUsers);
+    setTxt("kpi-daily-users", analytics.activeTodayUsers);
+    setTxt("kpi-daily-sub", `Avg ${analytics.avgDailyUsers} unique users / active day`);
+
+    const srcPill = document.getElementById("usage-data-source-pill");
+    if (srcPill) {
+      srcPill.textContent = analytics.hasCloud
+        ? "● Live Supabase Cloud Data"
+        : "● Local Offline Data (Sign in online to sync)";
+    }
+
+    // 1. Category Breakdown Cards
+    const catGrid = document.getElementById("usage-category-grid");
+    if (catGrid) {
+      catGrid.innerHTML = "";
+      Object.keys(USAGE_CATEGORY_META).forEach((catKey) => {
+        const meta = USAGE_CATEGORY_META[catKey];
+        const stat = analytics.byCategory[catKey] || { users: 0, events: 0 };
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `usage-cat-card ${usageFilterCategory === catKey ? "active" : ""}`;
+        card.innerHTML = `
+          <span class="usage-cat-name">${escapeHtml(meta.label)}</span>
+          <strong class="usage-cat-count">${stat.users}</strong>
+          <span class="usage-cat-meta">${stat.users === 1 ? "unique user" : "unique users"} · ${stat.events} ${stat.events === 1 ? "use" : "uses"}</span>
+        `;
+        card.addEventListener("click", () => {
+          usageFilterCategory = usageFilterCategory === catKey ? "all" : catKey;
+          usageFilterUserId = "all";
+          usageSelectedDate = "";
+          renderUsageAnalyticsDashboard();
+        });
+        catGrid.appendChild(card);
+      });
+    }
+
+    // Per-Class-Code breakdown chips
+    const clsChips = document.getElementById("usage-class-chips");
+    if (clsChips) {
+      const entries = Object.entries(analytics.byClassCode).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        clsChips.innerHTML = `<span class="muted" style="font-size:0.82rem;">No classroom check-ins synced yet.</span>`;
+      } else {
+        clsChips.innerHTML =
+          `<span class="muted" style="font-size:0.8rem;font-weight:800;">By Class Code:</span>` +
+          entries
+            .map(([code, cnt]) => `<span class="usage-class-chip">🏷️ ${escapeHtml(code)}: <strong>${cnt}</strong></span>`)
+            .join("");
+      }
+    }
+
+    // 2. Sync Filter Dropdowns
+    const catSelect = document.getElementById("usage-heatmap-cat-filter");
+    if (catSelect) catSelect.value = usageFilterCategory;
+
+    const userSelect = document.getElementById("usage-heatmap-user-filter");
+    if (userSelect) {
+      userSelect.innerHTML = `<option value="all">All Unique Users (${analytics.users.length})</option>`;
+      analytics.users.forEach((u) => {
+        const opt = document.createElement("option");
+        opt.value = u.uid;
+        opt.textContent = `${u.uid} · ${u.name}${u.chineseName ? ` (${u.chineseName})` : ""} · ${u.classCode}`;
+        userSelect.appendChild(opt);
+      });
+      if (usageFilterUserId !== "all" && !analytics.users.some((u) => u.uid === usageFilterUserId)) {
+        usageFilterUserId = "all";
+      }
+      userSelect.value = usageFilterUserId;
+    }
+
+    // Filter users for Heatmap + Frequency Table
+    const filteredUsers = analytics.users.filter((u) => {
+      if (usageFilterUserId !== "all") return u.uid === usageFilterUserId;
+      if (usageFilterCategory !== "all") return u.category === usageFilterCategory;
+      return true;
+    });
+
+    // 3. Render GitHub-Style 26-Week Daily Activity Heatmap
+    const gridEl = document.getElementById("usage-heatmap-grid");
+    const monthsEl = document.getElementById("usage-heatmap-months");
+    const statsEl = document.getElementById("usage-heatmap-stats");
+    const detailEl = document.getElementById("usage-heatmap-day-detail");
+
+    if (gridEl && monthsEl) {
+      // Build dayMap: YYYY-MM-DD -> { events: number, users: Array<{uid,name,classCode,events}> }
+      const dayMap = {};
+      filteredUsers.forEach((u) => {
+        Object.entries(u.eventsByDay).forEach(([dk, cnt]) => {
+          if (!dayMap[dk]) dayMap[dk] = { events: 0, users: [] };
+          dayMap[dk].events += cnt;
+          dayMap[dk].users.push({ uid: u.uid, name: u.name, chineseName: u.chineseName, classCode: u.classCode, events: cnt });
+        });
+      });
+
+      const WEEKS = 26;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayKey = toLocalDayKey(today);
+      // End Saturday of current week
+      const endSat = new Date(today);
+      endSat.setDate(today.getDate() + (6 - today.getDay()));
+      const startSun = new Date(endSat);
+      startSun.setDate(endSat.getDate() - (WEEKS * 7 - 1));
+
+      let totalWindowEvents = 0;
+      let activeDaysInWindow = 0;
+      let maxEventsOnDay = 0;
+      let peakUsersOnDay = 0;
+
+      const columns = [];
+      const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const monthHeaders = [];
+      let lastMonthSeen = -1;
+
+      for (let w = 0; w < WEEKS; w++) {
+        const weekDays = [];
+        let weekMonthLabel = "";
+        for (let d = 0; d < 7; d++) {
+          const cur = new Date(startSun);
+          cur.setDate(startSun.getDate() + w * 7 + d);
+          const key = toLocalDayKey(cur);
+          const isFuture = cur.getTime() > today.getTime();
+          if (d === 0 && cur.getMonth() !== lastMonthSeen) {
+            weekMonthLabel = monthNames[cur.getMonth()];
+            lastMonthSeen = cur.getMonth();
+          }
+          const info = (!isFuture && dayMap[key]) || null;
+          const evCount = info ? info.events : 0;
+          const usrCount = info ? info.users.length : 0;
+          if (evCount > 0) {
+            totalWindowEvents += evCount;
+            activeDaysInWindow += 1;
+            if (evCount > maxEventsOnDay) maxEventsOnDay = evCount;
+            if (usrCount > peakUsersOnDay) peakUsersOnDay = usrCount;
+          }
+          weekDays.push({ key, isFuture, evCount, usrCount, info, isToday: key === todayKey });
+        }
+        monthHeaders.push(weekMonthLabel);
+        columns.push(weekDays);
+      }
+
+      monthsEl.innerHTML = monthHeaders.map((m) => `<span>${escapeHtml(m)}</span>`).join("");
+
+      const levelForCount = (cnt) => {
+        if (cnt <= 0) return 0;
+        if (maxEventsOnDay <= 4) return Math.min(4, cnt);
+        const ratio = cnt / maxEventsOnDay;
+        if (ratio <= 0.25) return 1;
+        if (ratio <= 0.5) return 2;
+        if (ratio <= 0.75) return 3;
+        return 4;
+      };
+
+      gridEl.innerHTML = "";
+      columns.forEach((weekDays) => {
+        const colDiv = document.createElement("div");
+        colDiv.className = "gh-week-col";
+        weekDays.forEach((cell) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const lv = levelForCount(cell.evCount);
+          btn.className = `gh-cell gh-lv-${lv}${cell.isFuture ? " gh-future" : ""}${usageSelectedDate === cell.key ? " is-selected" : ""}`;
+          btn.title = cell.isFuture
+            ? cell.key
+            : `${cell.key}: ${cell.usrCount} unique ${cell.usrCount === 1 ? "user" : "users"} · ${cell.evCount} ${cell.evCount === 1 ? "activity" : "activities"}`;
+          btn.setAttribute("aria-label", btn.title);
+          if (!cell.isFuture) {
+            btn.addEventListener("click", () => {
+              usageSelectedDate = cell.key;
+              renderUsageAnalyticsDashboard();
+            });
+          }
+          colDiv.appendChild(btn);
+        });
+        gridEl.appendChild(colDiv);
+      });
+
+      if (statsEl) {
+        const scopeLabel =
+          usageFilterUserId !== "all"
+            ? (() => {
+                const hit = analytics.users.find((u) => u.uid === usageFilterUserId);
+                return hit ? `${hit.name} (${hit.uid})` : usageFilterUserId;
+              })()
+            : usageFilterCategory !== "all"
+            ? (USAGE_CATEGORY_META[usageFilterCategory] && USAGE_CATEGORY_META[usageFilterCategory].label) || usageFilterCategory
+            : "All Users";
+        statsEl.textContent = `${scopeLabel} · ${totalWindowEvents} total uses across ${activeDaysInWindow} active ${activeDaysInWindow === 1 ? "day" : "days"} (last 26 weeks) · Peak: ${peakUsersOnDay} unique ${peakUsersOnDay === 1 ? "user" : "users"}/day`;
+      }
+
+      if (detailEl) {
+        if (usageSelectedDate && dayMap[usageSelectedDate]) {
+          const info = dayMap[usageSelectedDate];
+          const names = info.users
+            .map((u) => `${u.name}${u.chineseName ? ` (${u.chineseName})` : ""} [${u.uid} · ${u.events}×]`)
+            .join(", ");
+          detailEl.textContent = `📅 ${usageSelectedDate} — ${info.users.length} unique ${info.users.length === 1 ? "user" : "users"} (${info.events} total uses): ${names}`;
+        } else if (usageSelectedDate) {
+          detailEl.textContent = `📅 ${usageSelectedDate} — No recorded activity for this filter.`;
+        } else {
+          detailEl.textContent = "Click any square above to inspect which unique users were active on that day.";
+        }
+      }
+    }
+
+    // 4. Render Usage & Frequency by Unique User Table
+    const freqBody = document.getElementById("usage-frequency-tbody");
+    if (freqBody) {
+      if (filteredUsers.length === 0) {
+        freqBody.innerHTML = `<tr><td colspan="8" class="muted">No users found for this filter yet.</td></tr>`;
+      } else {
+        freqBody.innerHTML = filteredUsers
+          .slice(0, 120)
+          .map((u) => {
+            const catMeta = USAGE_CATEGORY_META[u.category] || { label: u.category };
+            const lastStr = u.lastSeenMs ? new Date(u.lastSeenMs).toLocaleDateString() : "—";
+            const zhPart = u.chineseName ? ` <span class="muted">(${escapeHtml(u.chineseName)})</span>` : "";
+            const emailPart = u.email ? `<div class="muted" style="font-size:0.75rem;">${escapeHtml(u.email)}</div>` : "";
+            const isFocused = usageFilterUserId === u.uid;
+            return `
+              <tr>
+                <td><span class="uid-pill">${escapeHtml(u.uid)}</span></td>
+                <td><strong>${escapeHtml(u.name)}</strong>${zhPart}${emailPart}</td>
+                <td><span class="mat-badge mat-badge-program">${escapeHtml(catMeta.label)} · ${escapeHtml(u.classCode)}</span></td>
+                <td><strong>${u.activeDays}</strong> ${u.activeDays === 1 ? "day" : "days"}</td>
+                <td><strong>${u.totalEvents}</strong> <span class="muted" style="font-size:0.76rem;">(${u.quizCount}q / ${u.checkInCount}c)</span></td>
+                <td><span class="freq-pill">${escapeHtml(u.frequencyLabel)}</span></td>
+                <td>${escapeHtml(lastStr)}</td>
+                <td>
+                  <button type="button" class="btn ${isFocused ? "btn-coral" : "btn-white"} btn-xs usage-focus-user-btn" data-uid="${escapeHtml(u.uid)}">
+                    ${isFocused ? "✓ Viewing" : "🟩 Heatmap"}
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+    }
+  }
+
   function renderOverview() {
     const quizzes = Store.getQuizzes();
     const subs = Store.getSubmissions("all");
@@ -3586,6 +4109,8 @@
     } else {
       document.getElementById("kpi-average").textContent = "—";
     }
+
+    renderUsageAnalyticsDashboard();
 
     const flagged = Store.getQuestionAnalytics("all").filter(
       (a) => a.status === "too-hard" || a.status === "too-easy"
@@ -4138,6 +4663,49 @@
     btn.addEventListener("click", () => setDashboardTab(btn.dataset.tab));
   });
   document.getElementById("goto-analytics-btn").addEventListener("click", () => setDashboardTab("grades"));
+
+  // Usage Analytics & GitHub Heatmap Filter Listeners
+  const usageCatSel = document.getElementById("usage-heatmap-cat-filter");
+  if (usageCatSel) {
+    usageCatSel.addEventListener("change", () => {
+      usageFilterCategory = usageCatSel.value || "all";
+      usageFilterUserId = "all";
+      usageSelectedDate = "";
+      renderUsageAnalyticsDashboard();
+    });
+  }
+  const usageUserSel = document.getElementById("usage-heatmap-user-filter");
+  if (usageUserSel) {
+    usageUserSel.addEventListener("change", () => {
+      usageFilterUserId = usageUserSel.value || "all";
+      usageSelectedDate = "";
+      renderUsageAnalyticsDashboard();
+    });
+  }
+  const usageResetBtn = document.getElementById("usage-heatmap-reset-btn");
+  if (usageResetBtn) {
+    usageResetBtn.addEventListener("click", () => {
+      usageFilterCategory = "all";
+      usageFilterUserId = "all";
+      usageSelectedDate = "";
+      renderUsageAnalyticsDashboard();
+    });
+  }
+  const usageFreqTbody = document.getElementById("usage-frequency-tbody");
+  if (usageFreqTbody) {
+    usageFreqTbody.addEventListener("click", (e) => {
+      const btn = e.target.closest(".usage-focus-user-btn");
+      if (!btn) return;
+      const uid = btn.dataset.uid || "all";
+      usageFilterUserId = usageFilterUserId === uid ? "all" : uid;
+      usageSelectedDate = "";
+      renderUsageAnalyticsDashboard();
+      const hmCard = document.getElementById("usage-heatmap-card");
+      if (hmCard && usageFilterUserId !== "all") {
+        hmCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    });
+  }
 
   // Classroom scene clicks & keyboard
   ["mslin", "monkey1", "monkey2", "monkey3"].forEach((charKey) => {

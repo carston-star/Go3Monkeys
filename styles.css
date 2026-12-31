@@ -4108,6 +4108,246 @@ option.opt-status-progress {
   }
 }
 
+/* =========================================================
+   MS. LIN'S DASHBOARD — USER ANALYTICS & GITHUB-STYLE HEATMAP
+   ========================================================= */
+.kpi-grid-usage {
+  margin-bottom: 0.9rem;
+}
+
+.kpi-card .kpi-sub {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.kpi-accent-navy { border-top: 4px solid var(--basis-blue); }
+.kpi-accent-jade { border-top: 4px solid #16a34a; }
+.kpi-accent-gold { border-top: 4px solid #f59e0b; }
+.kpi-accent-coral { border-top: 4px solid var(--chinese-red); }
+
+.usage-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.7rem;
+  margin-top: 0.75rem;
+}
+
+.usage-cat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.22rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 14px;
+  border: 2px solid #d9e5f5;
+  background: #f8fbff;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.usage-cat-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--basis-blue);
+  box-shadow: 0 8px 18px rgba(21, 66, 133, 0.1);
+}
+
+.usage-cat-card.active {
+  background: #eef5ff;
+  border-color: var(--basis-blue);
+  box-shadow: 0 0 0 3px rgba(21, 66, 133, 0.16);
+}
+
+.usage-cat-name {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--basis-blue);
+}
+
+.usage-cat-count {
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.usage-cat-meta {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.usage-class-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed #dce6f5;
+}
+
+.usage-class-chip {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: #eef4fc;
+  color: var(--basis-blue);
+  border: 1px solid #d0dff5;
+}
+
+/* GitHub-Style Contribution Heatmap */
+.gh-heatmap-scroll {
+  overflow-x: auto;
+  padding: 0.6rem 0.25rem 0.4rem;
+}
+
+.gh-heatmap-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 100%;
+}
+
+.gh-heatmap-months {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 17px;
+  gap: 4px;
+  padding-left: 34px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  height: 16px;
+}
+
+.gh-heatmap-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.gh-heatmap-weekdays {
+  display: grid;
+  grid-template-rows: repeat(7, 17px);
+  gap: 4px;
+  width: 28px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  line-height: 17px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.gh-heatmap-cols {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 17px;
+  gap: 4px;
+}
+
+.gh-week-col {
+  display: grid;
+  grid-template-rows: repeat(7, 17px);
+  gap: 4px;
+}
+
+.gh-cell {
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  border: 1px solid rgba(27, 31, 35, 0.08);
+  padding: 0;
+  cursor: pointer;
+  display: inline-block;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.gh-cell:hover {
+  transform: scale(1.22);
+  box-shadow: 0 0 0 2px rgba(21, 66, 133, 0.35);
+  z-index: 2;
+}
+
+.gh-cell.is-selected {
+  box-shadow: 0 0 0 2.5px var(--chinese-red);
+}
+
+.gh-cell.gh-future {
+  opacity: 0.25;
+  cursor: default;
+  pointer-events: none;
+}
+
+.gh-lv-0 { background: #ebedf0; }
+.gh-lv-1 { background: #9be9a8; }
+.gh-lv-2 { background: #40c463; }
+.gh-lv-3 { background: #30a14e; }
+.gh-lv-4 { background: #216e39; }
+
+.gh-heatmap-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed #dce6f5;
+}
+
+.gh-day-detail {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.gh-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.gh-legend .gh-cell {
+  width: 13px;
+  height: 13px;
+  cursor: default;
+  pointer-events: none;
+}
+
+.uid-pill {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 0.16rem 0.5rem;
+  border-radius: 7px;
+  background: #f1f5fb;
+  color: var(--basis-blue);
+  border: 1px solid #d2dff2;
+  white-space: nowrap;
+}
+
+.freq-pill {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  background: #ecfdf3;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sun-rays,
   .cloud-1,

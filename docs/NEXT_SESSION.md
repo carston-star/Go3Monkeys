@@ -33,9 +33,10 @@ Check these off whenever you have 5 minutes — none of them block Classroom Stu
 
 ---
 
-## 2. Completed & Live (`v47 · Dec 31`)
+## 2. Completed & Live (`v49 · Dec 31`)
 
-- **Live Build:** **`v47 · Dec 31`**, live on GitHub Pages (`https://carston-star.github.io/Go3Monkeys/`), Docker Desktop (`http://localhost:8080`), and GHCR (`ghcr.io/carston-star/go3monkeys:latest`). Always-visible version pill in bottom-right corner.
+- **Live Build:** **`v49 · Dec 31`**, live on GitHub Pages (`https://carston-star.github.io/Go3Monkeys/`), Docker Desktop (`http://localhost:8080`), and GHCR (`ghcr.io/carston-star/go3monkeys:latest`). Always-visible version pill in bottom-right corner.
+- **Dashboard Usage Analytics & GitHub Heatmap (`v49`):** Ms. Lin's **`📊 Overview`** now tracks **Classroom Students**, **Public Learners**, **Total Unique Users**, **Users Today / Daily Avg**, clickable **Category & Class Code** breakdowns (`School/BASIS`, `Weekend`, `Adult`, `AP`, `Public`), a 26-week **GitHub-Style Daily Usage Activity Heatmap** (with Category + Individual User filters & click-to-inspect day details), and a **Usage & Frequency by Unique User** table (`STU-XXXXXX` / `PUB-XXXXXX` IDs, Active Days, Total Uses, Frequency, and 1-click individual heatmap spotlight).
 - **Live Reading Tracker & Smooth Classroom Entry (`v46–v47`):** Centered the Landing speech banner, added a site-wide **Live Reading Tracker** following Ms. Lin's exact rule (full **Dock-Magnification Wave** on the Schoolhouse Gate proverb and short words/clauses of `≤ 4` characters like `你好` and the student's name; clean **moving underscore-only** on longer phrases `> 4` characters like `欢迎回到林老师的中文教室！`), and made `🚪 Go to Classroom →` jump straight into the Classroom for returning signed-in learners with zero double-flash.
 - **🗺️ Explore Taiwan & Montessori Geography Challenge (`v40–v42`):** Positioned right before Monkey Quizzes; features the clean public **Taiwan Public Guide** Google My Map (`mid=11bamb9ECejmFQJzQkDv2gJcGjsEVPMc`, 4 public layers, owner bar hidden), an offline **85-Spot Mandarin Activity Guide** with Ms. Lin audio & directions, AND a 4-mode interactive **Montessori SVG Taiwan Geography Challenge** (`taiwan-geo-quiz.js`: 🌱 K–2 Shape Puzzle, 🏙️ Capital & 6 Major Cities, 🗺️ All 13 Counties, 🏛️ Museums & Landmarks — Drag-and-Drop + Tap-to-Place + Study Mode + 💡 Hint), paired with **2 Taiwan Geography & Museums Monkey Quizzes** (`139 Decks / 2,818 Cards`, `21 Pyramids`, `133 Quizzes / 981 Questions`).
 - **Landing & Student Experience:**
