@@ -259,8 +259,47 @@ window.Go3Cloud = (function () {
     return loadQueue().length;
   }
 
+  // Check whether a learner (email, learnerUid, or name+class) is blocked via server-side RPC!
+  async function checkLearnerAccess({ email = "", learnerUid = "", studentName = "", classCode = "" } = {}) {
+    try {
+      const rows = await apiRequest("/rest/v1/rpc/check_learner_access", {
+        method: "POST",
+        body: {
+          p_email: (email || "").trim().toLowerCase(),
+          p_learner_uid: (learnerUid || "").trim().toUpperCase(),
+          p_student_name: (studentName || "").trim(),
+          p_class_code: normalizeClassCode(classCode),
+        },
+      });
+      if (Array.isArray(rows) && rows.length > 0 && rows[0].allowed === false) {
+        return {
+          allowed: false,
+          reason:
+            rows[0].reason ||
+            "This account is not authorized to access Ms. Lin's classroom. Please contact your teacher if you believe this is a mistake.",
+        };
+      }
+      return { allowed: true, reason: "" };
+    } catch (_) {
+      // Offline or Migration 004 not yet run -> allow gracefully
+      return { allowed: true, reason: "" };
+    }
+  }
+
   // Record a student check-in (with Class Code -> students table) OR public visitor (no code -> public_visitors)
-  async function recordCheckIn({ classCode, englishName, chineseName, pinyin, studyYear, learnerPace, companion, langMode }) {
+  async function recordCheckIn({
+    classCode,
+    englishName,
+    chineseName,
+    pinyin,
+    learnerUid = "",
+    country = "",
+    region = "",
+    studyYear,
+    learnerPace,
+    companion,
+    langMode,
+  }) {
     const cleanName = (englishName || "").trim();
     if (!cleanName) return { synced: false };
 
@@ -268,20 +307,34 @@ window.Go3Cloud = (function () {
     const originHost = location.host || "local-file";
 
     if (normCode) {
-      return enqueueOrSend({
-        type: "student_checkin",
-        payload: {
-          class_code: normCode,
-          english_name: cleanName,
-          chinese_name: (chineseName || "").trim(),
-          pinyin: (pinyin || "").trim(),
-          study_year: studyYear || "Year 1 · Foundations",
-          learner_pace: learnerPace || "explorer",
-          companion: companion || "monkey1",
-          origin_host: originHost,
-          last_seen_at: new Date().toISOString(),
-        },
-      });
+      const basePayload = {
+        class_code: normCode,
+        english_name: cleanName,
+        chinese_name: (chineseName || "").trim(),
+        pinyin: (pinyin || "").trim(),
+        study_year: studyYear || "Year 1 · Foundations",
+        learner_pace: learnerPace || "explorer",
+        companion: companion || "monkey1",
+        origin_host: originHost,
+        last_seen_at: new Date().toISOString(),
+      };
+      const extPayload = {
+        ...basePayload,
+        learner_uid: (learnerUid || "").trim().toUpperCase(),
+        status: "active",
+        country: (country || "").trim(),
+        region: (region || "").trim(),
+      };
+      try {
+        await sendTaskNow({ type: "student_checkin", payload: extPayload });
+        return { synced: true };
+      } catch (err) {
+        // Fallback if Migration 004 columns aren't applied yet (400 schema error)
+        if (err && err.status === 400) {
+          return enqueueOrSend({ type: "student_checkin", payload: basePayload });
+        }
+        return enqueueOrSend({ type: "student_checkin", payload: extPayload });
+      }
     }
 
     return enqueueOrSend({
@@ -297,27 +350,50 @@ window.Go3Cloud = (function () {
   }
 
   // Record a quiz submission to Supabase (Class Code -> quiz_submissions; Guest -> public_visitors)
-  async function recordQuizSubmission({ classCode, quizId, studentName, chineseName, companion, answers, score, total, percent, apScore, langMode }) {
+  async function recordQuizSubmission({
+    classCode,
+    quizId,
+    studentName,
+    chineseName,
+    learnerUid = "",
+    companion,
+    answers,
+    score,
+    total,
+    percent,
+    apScore,
+    langMode,
+  }) {
     const normCode = normalizeClassCode(classCode);
     const originHost = location.host || "local-file";
 
     if (normCode) {
-      return enqueueOrSend({
-        type: "quiz_submission",
-        payload: {
-          class_code: normCode,
-          quiz_id: quizId,
-          student_name: (studentName || "Student").trim(),
-          chinese_name: (chineseName || "").trim(),
-          companion: companion || "monkey1",
-          answers: answers || [],
-          score: Number(score) || 0,
-          total: Math.max(1, Number(total) || 1),
-          percent: Math.min(100, Math.max(0, Number(percent) || 0)),
-          ap_score: Math.min(5, Math.max(1, Number(apScore) || 1)),
-          origin_host: originHost,
-        },
-      });
+      const basePayload = {
+        class_code: normCode,
+        quiz_id: quizId,
+        student_name: (studentName || "Student").trim(),
+        chinese_name: (chineseName || "").trim(),
+        companion: companion || "monkey1",
+        answers: answers || [],
+        score: Number(score) || 0,
+        total: Math.max(1, Number(total) || 1),
+        percent: Math.min(100, Math.max(0, Number(percent) || 0)),
+        ap_score: Math.min(5, Math.max(1, Number(apScore) || 1)),
+        origin_host: originHost,
+      };
+      const extPayload = {
+        ...basePayload,
+        learner_uid: (learnerUid || "").trim().toUpperCase(),
+      };
+      try {
+        await sendTaskNow({ type: "quiz_submission", payload: extPayload });
+        return { synced: true };
+      } catch (err) {
+        if (err && err.status === 400) {
+          return enqueueOrSend({ type: "quiz_submission", payload: basePayload });
+        }
+        return enqueueOrSend({ type: "quiz_submission", payload: extPayload });
+      }
     }
 
     return enqueueOrSend({
@@ -333,17 +409,31 @@ window.Go3Cloud = (function () {
   }
 
   // Fetch ONLY this student's own Gold Star Classroom Library progress across devices (privacy-safe RPC!)
-  async function fetchStudentCloudLibrary(classCode, studentName) {
+  async function fetchStudentCloudLibrary(classCode, studentName, learnerUid = "") {
     const normCode = normalizeClassCode(classCode);
     const cleanName = (studentName || "").trim();
-    if (!normCode || !cleanName) return [];
+    const cleanUid = (learnerUid || "").trim().toUpperCase();
+    if (!normCode || (!cleanName && !cleanUid)) return [];
     try {
+      const body = cleanUid
+        ? { p_class_code: normCode, p_student_name: cleanName, p_learner_uid: cleanUid }
+        : { p_class_code: normCode, p_student_name: cleanName };
       const rows = await apiRequest("/rest/v1/rpc/get_student_cloud_library", {
         method: "POST",
-        body: { p_class_code: normCode, p_student_name: cleanName },
+        body,
       });
       return Array.isArray(rows) ? rows : [];
     } catch (_) {
+      // Fallback to 2-arg RPC signature if Migration 004 hasn't been applied yet
+      if (cleanUid && cleanName) {
+        try {
+          const rows = await apiRequest("/rest/v1/rpc/get_student_cloud_library", {
+            method: "POST",
+            body: { p_class_code: normCode, p_student_name: cleanName },
+          });
+          return Array.isArray(rows) ? rows : [];
+        } catch (_) {}
+      }
       return [];
     }
   }
@@ -469,6 +559,8 @@ window.Go3Cloud = (function () {
   async function upsertPublicUserProfile({
     displayName,
     chineseName,
+    country,
+    region,
     action = "verified_check_in",
     incrementCheckIn = false,
     incrementQuiz = false,
@@ -481,6 +573,8 @@ window.Go3Cloud = (function () {
     const email = (publicSession.user.email || publicSession.email || "").trim().toLowerCase();
     const cleanName = (displayName || publicSession.displayName || email.split("@")[0] || "Learner").trim();
     const cleanZh = (chineseName !== undefined ? chineseName : publicSession.chineseName || "").trim();
+    const cleanCountry = (country !== undefined ? country : publicSession.country || "").trim();
+    const cleanRegion = (region !== undefined ? region : publicSession.region || "").trim();
     const nowIso = new Date().toISOString();
     const originHost = location.host || "local-file";
 
@@ -494,45 +588,87 @@ window.Go3Cloud = (function () {
       if (existing) {
         const nextCheckIns = (Number(existing.check_in_count) || 1) + (incrementCheckIn ? 1 : 0);
         const nextQuizzes = (Number(existing.quizzes_completed) || 0) + (incrementQuiz ? 1 : 0);
-        await apiRequest(`/rest/v1/public_users?user_id=eq.${encodeURIComponent(uid)}`, {
-          method: "PATCH",
-          authToken: publicSession.access_token,
-          prefer: "return=minimal",
-          body: {
-            display_name: cleanName,
-            chinese_name: cleanZh || existing.chinese_name || "",
-            email_verified: true,
-            check_in_count: nextCheckIns,
-            quizzes_completed: nextQuizzes,
-            last_action: action,
-            origin_host: originHost,
-            last_checked_in_at: nowIso,
-          },
-        });
+        const baseBody = {
+          display_name: cleanName,
+          chinese_name: cleanZh || existing.chinese_name || "",
+          email_verified: true,
+          check_in_count: nextCheckIns,
+          quizzes_completed: nextQuizzes,
+          last_action: action,
+          origin_host: originHost,
+          last_checked_in_at: nowIso,
+        };
+        const extBody = {
+          ...baseBody,
+          status: "active",
+          country: cleanCountry,
+          region: cleanRegion,
+        };
+        try {
+          await apiRequest(`/rest/v1/public_users?user_id=eq.${encodeURIComponent(uid)}`, {
+            method: "PATCH",
+            authToken: publicSession.access_token,
+            prefer: "return=minimal",
+            body: extBody,
+          });
+        } catch (err) {
+          if (err && err.status === 400) {
+            await apiRequest(`/rest/v1/public_users?user_id=eq.${encodeURIComponent(uid)}`, {
+              method: "PATCH",
+              authToken: publicSession.access_token,
+              prefer: "return=minimal",
+              body: baseBody,
+            });
+          } else {
+            throw err;
+          }
+        }
       } else {
-        await apiRequest("/rest/v1/public_users", {
-          method: "POST",
-          authToken: publicSession.access_token,
-          prefer: "return=minimal",
-          body: {
-            user_id: uid,
-            email,
-            display_name: cleanName,
-            chinese_name: cleanZh,
-            email_verified: true,
-            check_in_count: 1,
-            quizzes_completed: incrementQuiz ? 1 : 0,
-            last_action: action,
-            origin_host: originHost,
-            last_checked_in_at: nowIso,
-          },
-        });
+        const baseBody = {
+          user_id: uid,
+          email,
+          display_name: cleanName,
+          chinese_name: cleanZh,
+          email_verified: true,
+          check_in_count: 1,
+          quizzes_completed: incrementQuiz ? 1 : 0,
+          last_action: action,
+          origin_host: originHost,
+          last_checked_in_at: nowIso,
+        };
+        const extBody = {
+          ...baseBody,
+          status: "active",
+          country: cleanCountry,
+          region: cleanRegion,
+        };
+        try {
+          await apiRequest("/rest/v1/public_users", {
+            method: "POST",
+            authToken: publicSession.access_token,
+            prefer: "return=minimal",
+            body: extBody,
+          });
+        } catch (err) {
+          if (err && err.status === 400) {
+            await apiRequest("/rest/v1/public_users", {
+              method: "POST",
+              authToken: publicSession.access_token,
+              prefer: "return=minimal",
+              body: baseBody,
+            });
+          } else {
+            throw err;
+          }
+        }
       }
 
       savePublicSession({
         ...publicSession,
         displayName: cleanName,
         chineseName: cleanZh || publicSession.chineseName || "",
+        country: cleanCountry,
+        region: cleanRegion,
         lastCheckedInAt: nowIso,
       });
       return { synced: true, lastCheckedInAt: nowIso };
@@ -628,12 +764,13 @@ window.Go3Cloud = (function () {
     await refreshSessionIfNeeded();
     if (!isTeacherSignedIn()) throw new Error("Teacher sign-in required.");
 
-    const [classes, students, submissions, visitors, publicUsers, quizzes] = await Promise.all([
+    const [classes, students, submissions, visitors, publicUsers, blockedUsers, quizzes] = await Promise.all([
       apiRequest("/rest/v1/classes?select=*&order=created_at.desc", { useAuth: true }),
-      apiRequest("/rest/v1/students?select=*&order=last_seen_at.desc&limit=200", { useAuth: true }),
-      apiRequest("/rest/v1/quiz_submissions?select=*&order=created_at.desc&limit=500", { useAuth: true }),
+      apiRequest("/rest/v1/students?select=*&order=last_seen_at.desc&limit=300", { useAuth: true }),
+      apiRequest("/rest/v1/quiz_submissions?select=*&order=created_at.desc&limit=600", { useAuth: true }),
       apiRequest("/rest/v1/public_visitors?select=*&order=created_at.desc&limit=100", { useAuth: true }),
       apiRequest("/rest/v1/public_users?select=*&order=last_checked_in_at.desc&limit=200", { useAuth: true }).catch(() => []),
+      apiRequest("/rest/v1/blocked_users?select=*&order=created_at.desc&limit=200", { useAuth: true }).catch(() => []),
       apiRequest("/rest/v1/quizzes?select=*&order=created_at.desc", { useAuth: true }),
     ]);
 
@@ -643,6 +780,7 @@ window.Go3Cloud = (function () {
       submissions: submissions || [],
       visitors: visitors || [],
       publicUsers: publicUsers || [],
+      blockedUsers: blockedUsers || [],
       quizzes: quizzes || [],
     };
   }
@@ -787,11 +925,158 @@ window.Go3Cloud = (function () {
     };
   }
 
-  async function removeStudentFromClass({ studentName, classCode, deleteSubmissions = true }) {
+  async function setStudentStatus({ studentName, classCode, learnerUid = "", status, reason = "", toClassCode = "" }) {
+    await refreshSessionIfNeeded();
+    if (!isTeacherSignedIn()) throw new Error("Sign in as Ms. Lin to update student status.");
+    const cleanName = (studentName || "").trim();
+    const code = normalizeClassCode(classCode);
+    const uid = (learnerUid || "").trim().toUpperCase();
+    if (!cleanName || !code) throw new Error("Missing student name or class code.");
+
+    const stuRows = await apiRequest(
+      `/rest/v1/students?select=id,english_name,learner_uid&class_code=eq.${encodeURIComponent(code)}`,
+      { useAuth: true }
+    );
+    const targetLower = cleanName.toLowerCase();
+    const matchingStuIds = (stuRows || [])
+      .filter((r) =>
+        uid && r.learner_uid
+          ? String(r.learner_uid).toUpperCase() === uid
+          : (r.english_name || "").trim().toLowerCase() === targetLower
+      )
+      .map((r) => r.id);
+
+    const patchBody = {
+      status,
+      status_note: (reason || "").trim(),
+      archived_at: status === "active" ? null : new Date().toISOString(),
+    };
+    const nextClass = normalizeClassCode(toClassCode);
+    if (status === "active" && nextClass && nextClass !== code) {
+      patchBody.class_code = nextClass;
+    }
+
+    if (matchingStuIds.length > 0) {
+      await apiRequest(`/rest/v1/students?id=in.(${matchingStuIds.join(",")})`, {
+        method: "PATCH",
+        useAuth: true,
+        prefer: "return=minimal",
+        body: patchBody,
+      });
+    }
+
+    // If re-enrolling into a different class, move submissions too so Gold Stars follow!
+    if (status === "active" && nextClass && nextClass !== code) {
+      const subRows = await apiRequest(
+        `/rest/v1/quiz_submissions?select=id,student_name,learner_uid&class_code=eq.${encodeURIComponent(code)}`,
+        { useAuth: true }
+      );
+      const matchingSubIds = (subRows || [])
+        .filter((r) =>
+          uid && r.learner_uid
+            ? String(r.learner_uid).toUpperCase() === uid
+            : (r.student_name || "").trim().toLowerCase() === targetLower
+        )
+        .map((r) => r.id);
+      if (matchingSubIds.length > 0) {
+        await apiRequest(`/rest/v1/quiz_submissions?id=in.(${matchingSubIds.join(",")})`, {
+          method: "PATCH",
+          useAuth: true,
+          prefer: "return=minimal",
+          body: { class_code: nextClass },
+        });
+      }
+    }
+
+    // Sync server-side blocked_users table!
+    if (status === "blocked") {
+      await apiRequest("/rest/v1/blocked_users", {
+        method: "POST",
+        useAuth: true,
+        prefer: "return=minimal",
+        body: {
+          learner_uid: uid,
+          student_name: cleanName,
+          class_code: code,
+          reason: (reason || "Blocked by teacher").trim(),
+        },
+      });
+    } else if (status === "active") {
+      // Remove any matching blocklist entry on unblock/reactivate
+      const bRows = await apiRequest("/rest/v1/blocked_users?select=id,learner_uid,student_name,class_code", { useAuth: true }).catch(() => []);
+      const bIds = (bRows || [])
+        .filter((b) =>
+          (uid && b.learner_uid && String(b.learner_uid).toUpperCase() === uid) ||
+          ((b.student_name || "").trim().toLowerCase() === targetLower &&
+            (!b.class_code || normalizeClassCode(b.class_code) === code))
+        )
+        .map((b) => b.id);
+      if (bIds.length > 0) {
+        await apiRequest(`/rest/v1/blocked_users?id=in.(${bIds.join(",")})`, {
+          method: "DELETE",
+          useAuth: true,
+          prefer: "return=minimal",
+        });
+      }
+    }
+
+    return { updatedRows: matchingStuIds.length };
+  }
+
+  async function setPublicUserStatus({ userId, email = "", displayName = "", status, reason = "" }) {
+    await refreshSessionIfNeeded();
+    if (!isTeacherSignedIn()) throw new Error("Sign in as Ms. Lin to update learner status.");
+    if (!userId) throw new Error("Missing user ID.");
+
+    await apiRequest(`/rest/v1/public_users?user_id=eq.${encodeURIComponent(userId)}`, {
+      method: "PATCH",
+      useAuth: true,
+      prefer: "return=minimal",
+      body: {
+        status,
+        status_note: (reason || "").trim(),
+        archived_at: status === "active" ? null : new Date().toISOString(),
+      },
+    });
+
+    const cleanEmail = (email || "").trim().toLowerCase();
+    if (status === "blocked" && cleanEmail) {
+      await apiRequest("/rest/v1/blocked_users", {
+        method: "POST",
+        useAuth: true,
+        prefer: "return=minimal",
+        body: {
+          email: cleanEmail,
+          student_name: (displayName || "").trim(),
+          reason: (reason || "Blocked by teacher").trim(),
+        },
+      });
+    } else if (status === "active" && cleanEmail) {
+      await apiRequest(`/rest/v1/blocked_users?email=ilike.${encodeURIComponent(cleanEmail)}`, {
+        method: "DELETE",
+        useAuth: true,
+        prefer: "return=minimal",
+      }).catch(() => {});
+    }
+  }
+
+  async function removeBlockedEntry(blockId) {
+    await refreshSessionIfNeeded();
+    if (!isTeacherSignedIn()) throw new Error("Sign in as Ms. Lin to unblock users.");
+    if (!blockId) return;
+    await apiRequest(`/rest/v1/blocked_users?id=eq.${encodeURIComponent(blockId)}`, {
+      method: "DELETE",
+      useAuth: true,
+      prefer: "return=minimal",
+    });
+  }
+
+  async function removeStudentFromClass({ studentName, classCode, learnerUid = "", deleteSubmissions = true }) {
     await refreshSessionIfNeeded();
     if (!isTeacherSignedIn()) throw new Error("Sign in as Ms. Lin to remove students.");
     const cleanName = (studentName || "").trim();
     const code = normalizeClassCode(classCode);
+    const uid = (learnerUid || "").trim().toUpperCase();
     if (!cleanName || !code) {
       throw new Error("Missing student name or class code.");
     }
@@ -799,11 +1084,15 @@ window.Go3Cloud = (function () {
 
     // 1. Delete all check-in rows for this student in this class
     const stuRows = await apiRequest(
-      `/rest/v1/students?select=id,english_name&class_code=eq.${encodeURIComponent(code)}`,
+      `/rest/v1/students?select=id,english_name,learner_uid&class_code=eq.${encodeURIComponent(code)}`,
       { useAuth: true }
     );
     const matchingStuIds = (stuRows || [])
-      .filter((r) => (r.english_name || "").trim().toLowerCase() === targetLower)
+      .filter((r) =>
+        uid && r.learner_uid
+          ? String(r.learner_uid).toUpperCase() === uid
+          : (r.english_name || "").trim().toLowerCase() === targetLower
+      )
       .map((r) => r.id);
 
     if (matchingStuIds.length > 0) {
@@ -818,11 +1107,15 @@ window.Go3Cloud = (function () {
     let removedSubmissions = 0;
     if (deleteSubmissions) {
       const subRows = await apiRequest(
-        `/rest/v1/quiz_submissions?select=id,student_name&class_code=eq.${encodeURIComponent(code)}`,
+        `/rest/v1/quiz_submissions?select=id,student_name,learner_uid&class_code=eq.${encodeURIComponent(code)}`,
         { useAuth: true }
       );
       const matchingSubIds = (subRows || [])
-        .filter((r) => (r.student_name || "").trim().toLowerCase() === targetLower)
+        .filter((r) =>
+          uid && r.learner_uid
+            ? String(r.learner_uid).toUpperCase() === uid
+            : (r.student_name || "").trim().toLowerCase() === targetLower
+        )
         .map((r) => r.id);
 
       if (matchingSubIds.length > 0) {
@@ -880,6 +1173,7 @@ window.Go3Cloud = (function () {
     SUPABASE_URL,
     isValidEmail,
     verifyClassCode,
+    checkLearnerAccess,
     fetchActiveClasses,
     getCachedClasses,
     normalizeClassCode,
@@ -905,6 +1199,9 @@ window.Go3Cloud = (function () {
     updateClassCodeStatus,
     publishQuizToCloud,
     moveStudentClass,
+    setStudentStatus,
+    setPublicUserStatus,
+    removeBlockedEntry,
     removeStudentFromClass,
     assignVisitorToClass,
     assignPublicUserToClass,

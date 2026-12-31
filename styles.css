@@ -4360,6 +4360,46 @@ option.opt-status-progress {
   color: #ffffff;
 }
 
+.checkin-geo-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.55rem;
+  margin-top: 0.5rem;
+}
+
+.checkin-geo-select,
+.checkin-geo-input {
+  width: 100%;
+  padding: 0.48rem 0.72rem;
+  border-radius: 10px;
+  border: 1.5px solid #cbd7e8;
+  background: #f8fbff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.status-pill-former {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-pill-blocked {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  background: #fdeceb;
+  color: var(--chinese-red);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sun-rays,
   .cloud-1,

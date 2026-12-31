@@ -274,7 +274,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v50 · Dec 31";
+  const APP_VERSION = "v51 · Dec 31";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -313,6 +313,9 @@
   const SHELF_KEY = "go3monkeys_active_shelf";
   const STUDENT_KEY = "go3monkeys_active_student";
   const CLASS_CODE_KEY = "go3monkeys_class_code";
+  const LEARNER_UID_KEY = "go3monkeys_learner_uid";
+  const GEO_COUNTRY_KEY = "go3monkeys_geo_country";
+  const GEO_REGION_KEY = "go3monkeys_geo_region";
   const LAST_PASS_KEY = "go3monkeys_last_pass_v1";
   const STUDY_PROGRESS_KEY = "go3monkeys_study_progress_v1";
   const DEVICE_PASS_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30-day remembered student pass on their own device
@@ -469,6 +472,40 @@
     }
   }
 
+  function detectDefaultGeo() {
+    try {
+      const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").toLowerCase();
+      if (tz.includes("taipei")) return { country: "Taiwan", region: "Taipei" };
+      if (tz.includes("chicago") || tz.includes("dallas")) return { country: "United States", region: "Texas" };
+      if (tz.includes("los_angeles")) return { country: "United States", region: "California" };
+      if (tz.includes("new_york")) return { country: "United States", region: "New York" };
+      if (tz.includes("denver") || tz.includes("phoenix")) return { country: "United States", region: "" };
+      if (tz.startsWith("america/toronto") || tz.startsWith("america/vancouver")) return { country: "Canada", region: "" };
+      if (tz.includes("london")) return { country: "United Kingdom", region: "" };
+      if (tz.includes("singapore")) return { country: "Singapore", region: "" };
+      if (tz.includes("tokyo")) return { country: "Japan", region: "" };
+      if (tz.includes("hong_kong")) return { country: "Hong Kong", region: "" };
+      if (tz.includes("shanghai")) return { country: "China", region: "" };
+      if (tz.startsWith("australia/")) return { country: "Australia", region: "" };
+      if (tz.includes("berlin")) return { country: "Germany", region: "" };
+      if (tz.includes("paris")) return { country: "France", region: "" };
+    } catch (_) {}
+    return { country: "", region: "" };
+  }
+
+  function generateLearnerUid(classCode, name) {
+    // Deterministic 6-hex ID by default so existing single-name students keep their history,
+    // while explicit Student IDs (G3M-XXXXXX) separate duplicate names in the same class!
+    const seed = `${(classCode || "").trim().toUpperCase()}::${(name || "").trim().toLowerCase()}`;
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+      h ^= seed.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return `G3M-${(h >>> 0).toString(16).toUpperCase().padStart(6, "0").slice(0, 6)}`;
+  }
+
+  const defaultGeo = detectDefaultGeo();
   let selectedCompanion = loadCompanion();
   let selectedStudyYear = loadSetting(YEAR_KEY, "Year 1 · Foundations");
   let selectedShelf = loadSetting(SHELF_KEY, "all");
@@ -476,10 +513,15 @@
   let spiralReviewEnabled = loadSetting(SPIRAL_MODE_KEY, "true") !== "false";
   let activeLibraryStudent = loadSetting(STUDENT_KEY, "");
   let activeClassCode = loadSetting(CLASS_CODE_KEY, "");
+  let activeLearnerUid = loadSetting(LEARNER_UID_KEY, "");
+  let activeGeoCountry = loadSetting(GEO_COUNTRY_KEY, defaultGeo.country);
+  let activeGeoRegion = loadSetting(GEO_REGION_KEY, defaultGeo.region);
   let activeCheckInMode = "class"; // "class" | "public"
   let pendingPublicEmail = "";
   let pendingPublicName = "";
   let pendingPublicZh = "";
+  let pendingPublicCountry = "";
+  let pendingPublicRegion = "";
   let cloudLibraryMap = {}; // quizId -> { bestPercent, bestScore, bestTotal, attempts }
 
   function loadDevicePass() {
@@ -1743,11 +1785,18 @@
     // Sync student check-in (Class Code) OR verified Public Learner check-in (updates Last Checked In date!)
     if (Cloud && activeLibraryStudent) {
       if (activeClassCode) {
+        if (!activeLearnerUid) {
+          activeLearnerUid = generateLearnerUid(activeClassCode, activeLibraryStudent);
+          try { localStorage.setItem(LEARNER_UID_KEY, activeLearnerUid); } catch (_) {}
+        }
         Cloud.recordCheckIn({
           classCode: activeClassCode,
           englishName: activeLibraryStudent,
           chineseName: cn.hanzi || "",
           pinyin: cn.pinyin || "",
+          learnerUid: activeLearnerUid,
+          country: activeGeoCountry,
+          region: activeGeoRegion,
           studyYear: selectedStudyYear,
           learnerPace: selectedPace,
           companion: selectedCompanion,
@@ -1758,6 +1807,8 @@
         Cloud.upsertPublicUserProfile({
           displayName: activeLibraryStudent,
           chineseName: cn.hanzi || "",
+          country: activeGeoCountry,
+          region: activeGeoRegion,
           action: "verified_check_in",
           incrementCheckIn: true,
         });
@@ -2351,7 +2402,7 @@
   async function syncStudentLibraryFromCloud() {
     cloudLibraryMap = {};
     if (!Cloud || !activeClassCode || !activeLibraryStudent) return;
-    const rows = await Cloud.fetchStudentCloudLibrary(activeClassCode, activeLibraryStudent);
+    const rows = await Cloud.fetchStudentCloudLibrary(activeClassCode, activeLibraryStudent, activeLearnerUid);
     if (!Array.isArray(rows) || rows.length === 0) return;
 
     let cloudChineseName = "";
@@ -3149,6 +3200,7 @@
           quizId: sub.quizId,
           studentName: sub.studentName,
           chineseName: cn.hanzi || "",
+          learnerUid: activeLearnerUid || generateLearnerUid(activeClassCode, sub.studentName),
           companion: sub.companion,
           answers: sub.answers,
           score: sub.score,
@@ -3274,6 +3326,7 @@
 
   let cloudLoading = false;
   let lastCloudOverview = null;
+  let activeRosterStatusFilter = "active"; // "active" | "former" | "blocked"
 
   function renderCloudRosterRows() {
     const stBody = document.getElementById("cloud-students-tbody");
@@ -3281,74 +3334,115 @@
     if (!stBody || !lastCloudOverview) return;
 
     const filterCode = filterEl ? filterEl.value : "all";
-    const rawRows =
+    const classFiltered =
       filterCode === "all"
         ? lastCloudOverview.students
         : lastCloudOverview.students.filter((st) => st.class_code === filterCode);
 
-    // Group repeated check-ins by (class_code, student) so each student appears once per class
+    // Group repeated check-ins by (learner_uid || class_code::name) so duplicate names with distinct IDs stay separate!
     const groupedMap = new Map();
-    rawRows.forEach((st) => {
+    classFiltered.forEach((st) => {
       const cleanName = (st.english_name || "").trim();
-      const key = `${st.class_code}::${cleanName.toLowerCase()}`;
+      const uid = (st.learner_uid || "").trim().toUpperCase();
+      const key = uid ? `${st.class_code}::${uid}` : `${st.class_code}::${cleanName.toLowerCase()}`;
       const existing = groupedMap.get(key);
       if (!existing) {
-        groupedMap.set(key, { ...st, english_name: cleanName, checkInCount: 1 });
+        groupedMap.set(key, {
+          ...st,
+          english_name: cleanName,
+          learner_uid: uid || generateLearnerUid(st.class_code, cleanName),
+          status: st.status || "active",
+          status_note: st.status_note || "",
+          country: st.country || "",
+          region: st.region || "",
+          checkInCount: 1,
+        });
       } else {
         existing.checkInCount += 1;
         if (!existing.chinese_name && st.chinese_name) existing.chinese_name = st.chinese_name;
-        if (!existing.study_year && st.study_year) existing.study_year = st.study_year;
+        if (!existing.country && st.country) existing.country = st.country;
+        if (!existing.region && st.region) existing.region = st.region;
+        // Prefer blocked > former > active if any historical row carries status
+        if (st.status === "blocked") { existing.status = "blocked"; existing.status_note = st.status_note || existing.status_note; }
+        else if (st.status === "former" && existing.status === "active") { existing.status = "former"; existing.status_note = st.status_note || existing.status_note; }
       }
     });
-    const rows = Array.from(groupedMap.values());
+    const allGrouped = Array.from(groupedMap.values());
 
+    // Update Active / Former / Blocked tab counters
+    const cntActive = allGrouped.filter((r) => r.status === "active").length;
+    const cntFormer = allGrouped.filter((r) => r.status === "former").length;
+    const cntBlocked = allGrouped.filter((r) => r.status === "blocked").length;
+    document.querySelectorAll("#cloud-roster-status-tabs [data-roster-status]").forEach((btn) => {
+      const stKey = btn.dataset.rosterStatus;
+      btn.classList.toggle("active", stKey === activeRosterStatusFilter);
+      if (stKey === "active") btn.textContent = `✅ Active (${cntActive})`;
+      if (stKey === "former") btn.textContent = `📦 Former (${cntFormer})`;
+      if (stKey === "blocked") btn.textContent = `🚫 Blocked (${cntBlocked})`;
+    });
+
+    const rows = allGrouped.filter((r) => r.status === activeRosterStatusFilter);
     if (rows.length === 0) {
-      stBody.innerHTML = `<tr><td colspan="6" class="muted">No student check-ins for this classroom yet.</td></tr>`;
+      stBody.innerHTML = `<tr><td colspan="6" class="muted">No ${escapeHtml(activeRosterStatusFilter)} students in this view.</td></tr>`;
       return;
     }
 
     const classes = lastCloudOverview.classes || [];
     stBody.innerHTML = rows
-      .slice(0, 100)
+      .slice(0, 120)
       .map((st) => {
-        const dt = new Date(st.last_seen_at || st.created_at).toLocaleString();
+        const dt = new Date(st.last_seen_at || st.created_at).toLocaleDateString();
         const countBadge =
           st.checkInCount > 1
             ? ` <span class="checkin-count-pill" title="${st.checkInCount} check-ins">×${st.checkInCount}</span>`
             : "";
+        const locParts = [st.region, st.country].filter(Boolean);
+        const locStr = locParts.length > 0 ? locParts.join(", ") : "—";
+        const noteHtml = st.status_note
+          ? `<div class="muted" style="font-size:0.74rem;">Note: ${escapeHtml(st.status_note)}</div>`
+          : "";
         const classOpts = classes
           .map(
             (c) =>
               `<option value="${escapeHtml(c.code)}"${c.code === st.class_code ? " selected" : ""}>${escapeHtml(c.code)}</option>`
           )
           .join("");
+
+        let actionsHtml = "";
+        if (st.status === "active") {
+          actionsHtml = `
+            <select class="roster-move-select" data-from-class="${escapeHtml(st.class_code)}" aria-label="Move ${escapeHtml(st.english_name)} to another class">${classOpts}</select>
+            <button type="button" class="btn btn-coral btn-xs roster-move-btn" data-student-name="${escapeHtml(st.english_name)}" data-from-class="${escapeHtml(st.class_code)}" disabled>Move</button>
+            <button type="button" class="btn btn-white btn-xs roster-status-btn" data-next-status="former" data-student-name="${escapeHtml(st.english_name)}" data-class-code="${escapeHtml(st.class_code)}" data-learner-uid="${escapeHtml(st.learner_uid)}" title="Archive as Former Student (keeps Gold Stars & can return)">📦 Former</button>
+            <button type="button" class="btn btn-white btn-xs btn-danger-outline roster-status-btn" data-next-status="blocked" data-student-name="${escapeHtml(st.english_name)}" data-class-code="${escapeHtml(st.class_code)}" data-learner-uid="${escapeHtml(st.learner_uid)}" title="Block student from returning">🚫 Block</button>
+            <button type="button" class="btn btn-white btn-xs btn-danger-outline roster-remove-btn" data-student-name="${escapeHtml(st.english_name)}" data-class-code="${escapeHtml(st.class_code)}" data-learner-uid="${escapeHtml(st.learner_uid)}" title="Permanently delete typo/test account">🗑️</button>
+          `;
+        } else if (st.status === "former") {
+          actionsHtml = `
+            <select class="roster-move-select" data-from-class="${escapeHtml(st.class_code)}" aria-label="Re-enroll ${escapeHtml(st.english_name)} into class">${classOpts}</select>
+            <button type="button" class="btn btn-jade btn-xs roster-status-btn" data-next-status="active" data-student-name="${escapeHtml(st.english_name)}" data-class-code="${escapeHtml(st.class_code)}" data-learner-uid="${escapeHtml(st.learner_uid)}" title="Re-enroll student with their Gold Stars intact">↩️ Re-Enroll</button>
+            <button type="button" class="btn btn-white btn-xs btn-danger-outline roster-status-btn" data-next-status="blocked" data-student-name="${escapeHtml(st.english_name)}" data-class-code="${escapeHtml(st.class_code)}" data-learner-uid="${escapeHtml(st.learner_uid)}">🚫 Block</button>
+            <button type="button" class="btn btn-white btn-xs btn-danger-outline roster-remove-btn" data-student-name="${escapeHtml(st.english_name)}" data-class-code="${escapeHtml(st.class_code)}" data-learner-uid="${escapeHtml(st.learner_uid)}" title="Permanently delete">🗑️</button>
+          `;
+        } else {
+          actionsHtml = `
+            <button type="button" class="btn btn-jade btn-xs roster-status-btn" data-next-status="active" data-student-name="${escapeHtml(st.english_name)}" data-class-code="${escapeHtml(st.class_code)}" data-learner-uid="${escapeHtml(st.learner_uid)}">✅ Unblock</button>
+            <button type="button" class="btn btn-white btn-xs btn-danger-outline roster-remove-btn" data-student-name="${escapeHtml(st.english_name)}" data-class-code="${escapeHtml(st.class_code)}" data-learner-uid="${escapeHtml(st.learner_uid)}" title="Permanently delete">🗑️</button>
+          `;
+        }
+
         return `
           <tr>
-            <td><span class="mat-badge mat-badge-program">${escapeHtml(st.class_code)}</span></td>
-            <td><strong>${escapeHtml(st.english_name)}</strong>${countBadge}</td>
+            <td>
+              <span class="mat-badge mat-badge-program">${escapeHtml(st.class_code)}</span>
+              <div style="margin-top:0.2rem;"><span class="uid-pill">${escapeHtml(st.learner_uid)}</span></div>
+            </td>
+            <td><strong>${escapeHtml(st.english_name)}</strong>${countBadge}${noteHtml}</td>
             <td>${escapeHtml(st.chinese_name || "—")}</td>
-            <td>${escapeHtml(st.study_year || "")}</td>
+            <td>${escapeHtml(locStr)}</td>
             <td>${escapeHtml(dt)}</td>
             <td>
-              <div class="roster-move-cell">
-                <select class="roster-move-select" data-from-class="${escapeHtml(st.class_code)}" aria-label="Move ${escapeHtml(st.english_name)} to another class">
-                  ${classOpts}
-                </select>
-                <button
-                  type="button"
-                  class="btn btn-coral btn-xs roster-move-btn"
-                  data-student-name="${escapeHtml(st.english_name)}"
-                  data-from-class="${escapeHtml(st.class_code)}"
-                  disabled
-                >Move</button>
-                <button
-                  type="button"
-                  class="btn btn-white btn-xs btn-danger-outline roster-remove-btn"
-                  data-student-name="${escapeHtml(st.english_name)}"
-                  data-class-code="${escapeHtml(st.class_code)}"
-                  title="Remove ${escapeHtml(st.english_name)} from ${escapeHtml(st.class_code)}"
-                >🗑️ Remove</button>
-              </div>
+              <div class="roster-move-cell">${actionsHtml}</div>
             </td>
           </tr>
         `;
@@ -3398,7 +3492,7 @@
         ),
       ].join("");
 
-      // Render Verified Public Users (Email Authenticated + Last Checked In date!)
+      // Render Verified Public Users (Email Authenticated + Location + Status + Actions!)
       const pubUsersBody = document.getElementById("cloud-public-users-tbody");
       if (pubUsersBody) {
         const pubUsers = overview.publicUsers || [];
@@ -3408,18 +3502,33 @@
           pubUsersBody.innerHTML = pubUsers
             .slice(0, 100)
             .map((u) => {
-              const lastChecked = new Date(u.last_checked_in_at || u.created_at).toLocaleString();
+              const lastChecked = new Date(u.last_checked_in_at || u.created_at).toLocaleDateString();
               const zhPart = u.chinese_name ? ` (${escapeHtml(u.chinese_name)})` : "";
+              const locParts = [u.region, u.country].filter(Boolean);
+              const locStr = locParts.length > 0 ? locParts.join(", ") : "—";
+              const stVal = u.status || "active";
+              const stBadge =
+                stVal === "blocked"
+                  ? `<span class="status-pill-blocked">🚫 Blocked</span>`
+                  : stVal === "former"
+                  ? `<span class="status-pill-former">📦 Former</span>`
+                  : `<span class="verified-email-pill">✅</span>`;
+              const statusActionBtn =
+                stVal === "blocked" || stVal === "former"
+                  ? `<button type="button" class="btn btn-jade btn-xs pubuser-status-btn" data-user-id="${escapeHtml(u.user_id)}" data-email="${escapeHtml(u.email)}" data-display-name="${escapeHtml(u.display_name)}" data-next-status="active">✅ Restore</button>`
+                  : `<button type="button" class="btn btn-white btn-xs pubuser-status-btn" data-user-id="${escapeHtml(u.user_id)}" data-email="${escapeHtml(u.email)}" data-display-name="${escapeHtml(u.display_name)}" data-next-status="former" title="Archive as Former Learner">📦</button>
+                     <button type="button" class="btn btn-white btn-xs btn-danger-outline pubuser-status-btn" data-user-id="${escapeHtml(u.user_id)}" data-email="${escapeHtml(u.email)}" data-display-name="${escapeHtml(u.display_name)}" data-next-status="blocked" title="Block email from returning">🚫</button>`;
               return `
                 <tr>
                   <td>
-                    <span class="verified-email-pill">✅</span>
+                    ${stBadge}
                     <span>${escapeHtml(u.email)}</span>
+                    ${u.status_note ? `<div class="muted" style="font-size:0.73rem;">Note: ${escapeHtml(u.status_note)}</div>` : ""}
                   </td>
                   <td><strong>${escapeHtml(u.display_name)}</strong>${zhPart}</td>
+                  <td>${escapeHtml(locStr)}</td>
                   <td><span class="checkin-count-pill">×${Number(u.check_in_count) || 1}</span></td>
                   <td>${escapeHtml(lastChecked)}</td>
-                  <td>${escapeHtml(u.last_action || "verified_check_in")}</td>
                   <td>
                     <div class="roster-move-cell">
                       <select class="roster-move-select pubuser-assign-select" aria-label="Assign ${escapeHtml(u.display_name)} to a class">
@@ -3432,6 +3541,7 @@
                         data-chinese-name="${escapeHtml(u.chinese_name || "")}"
                         disabled
                       >Add</button>
+                      ${statusActionBtn}
                     </div>
                   </td>
                 </tr>
@@ -3439,6 +3549,35 @@
             })
             .join("");
         }
+      }
+
+      // Render Server-Enforced Blocked Users Card (Hidden when empty)
+      const blockedCard = document.getElementById("cloud-blocked-card");
+      const blockedBody = document.getElementById("cloud-blocked-tbody");
+      const blockedList = overview.blockedUsers || [];
+      if (blockedCard) blockedCard.classList.toggle("hidden", blockedList.length === 0);
+      if (blockedBody) {
+        blockedBody.innerHTML = blockedList
+          .map((b) => {
+            const ident = [
+              b.email ? `✉️ ${b.email}` : "",
+              b.student_name ? `👤 ${b.student_name}` : "",
+              b.learner_uid ? `[${b.learner_uid}]` : "",
+            ].filter(Boolean).join(" · ");
+            const dt = new Date(b.created_at).toLocaleDateString();
+            return `
+              <tr>
+                <td><strong>${escapeHtml(ident || "Blocked entry")}</strong></td>
+                <td>${escapeHtml(b.class_code || "All")}</td>
+                <td>${escapeHtml(b.reason || "Blocked by teacher")}</td>
+                <td>${escapeHtml(dt)}</td>
+                <td>
+                  <button type="button" class="btn btn-jade btn-xs blocked-unblock-btn" data-block-id="${escapeHtml(b.id)}">✅ Unblock</button>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
       }
 
       // Render Legacy Public Website Visitors Log (hide card automatically when empty!)
@@ -3630,7 +3769,7 @@
     }
 
     const usersMap = new Map();
-    const ensureUser = ({ key, uid, name, chineseName, email, groupType, category, classCode }) => {
+    const ensureUser = ({ key, uid, name, chineseName, email, groupType, category, classCode, country = "", region = "", status = "active" }) => {
       let u = usersMap.get(key);
       if (!u) {
         u = {
@@ -3642,6 +3781,9 @@
           groupType, // "classroom" | "public"
           category,  // "classroom" | "weekend" | "adult" | "ap" | "public"
           classCode: classCode || (groupType === "public" ? "Public" : ""),
+          country: (country || "").trim(),
+          region: (region || "").trim(),
+          status: status || "active",
           eventsByDay: {},
           totalEvents: 0,
           checkInCount: 0,
@@ -3653,6 +3795,10 @@
       } else {
         if (!u.chineseName && chineseName) u.chineseName = chineseName.trim();
         if (!u.email && email) u.email = email.trim();
+        if (!u.country && country) u.country = country.trim();
+        if (!u.region && region) u.region = region.trim();
+        if (status === "blocked") u.status = "blocked";
+        else if (status === "former" && u.status === "active") u.status = "former";
       }
       return u;
     };
@@ -3673,13 +3819,14 @@
     };
 
     if (hasCloud) {
-      // 1. Enrolled Class Students (check-in logs)
+      // 1. Enrolled Class Students (keyed by learner_uid when present so duplicate names never merge!)
       (lastCloudOverview.students || []).forEach((st) => {
         const name = (st.english_name || "").trim();
         const code = String(st.class_code || "CLASS").toUpperCase();
         if (!name) return;
-        const key = `cls::${code}::${name.toLowerCase()}`;
-        const uid = makeShortHashId("STU", `${code}::${name.toLowerCase()}`);
+        const dbUid = (st.learner_uid || "").trim().toUpperCase();
+        const uid = dbUid || generateLearnerUid(code, name);
+        const key = `cls::${code}::${uid}`;
         const u = ensureUser({
           key,
           uid,
@@ -3689,6 +3836,9 @@
           groupType: "classroom",
           category: classifyClassCategory(code, classMap),
           classCode: code,
+          country: st.country || "",
+          region: st.region || "",
+          status: st.status || "active",
         });
         recordEvent(u, st.last_seen_at || st.created_at, "checkin", 1);
         if (st.created_at && st.last_seen_at && toLocalDayKey(st.created_at) !== toLocalDayKey(st.last_seen_at)) {
@@ -3701,8 +3851,9 @@
         const name = (sub.student_name || "").trim();
         const code = String(sub.class_code || "CLASS").toUpperCase();
         if (!name) return;
-        const key = `cls::${code}::${name.toLowerCase()}`;
-        const uid = makeShortHashId("STU", `${code}::${name.toLowerCase()}`);
+        const dbUid = (sub.learner_uid || "").trim().toUpperCase();
+        const uid = dbUid || generateLearnerUid(code, name);
+        const key = `cls::${code}::${uid}`;
         const u = ensureUser({
           key,
           uid,
@@ -3731,6 +3882,9 @@
           groupType: "public",
           category: "public",
           classCode: "Public (Verified)",
+          country: pu.country || "",
+          region: pu.region || "",
+          status: pu.status || "active",
         });
         const totalRecorded = Math.max(1, (Number(pu.check_in_count) || 0) + (Number(pu.quiz_count) || 0));
         recordEvent(u, pu.last_checked_in_at || pu.created_at, "checkin", 1);
@@ -3907,6 +4061,27 @@
           `<span class="muted" style="font-size:0.8rem;font-weight:800;">By Class Code:</span>` +
           entries
             .map(([code, cnt]) => `<span class="usage-class-chip">🏷️ ${escapeHtml(code)}: <strong>${cnt}</strong></span>`)
+            .join("");
+      }
+    }
+
+    // Worldwide Reach (Country & State / Province) breakdown chips!
+    const geoChips = document.getElementById("usage-geo-chips");
+    if (geoChips) {
+      const geoMap = {};
+      analytics.users.forEach((u) => {
+        if (!u.country && !u.region) return;
+        const label = u.country && u.region ? `${u.country} · ${u.region}` : (u.country || u.region);
+        geoMap[label] = (geoMap[label] || 0) + 1;
+      });
+      const geoEntries = Object.entries(geoMap).sort((a, b) => b[1] - a[1]);
+      if (geoEntries.length === 0) {
+        geoChips.innerHTML = `<span class="muted" style="font-size:0.8rem;">🌍 <strong>Worldwide Reach:</strong> Country &amp; State metrics will appear here as learners check in!</span>`;
+      } else {
+        geoChips.innerHTML =
+          `<span class="muted" style="font-size:0.8rem;font-weight:800;">🌍 Learners Worldwide:</span>` +
+          geoEntries
+            .map(([loc, cnt]) => `<span class="usage-class-chip">📍 ${escapeHtml(loc)}: <strong>${cnt}</strong></span>`)
             .join("");
       }
     }
@@ -4847,7 +5022,22 @@
     btn.addEventListener("click", () => setCheckInMode(btn.dataset.checkinMode));
   });
 
-  // Immediate Landing Page Class Student Check-In (Verifies Typed Class Code + 30-Day Device Pass!)
+  // Pre-fill smart Country & State defaults on Check-In forms (timezone-based, editable anytime!)
+  const prefillGeoInputs = () => {
+    ["hero-country", "pub-country"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && !el.value && activeGeoCountry) el.value = activeGeoCountry;
+    });
+    ["hero-region", "pub-region"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && !el.value && activeGeoRegion) el.value = activeGeoRegion;
+    });
+    const uidEl = document.getElementById("hero-learner-uid");
+    if (uidEl && !uidEl.value && activeLearnerUid) uidEl.value = activeLearnerUid;
+  };
+  prefillGeoInputs();
+
+  // Immediate Landing Page Class Student Check-In (Verifies Class Code, Blocklist, Unique ID & Country/State!)
   const checkinForm = document.getElementById("student-checkin-form");
   if (checkinForm) {
     checkinForm.addEventListener("submit", async (e) => {
@@ -4856,6 +5046,9 @@
       const zhVal = (document.getElementById("hero-chinese-name").value || "").trim();
       const classInput = document.getElementById("hero-class-code");
       const classCodeVal = (classInput ? classInput.value : "").trim().toUpperCase();
+      const countryVal = (document.getElementById("hero-country") ? document.getElementById("hero-country").value : "").trim();
+      const regionVal = (document.getElementById("hero-region") ? document.getElementById("hero-region").value : "").trim();
+      const explicitUid = (document.getElementById("hero-learner-uid") ? document.getElementById("hero-learner-uid").value : "").trim().toUpperCase();
       const statusEl = document.getElementById("class-checkin-status");
       const submitBtn = document.getElementById("class-checkin-submit-btn");
 
@@ -4869,6 +5062,8 @@
         return;
       }
 
+      const resolvedUid = explicitUid || generateLearnerUid(classCodeVal, nameVal);
+
       if (Cloud) {
         if (submitBtn) submitBtn.disabled = true;
         if (statusEl) statusEl.textContent = `Checking class code ${classCodeVal}...`;
@@ -4879,12 +5074,33 @@
             if (submitBtn) submitBtn.disabled = false;
             return;
           }
+          const access = await Cloud.checkLearnerAccess({
+            learnerUid: resolvedUid,
+            studentName: nameVal,
+            classCode: check.classInfo.code || classCodeVal,
+          });
+          if (!access.allowed) {
+            if (statusEl) statusEl.textContent = access.reason;
+            if (submitBtn) submitBtn.disabled = false;
+            return;
+          }
           if (statusEl) statusEl.textContent = "";
+          activeLearnerUid = resolvedUid;
+          activeGeoCountry = countryVal;
+          activeGeoRegion = regionVal;
+          try {
+            localStorage.setItem(LEARNER_UID_KEY, activeLearnerUid);
+            localStorage.setItem(GEO_COUNTRY_KEY, activeGeoCountry);
+            localStorage.setItem(GEO_REGION_KEY, activeGeoRegion);
+          } catch (_) {}
           saveDevicePass({ name: nameVal, chineseName: zhVal, classCode: check.classInfo.code || classCodeVal });
         } finally {
           if (submitBtn) submitBtn.disabled = false;
         }
       } else {
+        activeLearnerUid = resolvedUid;
+        activeGeoCountry = countryVal;
+        activeGeoRegion = regionVal;
         saveDevicePass({ name: nameVal, chineseName: zhVal, classCode: classCodeVal });
       }
 
@@ -4892,7 +5108,7 @@
     });
   }
 
-  // Public Learner Step 1: Validate Email & Send 6-Digit OTP Code
+  // Public Learner Step 1: Validate Email, Check Blocklist & Send 6-Digit OTP Code
   const pubReqForm = document.getElementById("public-otp-request-form");
   if (pubReqForm && Cloud) {
     pubReqForm.addEventListener("submit", async (e) => {
@@ -4900,6 +5116,8 @@
       const nameVal = (document.getElementById("pub-student-name").value || "").trim();
       const zhVal = (document.getElementById("pub-chinese-name").value || "").trim();
       const emailVal = (document.getElementById("pub-email-input").value || "").trim().toLowerCase();
+      const countryVal = (document.getElementById("pub-country") ? document.getElementById("pub-country").value : "").trim();
+      const regionVal = (document.getElementById("pub-region") ? document.getElementById("pub-region").value : "").trim();
       const statusEl = document.getElementById("public-auth-status");
       const sendBtn = document.getElementById("pub-send-otp-btn");
 
@@ -4913,12 +5131,25 @@
       }
 
       if (sendBtn) sendBtn.disabled = true;
-      if (statusEl) statusEl.textContent = `Sending 6-digit verification code to ${emailVal}...`;
+      if (statusEl) statusEl.textContent = `Checking access & sending 6-digit code to ${emailVal}...`;
       try {
+        const access = await Cloud.checkLearnerAccess({ email: emailVal, studentName: nameVal });
+        if (!access.allowed) {
+          if (statusEl) statusEl.textContent = access.reason;
+          return;
+        }
         await Cloud.sendPublicOtp(emailVal);
         pendingPublicEmail = emailVal;
         pendingPublicName = nameVal;
         pendingPublicZh = zhVal;
+        pendingPublicCountry = countryVal;
+        pendingPublicRegion = regionVal;
+        activeGeoCountry = countryVal;
+        activeGeoRegion = regionVal;
+        try {
+          localStorage.setItem(GEO_COUNTRY_KEY, activeGeoCountry);
+          localStorage.setItem(GEO_REGION_KEY, activeGeoRegion);
+        } catch (_) {}
         const sentLbl = document.getElementById("pub-otp-sent-label");
         if (sentLbl) {
           sentLbl.textContent = `🔑 Enter the 6-digit code sent to ${emailVal} (check Spam if needed):`;
@@ -5687,24 +5918,82 @@
     });
 
     cloudStudentsTbody.addEventListener("click", async (e) => {
-      // Handle Remove Student button
+      // Handle Archive (Former) / Re-Enroll / Block / Unblock status transitions!
+      const stBtn = e.target.closest(".roster-status-btn");
+      if (stBtn && !stBtn.disabled) {
+        const studentName = stBtn.dataset.studentName || "";
+        const classCode = stBtn.dataset.classCode || "";
+        const learnerUid = stBtn.dataset.learnerUid || "";
+        const nextStatus = stBtn.dataset.nextStatus || "active";
+        if (!studentName || !classCode) return;
+
+        let reason = "";
+        let toClassCode = "";
+        if (nextStatus === "former") {
+          reason = window.prompt(
+            `Archive "${studentName}" (${classCode}) to Former Students?\nTheir Gold Stars & quiz history will be preserved so they can return anytime.\n\nOptional note (e.g. Graduated, Moved away):`,
+            "Left class (eligible to return)"
+          );
+          if (reason === null) return;
+        } else if (nextStatus === "blocked") {
+          reason = window.prompt(
+            `🚫 BLOCK "${studentName}" (${classCode})?\nThey will be added to the server-enforced Blocked List and prevented from returning.\n\nPrivate teacher note (reason):`,
+            "Removed by teacher"
+          );
+          if (reason === null) return;
+        } else if (nextStatus === "active") {
+          const cell = stBtn.closest(".roster-move-cell");
+          const sel = cell ? cell.querySelector(".roster-move-select") : null;
+          toClassCode = sel ? sel.value : classCode;
+        }
+
+        const statusEl = document.getElementById("cloud-sync-status");
+        stBtn.disabled = true;
+        try {
+          await Cloud.setStudentStatus({
+            studentName,
+            classCode,
+            learnerUid,
+            status: nextStatus,
+            reason,
+            toClassCode,
+          });
+          await loadCloudTeacherData();
+          if (statusEl) {
+            statusEl.textContent =
+              nextStatus === "former"
+                ? `Archived ${studentName} to 📦 Former Students (Gold Stars preserved).`
+                : nextStatus === "blocked"
+                ? `Blocked ${studentName} — added to 🚫 Blocked Users list.`
+                : `Restored / Re-enrolled ${studentName}${toClassCode && toClassCode !== classCode ? ` into ${toClassCode}` : ""}!`;
+          }
+        } catch (err) {
+          stBtn.disabled = false;
+          if (statusEl) statusEl.textContent = `Could not update status (have you run Migration 004 in Supabase?): ${err.message}`;
+        }
+        return;
+      }
+
+      // Handle Permanent Remove Student button (for typos & test accounts)
       const remBtn = e.target.closest(".roster-remove-btn");
       if (remBtn && !remBtn.disabled) {
         const studentName = remBtn.dataset.studentName || "";
         const classCode = remBtn.dataset.classCode || "";
+        const learnerUid = remBtn.dataset.learnerUid || "";
         if (!studentName || !classCode) return;
         const ok = window.confirm(
-          `Remove "${studentName}" from ${classCode}?\n\nThis will delete their check-in records and quiz scores in ${classCode} from Supabase.`
+          `Permanently DELETE "${studentName}" (${learnerUid || classCode}) from ${classCode}?\n\nTip: Use "📦 Former" instead if this is a good student who might return later.`
         );
         if (!ok) return;
 
         const statusEl = document.getElementById("cloud-sync-status");
         remBtn.disabled = true;
-        remBtn.textContent = "Removing...";
+        remBtn.textContent = "Deleting...";
         try {
           const res = await Cloud.removeStudentFromClass({
             studentName,
             classCode,
+            learnerUid,
             deleteSubmissions: true,
           });
           await loadCloudTeacherData();
@@ -5713,12 +6002,12 @@
               res.removedSubmissions > 0
                 ? ` and ${res.removedSubmissions} quiz score${res.removedSubmissions === 1 ? "" : "s"}`
                 : "";
-            statusEl.textContent = `Removed ${studentName} from ${classCode} (${res.removedStudents} check-in${res.removedStudents === 1 ? "" : "s"}${subNote}).`;
+            statusEl.textContent = `Deleted ${studentName} from ${classCode} (${res.removedStudents} check-in${res.removedStudents === 1 ? "" : "s"}${subNote}).`;
           }
         } catch (err) {
           remBtn.disabled = false;
-          remBtn.textContent = "🗑️ Remove";
-          if (statusEl) statusEl.textContent = `Could not remove ${studentName}: ${err.message}`;
+          remBtn.textContent = "🗑️";
+          if (statusEl) statusEl.textContent = `Could not delete ${studentName}: ${err.message}`;
         }
         return;
       }
@@ -5836,6 +6125,33 @@
     });
 
     cloudPubUsersTbody.addEventListener("click", async (e) => {
+      const puStBtn = e.target.closest(".pubuser-status-btn");
+      if (puStBtn && !puStBtn.disabled) {
+        const userId = puStBtn.dataset.userId || "";
+        const email = puStBtn.dataset.email || "";
+        const displayName = puStBtn.dataset.displayName || "";
+        const nextStatus = puStBtn.dataset.nextStatus || "active";
+        let reason = "";
+        if (nextStatus === "former") {
+          reason = window.prompt(`Archive public learner "${displayName}" (${email}) to Former?\n\nOptional note:`, "Archived by teacher");
+          if (reason === null) return;
+        } else if (nextStatus === "blocked") {
+          reason = window.prompt(`🚫 BLOCK "${displayName}" (${email})?\nThis email will be blocked at the Supabase database level.\n\nPrivate teacher note:`, "Blocked by teacher");
+          if (reason === null) return;
+        }
+        const statusEl = document.getElementById("cloud-sync-status");
+        puStBtn.disabled = true;
+        try {
+          await Cloud.setPublicUserStatus({ userId, email, displayName, status: nextStatus, reason });
+          await loadCloudTeacherData();
+          if (statusEl) statusEl.textContent = `Updated ${displayName} (${email}) → ${nextStatus}.`;
+        } catch (err) {
+          puStBtn.disabled = false;
+          if (statusEl) statusEl.textContent = `Could not update ${displayName}: ${err.message}`;
+        }
+        return;
+      }
+
       const btn = e.target.closest(".pubuser-assign-btn");
       if (!btn || btn.disabled) return;
       const cell = btn.closest(".roster-move-cell");
@@ -5856,6 +6172,37 @@
         btn.disabled = false;
         btn.textContent = "Add";
         if (statusEl) statusEl.textContent = `Could not assign ${displayName}: ${err.message}`;
+      }
+    });
+  }
+
+  // Active / Former / Blocked Roster Status Filter Tabs
+  document.querySelectorAll("#cloud-roster-status-tabs [data-roster-status]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeRosterStatusFilter = btn.dataset.rosterStatus || "active";
+      renderCloudRosterRows();
+    });
+  });
+
+  // Unblock button in Blocked Users Card
+  const cloudBlockedTbody = document.getElementById("cloud-blocked-tbody");
+  if (cloudBlockedTbody && Cloud) {
+    cloudBlockedTbody.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".blocked-unblock-btn");
+      if (!btn || btn.disabled) return;
+      const blockId = btn.dataset.blockId || "";
+      if (!blockId) return;
+      const statusEl = document.getElementById("cloud-sync-status");
+      btn.disabled = true;
+      btn.textContent = "Unblocking...";
+      try {
+        await Cloud.removeBlockedEntry(blockId);
+        await loadCloudTeacherData();
+        if (statusEl) statusEl.textContent = "Removed entry from Blocked Users list.";
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "✅ Unblock";
+        if (statusEl) statusEl.textContent = `Could not unblock: ${err.message}`;
       }
     });
   }

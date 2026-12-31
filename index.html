@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Go3Monkeys">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css?v=50">
+  <link rel="stylesheet" href="styles.css?v=51">
 </head>
 <body>
   <!-- Top Header with Language/Script Toggle & Student/Teacher Switcher -->
@@ -841,6 +841,40 @@
                   Meet Ms. Lin &amp; Go to Class! 🚪✨
                 </button>
               </div>
+              <div class="checkin-geo-row">
+                <select id="hero-country" class="checkin-geo-select" aria-label="Country">
+                  <option value="">🌍 Country (Optional)</option>
+                  <option value="United States">🇺🇸 United States</option>
+                  <option value="Taiwan">🇹🇼 Taiwan</option>
+                  <option value="Canada">🇨🇦 Canada</option>
+                  <option value="United Kingdom">🇬🇧 United Kingdom</option>
+                  <option value="Australia">🇦🇺 Australia</option>
+                  <option value="Singapore">🇸🇬 Singapore</option>
+                  <option value="Japan">🇯🇵 Japan</option>
+                  <option value="China">🇨🇳 China</option>
+                  <option value="Hong Kong">🇭🇰 Hong Kong</option>
+                  <option value="Germany">🇩🇪 Germany</option>
+                  <option value="France">🇫🇷 France</option>
+                  <option value="Other">🌐 Other</option>
+                </select>
+                <input
+                  type="text"
+                  id="hero-region"
+                  class="checkin-geo-input"
+                  placeholder="State / Province (e.g. Texas, Taipei)"
+                  data-i18n-placeholder="geoPlaceholderRegion"
+                  autocomplete="address-level1"
+                >
+                <input
+                  type="text"
+                  id="hero-learner-uid"
+                  class="checkin-geo-input"
+                  placeholder="Optional: Student ID (e.g. G3M-A1B2C3)"
+                  data-i18n-placeholder="geoPlaceholderUid"
+                  autocomplete="off"
+                  style="text-transform:uppercase;"
+                >
+              </div>
               <p id="class-checkin-status" class="status-msg"></p>
             </form>
 
@@ -891,6 +925,31 @@
                   <button type="submit" id="pub-send-otp-btn" class="btn btn-coral" data-i18n="pubSendOtpBtn">
                     Send 6-Digit Code ✉️
                   </button>
+                </div>
+                <div class="checkin-geo-row">
+                  <select id="pub-country" class="checkin-geo-select" aria-label="Country">
+                    <option value="">🌍 Country (Optional)</option>
+                    <option value="United States">🇺🇸 United States</option>
+                    <option value="Taiwan">🇹🇼 Taiwan</option>
+                    <option value="Canada">🇨🇦 Canada</option>
+                    <option value="United Kingdom">🇬🇧 United Kingdom</option>
+                    <option value="Australia">🇦🇺 Australia</option>
+                    <option value="Singapore">🇸🇬 Singapore</option>
+                    <option value="Japan">🇯🇵 Japan</option>
+                    <option value="China">🇨🇳 China</option>
+                    <option value="Hong Kong">🇭🇰 Hong Kong</option>
+                    <option value="Germany">🇩🇪 Germany</option>
+                    <option value="France">🇫🇷 France</option>
+                    <option value="Other">🌐 Other</option>
+                  </select>
+                  <input
+                    type="text"
+                    id="pub-region"
+                    class="checkin-geo-input"
+                    placeholder="State / Province (e.g. Texas, Taipei)"
+                    data-i18n-placeholder="geoPlaceholderRegion"
+                    autocomplete="address-level1"
+                  >
                 </div>
               </form>
 
@@ -1536,6 +1595,7 @@
           </div>
           <div id="usage-category-grid" class="usage-cat-grid"></div>
           <div id="usage-class-chips" class="usage-class-chips"></div>
+          <div id="usage-geo-chips" class="usage-class-chips"></div>
         </div>
 
         <!-- GitHub-Style Daily Usage Activity Heatmap (Like OmniTask!) -->
@@ -1670,27 +1730,34 @@
             </div>
           </div>
 
-          <!-- Class Student Roster (Full Width for Clean Table Layout) -->
+          <!-- Class Student Roster (Active / Former / Blocked Lifecycle!) -->
           <div class="dash-card">
             <div class="dash-card-head">
               <div>
                 <h2>🎒 Synced Class Student Roster</h2>
-                <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Move any student to another classroom — their quiz scores &amp; Gold Stars move with them.</p>
+                <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Move students across classes, archive returning-eligible students to <strong>Former</strong> (keeping Gold Stars), or <strong>Block</strong> disallowed users.</p>
               </div>
-              <select id="cloud-roster-class-filter" style="width:auto;min-width:170px;" aria-label="Filter roster by classroom">
-                <option value="all">All Classrooms</option>
-              </select>
+              <div class="toolbar-actions">
+                <div class="path-pills" id="cloud-roster-status-tabs" role="tablist" aria-label="Filter Roster by Student Status">
+                  <button type="button" class="path-pill active" data-roster-status="active">✅ Active</button>
+                  <button type="button" class="path-pill" data-roster-status="former">📦 Former</button>
+                  <button type="button" class="path-pill" data-roster-status="blocked">🚫 Blocked</button>
+                </div>
+                <select id="cloud-roster-class-filter" style="width:auto;min-width:160px;" aria-label="Filter roster by classroom">
+                  <option value="all">All Classrooms</option>
+                </select>
+              </div>
             </div>
             <div class="table-scroll">
               <table class="grade-table">
                 <thead>
                   <tr>
-                    <th>Class</th>
+                    <th>Class / ID</th>
                     <th>Student</th>
                     <th>Chinese Name</th>
-                    <th>Level</th>
+                    <th>Location</th>
                     <th>Last Seen</th>
-                    <th>Actions (Move / Remove)</th>
+                    <th>Actions (Move / Former / Block / Delete)</th>
                   </tr>
                 </thead>
                 <tbody id="cloud-students-tbody"></tbody>
@@ -1703,22 +1770,46 @@
             <div class="dash-card-head">
               <div>
                 <h2>🌍 Verified Public Users (Email Authenticated)</h2>
-                <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Email-verified learners with their Check-In Count and Last Checked In date. Assign any user into a classroom anytime.</p>
+                <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Email-verified learners with their Country/State, Check-In Count, and Last Checked In date. Assign to a class, archive, or block anytime.</p>
               </div>
             </div>
             <div class="table-scroll">
               <table class="grade-table">
                 <thead>
                   <tr>
-                    <th>Email</th>
+                    <th>Email / Status</th>
                     <th>Learner</th>
+                    <th>Location</th>
                     <th>Check-Ins</th>
                     <th>Last Checked In</th>
-                    <th>Last Activity</th>
-                    <th>Assign to Class</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody id="cloud-public-users-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Server-Enforced Blocked Users List (Hidden when empty) -->
+          <div class="dash-card hidden" id="cloud-blocked-card">
+            <div class="dash-card-head">
+              <div>
+                <h2>🚫 Blocked Users (Disallowed From Returning)</h2>
+                <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Enforced at the Supabase database level — blocked emails, IDs, or names cannot check in or submit quizzes until unblocked by Ms. Lin.</p>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="grade-table">
+                <thead>
+                  <tr>
+                    <th>Blocked Identity</th>
+                    <th>Class</th>
+                    <th>Teacher Reason / Note</th>
+                    <th>Blocked On</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="cloud-blocked-tbody"></tbody>
               </table>
             </div>
           </div>
@@ -2255,17 +2346,17 @@
     </div>
   </footer>
 
-  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v50 · Dec 31</div>
+  <div id="app-version-badge" class="app-version-badge notranslate" translate="no" aria-label="App version">v51 · Dec 31</div>
 
-  <script src="i18n.js?v=50"></script>
-  <script src="names.js?v=50"></script>
-  <script src="xlsx-reader.js?v=50"></script>
-  <script src="supabase-client.js?v=50"></script>
-  <script src="curriculum-pack.js?v=50"></script>
-  <script src="curriculum-library.js?v=50"></script>
-  <script src="taiwan-map-data.js?v=50"></script>
-  <script src="taiwan-geo-quiz.js?v=50"></script>
-  <script src="store.js?v=50"></script>
-  <script src="script.js?v=50"></script>
+  <script src="i18n.js?v=51"></script>
+  <script src="names.js?v=51"></script>
+  <script src="xlsx-reader.js?v=51"></script>
+  <script src="supabase-client.js?v=51"></script>
+  <script src="curriculum-pack.js?v=51"></script>
+  <script src="curriculum-library.js?v=51"></script>
+  <script src="taiwan-map-data.js?v=51"></script>
+  <script src="taiwan-geo-quiz.js?v=51"></script>
+  <script src="store.js?v=51"></script>
+  <script src="script.js?v=51"></script>
 </body>
 </html>
