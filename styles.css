@@ -3785,6 +3785,17 @@ option.opt-status-progress {
   stroke-width: 2.8;
 }
 
+.twgeo-inset-zone {
+  cursor: pointer;
+  transition: fill 0.14s ease, stroke 0.14s ease;
+}
+
+.twgeo-inset-zone.is-dragover {
+  fill: rgba(254, 240, 138, 0.65);
+  stroke: #d97706;
+  stroke-width: 2.5;
+}
+
 .twgeo-poly.is-study:hover {
   filter: brightness(1.1);
 }

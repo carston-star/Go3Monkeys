@@ -676,8 +676,15 @@ window.Go3TaiwanGeoQuiz = (function () {
     // --- BUILD SVG MAP OF TAIWAN ---
     const oceanLabel = pureZh ? s("台湾海峡", "台灣海峽") : "Taiwan Strait";
     const pacificLabel = pureZh ? s("太平洋", "太平洋") : "Pacific Ocean";
-    const kinmenBoxLabel = pureZh ? s("金门", "金門") : "Kinmen";
-    const matsuBoxLabel = pureZh ? s("连江·马祖", "連江·馬祖") : "Matsu";
+    const matsuPlaced = placedSet.has("lienchiang") || (mode === "shapes" && placedSet.has("islands"));
+    const kinmenPlaced = placedSet.has("kinmen") || (mode === "shapes" && placedSet.has("islands"));
+    const showInsetNames = studyExploreMode || mode === "cities" || mode === "landmarks";
+    const matsuBoxLabel = showInsetNames || matsuPlaced
+      ? (pureZh ? s("连江·马祖", "連江·馬祖") : "Matsu")
+      : (pureZh ? s("北方离岛", "北方離島") : "North Island");
+    const kinmenBoxLabel = showInsetNames || kinmenPlaced
+      ? (pureZh ? s("金门", "金門") : "Kinmen")
+      : (pureZh ? s("西方离岛", "西方離島") : "West Island");
     const hsrLegend = pureZh ? s("高铁西岸线", "高鐵西岸線") : "HSR Corridor";
 
     let svgMarkup = `
@@ -688,14 +695,16 @@ window.Go3TaiwanGeoQuiz = (function () {
         </linearGradient>
       </defs>
       <rect x="0" y="0" width="420" height="560" rx="18" fill="url(#twOceanGrad)" />
-      <!-- Inset frames for Matsu (Lienchiang) & Kinmen offshore counties -->
-      <rect x="34" y="48" width="80" height="62" rx="10" fill="rgba(255,255,255,0.42)" stroke="#6fa3d4" stroke-dasharray="4 3" stroke-width="1.4" />
-      <text x="74" y="63" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1e4b82">${escapeHtml(matsuBoxLabel)}</text>
-      <rect x="34" y="138" width="80" height="62" rx="10" fill="rgba(255,255,255,0.42)" stroke="#6fa3d4" stroke-dasharray="4 3" stroke-width="1.4" />
-      <text x="74" y="153" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1e4b82">${escapeHtml(kinmenBoxLabel)}</text>
+      <!-- Inset frames for Matsu (Lienchiang) & Kinmen offshore counties (full drop/tap zones!) -->
+      <rect class="twgeo-inset-zone" data-inset-target="lienchiang" x="30" y="44" width="88" height="68" rx="10" fill="rgba(255,255,255,0.48)" stroke="#6fa3d4" stroke-dasharray="4 3" stroke-width="1.5" />
+      <text x="74" y="61" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1e4b82" pointer-events="none">${escapeHtml(matsuBoxLabel)}</text>
+      <rect class="twgeo-inset-zone" data-inset-target="kinmen" x="30" y="134" width="88" height="68" rx="10" fill="rgba(255,255,255,0.48)" stroke="#6fa3d4" stroke-dasharray="4 3" stroke-width="1.5" />
+      <text x="74" y="151" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1e4b82" pointer-events="none">${escapeHtml(kinmenBoxLabel)}</text>
+      <!-- Generous invisible drop/tap zone around Penghu so small island is effortless to drag onto! -->
+      <rect class="twgeo-inset-zone" data-inset-target="penghu" x="72" y="320" width="60" height="68" rx="12" fill="rgba(255,255,255,0.01)" stroke="none" />
       <!-- Ocean Labels & Compass -->
-      <text x="78" y="274" text-anchor="middle" font-size="11" font-weight="700" fill="#467aa8" opacity="0.85">${escapeHtml(oceanLabel)}</text>
-      <text x="372" y="440" text-anchor="middle" font-size="11" font-weight="700" fill="#467aa8" opacity="0.85">${escapeHtml(pacificLabel)}</text>
+      <text x="78" y="274" text-anchor="middle" font-size="11" font-weight="700" fill="#467aa8" opacity="0.85" pointer-events="none">${escapeHtml(oceanLabel)}</text>
+      <text x="372" y="440" text-anchor="middle" font-size="11" font-weight="700" fill="#467aa8" opacity="0.85" pointer-events="none">${escapeHtml(pacificLabel)}</text>
       <g transform="translate(384, 520)" opacity="0.72">
         <circle cx="0" cy="0" r="16" fill="#ffffff" stroke="#467aa8" stroke-width="1.4" />
         <text x="0" y="-4" text-anchor="middle" font-size="10" font-weight="900" fill="#c8231c">N</text>
@@ -789,22 +798,48 @@ window.Go3TaiwanGeoQuiz = (function () {
     svgEl.innerHTML = svgMarkup;
 
     // Bind SVG Click + HTML5 DragOver/Drop events on every targetable polygon
-    svgEl.querySelectorAll(".twgeo-poly").forEach((poly) => {
-      const divId = poly.dataset.targetId;
-      poly.addEventListener("click", () => handleDropOrTapTarget(divId));
-      poly.addEventListener("dragover", (e) => {
+    const setDragHighlight = (divId, active) => {
+      const targetKey = mode === "shapes" && DIVISIONS[divId] ? DIVISIONS[divId].region : divId;
+      svgEl.querySelectorAll(".twgeo-poly").forEach((p) => {
+        const pid = p.dataset.targetId;
+        const pKey = mode === "shapes" && DIVISIONS[pid] ? DIVISIONS[pid].region : pid;
+        if (pKey === targetKey) p.classList.toggle("is-dragover", active);
+      });
+      svgEl.querySelectorAll(".twgeo-inset-zone").forEach((z) => {
+        const zid = z.dataset.insetTarget;
+        const zKey = mode === "shapes" && DIVISIONS[zid] ? DIVISIONS[zid].region : zid;
+        if (zKey === targetKey) z.classList.toggle("is-dragover", active);
+      });
+    };
+
+    const bindDropZone = (el, divId) => {
+      el.addEventListener("click", () => handleDropOrTapTarget(divId));
+      el.addEventListener("dragenter", (e) => {
         if (studyExploreMode) return;
         e.preventDefault();
-        poly.classList.add("is-dragover");
+        setDragHighlight(divId, true);
       });
-      poly.addEventListener("dragleave", () => poly.classList.remove("is-dragover"));
-      poly.addEventListener("drop", (e) => {
+      el.addEventListener("dragover", (e) => {
+        if (studyExploreMode) return;
         e.preventDefault();
-        poly.classList.remove("is-dragover");
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        setDragHighlight(divId, true);
+      });
+      el.addEventListener("dragleave", () => setDragHighlight(divId, false));
+      el.addEventListener("drop", (e) => {
+        e.preventDefault();
+        setDragHighlight(divId, false);
         const draggedId = e.dataTransfer ? e.dataTransfer.getData("text/plain") : "";
         if (draggedId) selectedPieceId = draggedId;
         handleDropOrTapTarget(divId);
       });
+    };
+
+    svgEl.querySelectorAll(".twgeo-poly").forEach((poly) => {
+      bindDropZone(poly, poly.dataset.targetId);
+    });
+    svgEl.querySelectorAll(".twgeo-inset-zone").forEach((zone) => {
+      bindDropZone(zone, zone.dataset.insetTarget);
     });
 
     // --- BUILD MONTESSORI PIECE TRAY ---
