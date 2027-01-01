@@ -188,10 +188,11 @@
   const characterVoiceProfiles = {
     mslin: {
       gender: "female",
-      preferredNames: ["晓晓", "xiaoxiao", "曉臻", "hsiaochen", "google 普通话", "meijia", "tingting", "ting-ting", "huihui"],
-      pitch: 1.0,
-      rate: 0.86,
-      fallbackPitch: 1.0,
+      // 晓伊 (Xiaoyi) has crisper Standard Mandarin retroflex ("lǎo shr") than softer 晓晓; calm adult teacher pitch/rate!
+      preferredNames: ["晓伊", "xiaoyi", "晓晓", "xiaoxiao", "曉臻", "hsiaochen", "google 普通话", "meijia", "tingting", "ting-ting", "huihui"],
+      pitch: 0.95,
+      rate: 0.85,
+      fallbackPitch: 0.98,
       fallbackRate: 0.85,
     },
     monkey1: {
@@ -213,12 +214,12 @@
       fallbackRate: 0.88,
     },
     monkey3: {
-      // Kiki — bright, sweet girl monkey (Standard Mandarin ONLY, natural pitch)
+      // Kiki — bright, sweet girl monkey (higher cheerful pitch to stay distinct from Ms. Lin!)
       gender: "female",
       preferredNames: ["晓伊", "xiaoyi", "曉雨", "hsiaoyu", "晓晓", "xiaoxiao", "google 普通话", "yaoyao", "hanhan", "曉臻", "hsiaochen"],
-      pitch: 1.1,
-      rate: 0.97,
-      fallbackPitch: 1.16,
+      pitch: 1.15,
+      rate: 0.98,
+      fallbackPitch: 1.18,
       fallbackRate: 1.0,
     },
   };
@@ -274,7 +275,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v54 · Dec 31";
+  const APP_VERSION = "v55 · Dec 31";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
