@@ -274,7 +274,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v52 · Dec 31";
+  const APP_VERSION = "v53 · Dec 31";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -2018,6 +2018,78 @@
     }
   }
 
+  // Automatic Pinyin Pronunciation Coach for English-Speaking Learners!
+  // Beginner (explorer): Full tongue/mouth cue  |  Novice (builder): Compact icon reminder ONLY  |  Advanced (accelerated): Nothing
+  function detectPinyinPronunciationTips(pinyinStr) {
+    if (!pinyinStr) return [];
+    const tokens = String(pinyinStr)
+      .split(/[\s\/,，。！？!?·\-]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const seenRule = new Set();
+    const tips = [];
+    const addTip = (ruleKey, icon, syl, fullPhrase) => {
+      if (seenRule.has(ruleKey) || tips.length >= 2) return;
+      seenRule.add(ruleKey);
+      tips.push({ ruleKey, icon, syl, fullPhrase });
+    };
+
+    tokens.forEach((rawTok) => {
+      const plain = rawTok
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+
+      if (/^(zh|ch|sh|r)i$/.test(plain)) {
+        const exampleMap = { shi: '"shr" (like "shirt")', chi: '"chr"', zhi: '"jr"', ri: '"rr"' };
+        addTip(
+          "retroflex_i",
+          "👅",
+          rawTok,
+          `Curl tongue back: "${rawTok}" sounds like ${exampleMap[plain] || '"shr"'}, NOT "-ee"!`
+        );
+      } else if (/^[zcs]i$/.test(plain)) {
+        addTip(
+          "buzz_i",
+          "🐝",
+          rawTok,
+          `Flat tongue behind teeth: "${rawTok}" is a soft buzz ("sz/dz/ts"), NOT "-ee"!`
+        );
+      } else if (/^q/.test(plain)) {
+        addTip(
+          "initial_q",
+          "💨",
+          rawTok,
+          `Smile with tongue flat: "${rawTok}" starts with a light airy "ch"!`
+        );
+      } else if (/^x/.test(plain)) {
+        addTip(
+          "initial_x",
+          "😁",
+          rawTok,
+          `Wide smile, tongue flat: "${rawTok}" starts with a soft "sh" (not "z")!`
+        );
+      } else if (/^c[^h]/.test(plain)) {
+        addTip(
+          "initial_c",
+          "🎯",
+          rawTok,
+          `Crisp "ts" (like in "cats"): "${rawTok}"!`
+        );
+      } else if (rawTok.toLowerCase().includes("ü") || /^[jqxy]u/.test(plain)) {
+        addTip(
+          "rounded_u",
+          "😗",
+          rawTok,
+          `Say "ee" while rounding lips like "oo" (fish lips!) for "${rawTok}"!`
+        );
+      }
+    });
+
+    return tips;
+  }
+
   function renderCard() {
     const deck = getActiveDeck();
     const cards = deck.cards && deck.cards.length > 0 ? deck.cards : vocabulary;
@@ -2028,6 +2100,28 @@
     document.getElementById("card-emoji").textContent = item.emoji || "🀄";
     document.getElementById("card-hanzi").textContent = hanziText;
     document.getElementById("card-pinyin").textContent = item.pinyin || "";
+
+    // 3-Tier Pronunciation Cue (Beginner: full cue | Novice: icon-only reminder | Advanced / Pure Zh: hidden)
+    const pronEl = document.getElementById("card-pron-tip");
+    if (pronEl) {
+      const showPron = !I18n.isPureChinese() && selectedPace !== "accelerated";
+      const pronTips = showPron ? detectPinyinPronunciationTips(item.pinyin) : [];
+      if (pronTips.length === 0) {
+        pronEl.className = "card-pron-tip hidden";
+        pronEl.textContent = "";
+        pronEl.removeAttribute("title");
+      } else if (selectedPace === "explorer") {
+        pronEl.className = "card-pron-tip pron-beginner";
+        pronEl.textContent = pronTips.map((t) => `${t.icon} ${t.fullPhrase}`).join(" · ");
+        pronEl.title = "Beginner Pronunciation Tip";
+      } else {
+        // Novice (Guided 3-5): crisp icon reminder ONLY — no phrases!
+        pronEl.className = "card-pron-tip pron-novice";
+        pronEl.textContent = pronTips.map((t) => `${t.icon} ${t.syl}`).join("  ");
+        pronEl.title = pronTips.map((t) => `${t.icon} ${t.fullPhrase}`).join(" · ");
+      }
+    }
+
     const meaningEl = document.getElementById("card-meaning");
     meaningEl.textContent = item.meaning || item.english || "";
     meaningEl.classList.toggle("hidden", !isCardRevealed);

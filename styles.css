@@ -4400,6 +4400,35 @@ option.opt-status-progress {
   color: var(--chinese-red);
 }
 
+/* 3-Tier Flashcard Pinyin Pronunciation Coach */
+.card-pron-tip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+.card-pron-tip.pron-beginner {
+  padding: 0.3rem 0.85rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  background: #fff7e0;
+  color: #8a4b00;
+  border: 1.5px solid #f4cf7a;
+  max-width: 92%;
+}
+
+.card-pron-tip.pron-novice {
+  padding: 0.18rem 0.65rem;
+  font-size: 0.84rem;
+  background: #eef4fc;
+  color: var(--basis-blue);
+  border: 1.5px solid #c9dbf5;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sun-rays,
   .cloud-1,
