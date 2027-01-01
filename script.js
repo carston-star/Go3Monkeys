@@ -188,37 +188,37 @@
   const characterVoiceProfiles = {
     mslin: {
       gender: "female",
-      preferredNames: ["xiaoxiao", "hsiaochen", "google 普通话", "meijia", "tingting", "ting-ting", "huihui"],
+      preferredNames: ["晓晓", "xiaoxiao", "曉臻", "hsiaochen", "google 普通话", "meijia", "tingting", "ting-ting", "huihui"],
       pitch: 1.0,
       rate: 0.86,
       fallbackPitch: 1.0,
       fallbackRate: 0.85,
     },
     monkey1: {
-      // Momo — energetic boy monkey (Mandarin ONLY — never Cantonese)
+      // Momo — energetic boy monkey (Standard Mandarin ONLY — 云夏 is Microsoft's boy neural voice!)
       gender: "male",
-      preferredNames: ["yunxi", "yunjian", "kangkang", "yunjhe", "zhiwei", "yunyang"],
-      pitch: 1.08,
-      rate: 0.96,
+      preferredNames: ["云夏", "yunxia", "云希", "yunxi", "云健", "yunjian", "雲哲", "yunjhe", "kangkang", "zhiwei", "云扬", "yunyang"],
+      pitch: 1.06,
+      rate: 0.95,
       fallbackPitch: 0.88,
       fallbackRate: 0.95,
     },
     monkey2: {
-      // Bobo — playful boy monkey (Mandarin ONLY)
+      // Bobo — playful boy monkey (Standard Mandarin ONLY)
       gender: "male",
-      preferredNames: ["yunyang", "yunjhe", "zhiwei", "kangkang", "yunjian", "yunxi"],
+      preferredNames: ["云希", "yunxi", "云扬", "yunyang", "云健", "yunjian", "雲哲", "yunjhe", "zhiwei", "kangkang"],
       pitch: 0.92,
       rate: 0.9,
       fallbackPitch: 0.82,
       fallbackRate: 0.88,
     },
     monkey3: {
-      // Kiki — bright, sweet girl monkey (Mandarin ONLY, natural pitch)
+      // Kiki — bright, sweet girl monkey (Standard Mandarin ONLY, natural pitch)
       gender: "female",
-      preferredNames: ["xiaoyi", "hsiaoyu", "xiaoxiao", "google 普通话", "yaoyao", "hanhan", "hsiaochen"],
-      pitch: 1.12,
-      rate: 0.98,
-      fallbackPitch: 1.18,
+      preferredNames: ["晓伊", "xiaoyi", "曉雨", "hsiaoyu", "晓晓", "xiaoxiao", "google 普通话", "yaoyao", "hanhan", "曉臻", "hsiaochen"],
+      pitch: 1.1,
+      rate: 0.97,
+      fallbackPitch: 1.16,
       fallbackRate: 1.0,
     },
   };
@@ -274,7 +274,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v53 · Dec 31";
+  const APP_VERSION = "v54 · Dec 31";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -722,12 +722,18 @@
     const lang = (voice.lang || "").toLowerCase().replace("_", "-");
     const name = (voice.name || "").toLowerCase();
 
-    // Strictly exclude Cantonese / Hong Kong / Macau voices on iOS, Android, and Windows
+    // Strictly exclude Cantonese / Hong Kong / Macau AND non-standard regional dialects (Northeastern, Shaanxi, Sichuan, etc.)
     if (
       lang.includes("hk") ||
       lang.includes("mo") ||
+      lang.includes("liaoning") ||
+      lang.includes("shaanxi") ||
+      lang.includes("sichuan") ||
+      lang.includes("shandong") ||
+      lang.includes("henan") ||
       lang.startsWith("yue") ||
-      /cantonese|hong\s*kong|粤|粵|sinji|sin-ji|hiugaai|hiumaan|wanlung|danny|tracy|shanshan/.test(name)
+      lang.startsWith("wuu") ||
+      /cantonese|hong\s*kong|粤|粵|sinji|sin-ji|hiugaai|hiumaan|wanlung|danny|tracy|shanshan|northeastern|zhongyuan|shaanxi|liaoning|sichuan|xiaobei|xiaoni|晓北|晓妮/.test(name)
     ) {
       return false;
     }
@@ -784,11 +790,11 @@
       }
     }
 
-    // Secondary gender hint match in Mandarin voice name
+    // Secondary gender hint match in Mandarin voice name (English Pinyin + Chinese Hanzi names!)
     const genderRegex =
       profile.gender === "male"
-        ? /\b(male|man|boy|yun|kang|zhiwei|li-mu|limu)\b/i
-        : /\b(female|woman|girl|xiao|hsiao|hui|yao|mei|ting|han|yu-shu)\b/i;
+        ? /\b(male|man|boy|yun|kang|zhiwei|li-mu|limu)\b|[云雲康伟偉]/i
+        : /\b(female|woman|girl|xiao|hsiao|hui|yao|mei|ting|han|yu-shu)\b|[晓曉美婷慧瑶瑤]/i;
 
     for (const pool of orderedPools) {
       const hit = pool.find((v) => genderRegex.test(v.name || ""));
