@@ -214,13 +214,13 @@
       fallbackRate: 0.88,
     },
     monkey3: {
-      // Kiki — bright, sweet girl monkey (higher cheerful pitch to stay distinct from Ms. Lin!)
+      // Kiki — bright, sweet girl monkey (distinct neural voice 晓晓 so Ms. Lin=晓伊 and Kiki=晓晓 never sound alike!)
       gender: "female",
-      preferredNames: ["晓伊", "xiaoyi", "曉雨", "hsiaoyu", "晓晓", "xiaoxiao", "google 普通话", "yaoyao", "hanhan", "曉臻", "hsiaochen"],
+      preferredNames: ["晓晓", "xiaoxiao", "曉雨", "hsiaoyu", "晓伊", "xiaoyi", "google 普通话", "yaoyao", "hanhan", "曉臻", "hsiaochen"],
       pitch: 1.15,
-      rate: 0.98,
+      rate: 1.02,
       fallbackPitch: 1.18,
-      fallbackRate: 1.0,
+      fallbackRate: 1.02,
     },
   };
 
@@ -275,7 +275,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v55 · Dec 31";
+  const APP_VERSION = "v56 · Dec 31";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 

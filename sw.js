@@ -1,18 +1,18 @@
-const CACHE_NAME = "go3monkeys-offline-v55";
+const CACHE_NAME = "go3monkeys-offline-v56";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=55",
-  "./i18n.js?v=55",
-  "./names.js?v=55",
-  "./xlsx-reader.js?v=55",
-  "./supabase-client.js?v=55",
-  "./curriculum-pack.js?v=55",
-  "./curriculum-library.js?v=55",
-  "./taiwan-map-data.js?v=55",
-  "./taiwan-geo-quiz.js?v=55",
-  "./store.js?v=55",
-  "./script.js?v=55",
+  "./styles.css?v=56",
+  "./i18n.js?v=56",
+  "./names.js?v=56",
+  "./xlsx-reader.js?v=56",
+  "./supabase-client.js?v=56",
+  "./curriculum-pack.js?v=56",
+  "./curriculum-library.js?v=56",
+  "./taiwan-map-data.js?v=56",
+  "./taiwan-geo-quiz.js?v=56",
+  "./store.js?v=56",
+  "./script.js?v=56",
   "./manifest.json",
   "./icon.svg"
 ];
