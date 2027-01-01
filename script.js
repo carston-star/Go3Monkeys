@@ -274,7 +274,7 @@
   const YEAR_KEY = "go3monkeys_study_year";
   const CE_MODE_KEY = "go3monkeys_ce_mode";
   const SPIRAL_MODE_KEY = "go3monkeys_spiral_review";
-  const APP_VERSION = "v51 · Dec 31";
+  const APP_VERSION = "v52 · Dec 31";
   const versionBadgeEl = document.getElementById("app-version-badge");
   if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
 
@@ -3050,9 +3050,19 @@
       }
     }
 
+    const correctOptText = (q.options && q.options[q.correctIndex]) || "";
+    const rawHanzi = (q.hanzi || "").trim();
+    // Auto-Spoiler Guard: if the Chinese word on the card already appears inside the correct answer button
+    // (e.g. from older localStorage or cloud quizzes), hide Hanzi & Pinyin on the prompt so it never gives away the answer!
+    const isSpoiler = Boolean(
+      rawHanzi &&
+        (correctOptText.includes(rawHanzi) ||
+          I18n.scriptText(correctOptText).includes(I18n.scriptText(rawHanzi)))
+    );
+
     document.getElementById("quiz-question-prompt").textContent = I18n.scriptText(q.prompt);
-    document.getElementById("quiz-question-hanzi").textContent = I18n.scriptText(q.hanzi || "");
-    document.getElementById("quiz-question-pinyin").textContent = q.pinyin || "";
+    document.getElementById("quiz-question-hanzi").textContent = isSpoiler ? "" : I18n.scriptText(rawHanzi);
+    document.getElementById("quiz-question-pinyin").textContent = isSpoiler ? "" : (q.pinyin || "");
 
     const audioBtn = document.getElementById("quiz-audio-btn");
     audioBtn.classList.toggle("hidden", !(q.audioText || q.hanzi));

@@ -4,7 +4,7 @@
 
 window.Go3Store = (function () {
   const STORAGE_KEY = "go3monkeys_app_data_v1";
-  const SCHEMA_VERSION = 5;
+  const SCHEMA_VERSION = 6;
 
   const STUDY_YEARS = [
     "Year 1 · Foundations",
@@ -709,6 +709,18 @@ window.Go3Store = (function () {
             const fullNumQuiz = freshSeed.quizzes.find((q) => q.id === "quiz-numbers-1");
             if (fullNumQuiz) parsed.quizzes[numQuizIdx] = fullNumQuiz;
           }
+          // Scrub any legacy Hanzi spoilers from older localStorage/cloud quizzes (preserves audioText!)
+          parsed.quizzes.forEach((qz) => {
+            (qz.questions || []).forEach((q) => {
+              const h = (q.hanzi || "").trim();
+              const ans = (q.options && q.options[q.correctIndex]) || "";
+              if (h && ans.includes(h)) {
+                if (!q.audioText) q.audioText = h;
+                q.hanzi = "";
+                q.pinyin = "";
+              }
+            });
+          });
           // Auto-merge newly added Curriculum Expansion Pack decks, pyramids & quizzes (preserving user data!)
           const existingDeckIds = new Set(parsed.decks.map((d) => d.id));
           freshSeed.decks.forEach((d) => {
